@@ -6,8 +6,11 @@
 """Draw the block diagram of the fan controller as
 docs/images/block-diagram.svg.
 
-The shared parts are on the left; each of the four fan channels is drawn as
-its own unit on the right, fed from five vertical buses.
+The shared parts are on the left.  The fan channel is drawn once, as a card
+marked "4 x".  Every block sits on the row of the line it connects to, so the
+only lines with corners are the bypass around the buck converter.  The line to each fan header pin has the colour of that pin's
+wire on the fans this was designed for: black ground, red supply, yellow
+tach, blue PWM.
 
 Plain text output with fixed number formatting, so the drawing regenerates
 byte-identically.  Coordinates are in px.
@@ -19,7 +22,7 @@ import pathlib
 from xml.sax.saxutils import escape
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "images"
-W, H = 1330, 884
+W, H = 1340, 806
 FONT = "Helvetica, Arial, sans-serif"
 
 INK = "#1a1a2e"
@@ -34,13 +37,26 @@ FILL_CARD = "#f6f7f9"
 OPT_EDGE = "#b7791f"
 OPT_DASH = "7 5"
 
-# Shared blocks: the right edge of the left-hand column, and the five buses.
-COL_R = 460
-BUS_12V, BUS_BUCK, BUS_SENSE, BUS_PWM, BUS_TACH = 500, 520, 540, 560, 580
+# Fan wire colours.
+WIRE_GND = "#111111"
+WIRE_SUPPLY = POWER
+WIRE_TACH = "#f2c200"
+WIRE_PWM = SIGNAL
 
-# Fan channel cards.
-CARD_X, CARD_W, CARD_H, CARD_GAP, CARD_Y0 = 600, 690, 178, 12, 84
-ROW_BYPASS, ROW_SUPPLY, ROW_BUCK, ROW_SENSE, ROW_PWM, ROW_TACH = 20, 56, 80, 112, 138, 160
+# Two columns of shared blocks: A (power and sensor headers), B (the two
+# microcontrollers).
+A_X, A_W = 40, 160
+B_X, B_W = 240, 230
+A_R, B_R = A_X + A_W, B_X + B_W
+A_MID = A_X + A_W / 2
+
+# The rows that lines run along.  The four header pins are evenly spaced.
+ROW_BYPASS, ROW_SUPPLY, ROW_BUCK, ROW_GND, ROW_TACH, ROW_PWM = 134, 170, 215, 305, 440, 575
+ROW_5V, ROW_I2C, ROW_1WIRE = 470, 545, 615
+
+# The fan channel card.
+CARD_X, CARD_Y, CARD_W, CARD_H = 600, 84, 690, 545
+HDR_X = CARD_X + 530
 
 items: list[str] = []
 
@@ -68,12 +84,13 @@ def box(x, y, w, h, fill, title, lines=(), title_size=15, optional=False, line_s
         text(x + w / 2, ty + title_size / 2 + 9 + step * i, line, size=line_size, fill=MUTED)
 
 
-def head(x, y, dx, dy, colour):
+def head(x, y, dx, dy, colour, outline):
     """A filled arrowhead with its tip at (x, y), pointing along (dx, dy)."""
     L, HW = 10, 4.5
     bx, by = x - dx * L, y - dy * L
     px, py = -dy * HW, dx * HW
-    items.append(f'<path d="M {x:.1f} {y:.1f} L {bx + px:.1f} {by + py:.1f} L {bx - px:.1f} {by - py:.1f} Z" fill="{colour}"/>')
+    o = f' stroke="{INK}" stroke-width="1.0" stroke-linejoin="round"' if outline else ""
+    items.append(f'<path d="M {x:.1f} {y:.1f} L {bx + px:.1f} {by + py:.1f} L {bx - px:.1f} {by - py:.1f} Z" fill="{colour}"{o}/>')
 
 
 def unit(a, b):
@@ -82,8 +99,9 @@ def unit(a, b):
     return dx / n, dy / n
 
 
-def wire(pts, colour, end=True, start=False, width=2.0):
-    """A polyline through the points, with arrowheads at either end."""
+def wire(pts, colour, end=True, start=False, width=2.0, outline=False):
+    """A polyline through the points, with arrowheads at either end.  With
+    outline, an ink edge is drawn so that a light colour shows on white."""
     pts = [tuple(map(float, p)) for p in pts]
     line = list(pts)
     if end:
@@ -93,67 +111,80 @@ def wire(pts, colour, end=True, start=False, width=2.0):
         dx, dy = unit(pts[1], pts[0])
         line[0] = (pts[0][0] - dx * 7, pts[0][1] - dy * 7)
     d = " ".join(f"{x:.1f},{y:.1f}" for x, y in line)
-    items.append(f'<polyline points="{d}" fill="none" stroke="{colour}" stroke-width="{width:.1f}" stroke-linejoin="round" stroke-linecap="round"/>')
+    if outline:
+        items.append(f'<polyline points="{d}" fill="none" stroke="{INK}" stroke-width="{width + 2.0:.1f}" stroke-linejoin="round" stroke-linecap="butt"/>')
+        width += 0.4
+    items.append(f'<polyline points="{d}" fill="none" stroke="{colour}" stroke-width="{width:.1f}" stroke-linejoin="round" stroke-linecap="{"butt" if outline else "round"}"/>')
     if end:
-        head(*pts[-1], *unit(pts[-2], pts[-1]), colour)
+        head(*pts[-1], *unit(pts[-2], pts[-1]), colour, outline)
     if start:
-        head(*pts[0], *unit(pts[1], pts[0]), colour)
+        head(*pts[0], *unit(pts[1], pts[0]), colour, outline)
 
 
 def dot(x, y, colour):
     items.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.0" fill="{colour}"/>')
 
 
-def card_y(i: int) -> float:
-    return CARD_Y0 + i * (CARD_H + CARD_GAP)
+def ground(x, y):
+    """A ground symbol hanging from (x, y)."""
+    wire([(x, y), (x, y + 12)], WIRE_GND, end=False)
+    for i, half in enumerate((11, 7, 3)):
+        wire([(x - half, y + 12 + i * 5), (x + half, y + 12 + i * 5)], WIRE_GND, end=False, width=1.8)
 
 
-def fan_channel(i: int) -> None:
-    """One fan channel: buck converter, sensing, bypass, PWM driver, header."""
-    x0, y0 = CARD_X, card_y(i)
+def swatch(x, y, colour):
+    rect(x, y - 6, 12, 12, colour, stroke=INK, width=1.0, rx=2)
+
+
+def fan_channel() -> None:
+    """The fan channel, drawn once as a card on a stack of four."""
+    x0, y0 = CARD_X, CARD_Y
+    for off in (18, 12, 6):
+        rect(x0 + off, y0 + off, CARD_W, CARD_H, FILL_CARD, stroke=MUTED, width=1.2, rx=12)
     rect(x0, y0, CARD_W, CARD_H, FILL_CARD, stroke=MUTED, width=1.4, rx=12)
-    text(x0 + 14, y0 + 18, f"Fan {i + 1}", size=15, anchor="start", weight="bold")
-
-    ys, yb, yn, yp, yt = y0 + ROW_SUPPLY, y0 + ROW_BUCK, y0 + ROW_SENSE, y0 + ROW_PWM, y0 + ROW_TACH
-    hx = x0 + 540  # left edge of the fan header
+    text(x0 + 16, y0 + 24, "Fan channel", size=16, anchor="start", weight="bold")
+    rect(x0 + 118, y0 + 12, 46, 24, INK, rx=12)
+    text(x0 + 141, y0 + 24, "4 x", size=13.5, weight="bold", fill="#ffffff")
+    text(x0 + 174, y0 + 24, "one of these for each fan", size=11.5, anchor="start", fill=MUTED)
 
     # Fan header.
-    rect(hx, y0 + 10, 136, 158, FILL_FAN)
-    text(hx + 68, y0 + 27, "Fan header", size=12.5, weight="bold")
-    for y, label in ((ys, "2  supply"), (y0 + 100, "1  ground"), (yp, "4  PWM"), (yt, "3  tach")):
-        text(hx + 12, y, label, size=12, anchor="start")
+    rect(HDR_X, y0 + 44, 142, CARD_H - 62, FILL_FAN)
+    text(HDR_X + 71, y0 + 62, "Fan header", size=13, weight="bold")
+    for y, colour, label in ((ROW_SUPPLY, WIRE_SUPPLY, "2  supply"), (ROW_GND, WIRE_GND, "1  ground"), (ROW_TACH, WIRE_TACH, "3  tach"), (ROW_PWM, WIRE_PWM, "4  PWM")):
+        swatch(HDR_X + 12, y, colour)
+        text(HDR_X + 32, y, label, size=12.5, anchor="start")
 
-    # Supply row: 12 V -> buck -> sense -> header pin 2, with the bypass over it.
-    n_in, n_out = x0 + 130, x0 + 505
-    wire([(n_in, ys), (n_in, y0 + ROW_BYPASS), (n_out, y0 + ROW_BYPASS), (n_out, ys)], POWER, end=False)
-    rect(x0 + 263, y0 + ROW_BYPASS - 11, 110, 22, "#ffffff", stroke=POWER, width=1.4, rx=5)
-    text(x0 + 318, y0 + ROW_BYPASS, "bypass jumper", size=11, fill=POWER, weight="bold")
-    wire([(BUS_12V, ys), (x0 + 160, ys)], POWER)
-    dot(BUS_12V, ys, POWER)
-    dot(n_in, ys, POWER)
-    box(x0 + 160, y0 + 38, 140, 54, FILL_OPT, "Buck converter", ["P-FET, 68 uH, diode"], title_size=12.5, optional=True, line_size=10.5)
-    wire([(x0 + 300, ys), (x0 + 340, ys)], POWER)
-    box(x0 + 340, y0 + 38, 130, 36, FILL_OPT, "V and I sense", title_size=12, optional=True)
-    wire([(x0 + 470, ys), (hx, ys)], POWER)
-    dot(n_out, ys, POWER)
+    # Supply: 12 V -> buck -> header pin 2, with the bypass jumper over it.
+    n_in, n_tap, n_out = x0 + 150, x0 + 410, x0 + 490
+    wire([(A_R, ROW_SUPPLY), (x0 + 190, ROW_SUPPLY)], POWER)
+    wire([(n_in, ROW_SUPPLY), (n_in, ROW_BYPASS), (n_out, ROW_BYPASS), (n_out, ROW_SUPPLY)], POWER, end=False)
+    rect(x0 + 262, ROW_BYPASS - 11, 116, 22, "#ffffff", stroke=POWER, width=1.4, rx=5)
+    text(x0 + 320, ROW_BYPASS, "bypass jumper", size=11.5, fill=POWER, weight="bold")
+    dot(n_in, ROW_SUPPLY, POWER)
+    box(x0 + 190, ROW_SUPPLY - 20, 150, 85, FILL_OPT, "Buck converter", ["P-FET, 68 uH inductor,", "Schottky, capacitor"], title_size=13, optional=True, line_size=10.5)
+    wire([(x0 + 340, ROW_SUPPLY), (HDR_X, ROW_SUPPLY)], WIRE_SUPPLY)
+    dot(n_out, ROW_SUPPLY, POWER)
 
-    # Buck PWM in, sense readings out (CH32V203 buses).
-    wire([(BUS_BUCK, yb), (x0 + 160, yb)], SIGNAL)
-    dot(BUS_BUCK, yb, SIGNAL)
-    wire([(x0 + 405, y0 + 74), (x0 + 405, yn), (BUS_SENSE, yn)], SIGNAL, end=False)
-    dot(BUS_SENSE, yn, SIGNAL)
+    # Ground returns through the sense block, which also taps the supply.
+    box(x0 + 330, ROW_GND - 22, 160, 44, FILL_OPT, "V and I sense", ["0.47 ohm in the ground return"], title_size=12.5, optional=True, line_size=10.0)
+    dot(n_tap, ROW_SUPPLY, POWER)
+    wire([(n_tap, ROW_SUPPLY), (n_tap, ROW_GND - 22)], SIGNAL)
+    wire([(HDR_X, ROW_GND), (x0 + 490, ROW_GND)], WIRE_GND)
+    ground(n_tap, ROW_GND + 22)
 
-    # Pin-4 PWM out and tach in (ESP32 buses).
-    wire([(BUS_PWM, yp), (x0 + 340, yp)], SIGNAL)
-    dot(BUS_PWM, yp, SIGNAL)
-    box(x0 + 340, yp - 12, 130, 24, FILL_BASE, "2N7002 driver", title_size=11.5)
-    wire([(x0 + 470, yp), (hx, yp)], SIGNAL)
-    wire([(hx, yt), (BUS_TACH, yt)], SIGNAL, end=False)
-    dot(BUS_TACH, yt, SIGNAL)
+    # CH32V203: buck PWM in, readings out.
+    wire([(B_R, ROW_BUCK), (x0 + 190, ROW_BUCK)], SIGNAL)
+    wire([(x0 + 330, ROW_GND), (B_R, ROW_GND)], SIGNAL)
+
+    # ESP32: tach in, pin-4 PWM out through the driver.
+    wire([(HDR_X, ROW_TACH), (B_R, ROW_TACH)], WIRE_TACH, outline=True)
+    wire([(B_R, ROW_PWM), (x0 + 330, ROW_PWM)], SIGNAL)
+    box(x0 + 330, ROW_PWM - 14, 160, 28, FILL_BASE, "2N7002 driver", title_size=12)
+    wire([(x0 + 490, ROW_PWM), (HDR_X, ROW_PWM)], WIRE_PWM)
 
     # What each line is, just inside the card's left edge.
-    for y, label, colour in ((ys, "12 V", POWER), (yb, "buck PWM", SIGNAL), (yn, "V, I readings", SIGNAL), (yp, "PWM 25 kHz", SIGNAL), (yt, "tach", SIGNAL)):
-        text(x0 + 12, y - 9, label, size=10.5, anchor="start", fill=colour, weight="bold")
+    for y, label, colour in ((ROW_SUPPLY, "12 V", POWER), (ROW_BUCK, "buck PWM", SIGNAL), (ROW_GND, "V, I readings", SIGNAL), (ROW_TACH, "tach", INK), (ROW_PWM, "PWM 25 kHz", SIGNAL)):
+        text(x0 + 14, y - 10, label, size=11, anchor="start", fill=colour, weight="bold")
 
 
 def main() -> None:
@@ -161,93 +192,73 @@ def main() -> None:
     rect(0, 0, W, H, "#ffffff", stroke="none", width=0, rx=0)
 
     text(40, 34, "esp32-to-fans: four-channel 12 V fan controller", size=22, anchor="start", weight="bold")
-    text(40, 59, "Block diagram. The shared parts are on the left; each fan has its own channel on the right.", size=13, anchor="start", fill=MUTED)
+    text(40, 59, "Block diagram. The shared parts are on the left; the fan channel on the right is repeated for each of the four fans.", size=13, anchor="start", fill=MUTED)
 
-    first, last = card_y(0), card_y(3)
+    # The fan channel first, so the shared blocks' lines end on top of it.
+    fan_channel()
 
-    # --- Power input and the 12 V bus --------------------------------------
-    RAIL_Y = 115
-    box(40, 80, 150, 70, FILL_POWER, "12 V barrel jack", ["5.5 x 2.1 mm, centre +"])
-    box(230, 80, 230, 70, FILL_POWER, "Input protection", ["fuse, reverse-polarity FET,", "TVS, bulk capacitor"])
-    wire([(190, RAIL_Y), (230, RAIL_Y)], POWER)
-    wire([(COL_R, RAIL_Y), (BUS_12V, RAIL_Y), (BUS_12V, last + ROW_SUPPLY)], POWER, end=False, width=3.0)
+    # --- Column A: power, straight down ---------------------------------------
+    box(A_X, 76, A_W, 44, FILL_POWER, "12 V barrel jack", ["5.5 x 2.1 mm, centre +"], title_size=13, line_size=10.5)
+    wire([(A_MID, 120), (A_MID, 140)], POWER)
+    box(A_X, 140, A_W, 60, FILL_POWER, "Input protection", ["fuse, reverse-polarity FET,", "TVS, bulk capacitor"], title_size=13, line_size=10.5)
+    text(B_X + B_W / 2, ROW_SUPPLY - 11, "+12 V", size=11.5, fill=POWER, weight="bold")
+    wire([(A_MID, 200), (A_MID, ROW_5V - 30)], POWER)
+    text(A_MID + 8, 320, "+12 V", size=11.5, anchor="start", fill=POWER, weight="bold")
+    box(A_X, ROW_5V - 30, A_W, 60, FILL_POWER, "5 V regulator", ["L78M05, then a diode"], title_size=13)
+    wire([(A_R, ROW_5V), (B_X, ROW_5V)], POWER)
+    box(A_X, ROW_I2C - 25, A_W, 50, FILL_BASE, "I2C sensor header", ["3V3, GND, SDA, SCL"], title_size=12.5)
+    wire([(A_R, ROW_I2C), (B_X, ROW_I2C)], SIGNAL, start=True)
+    box(A_X, ROW_1WIRE - 25, A_W, 50, FILL_BASE, "1-Wire sensor header", ["3V3, DQ, GND"], title_size=12.5)
+    wire([(A_R, ROW_1WIRE), (B_X, ROW_1WIRE)], SIGNAL, start=True)
 
-    # --- CH32V203 and its two buses -----------------------------------------
-    CY, CH = 220, 180
-    BUCK_Y, SENSE_Y = 290, 312
-    rect(230, CY, 230, CH, FILL_OPT, stroke=OPT_EDGE, width=1.8, dash=OPT_DASH)
-    text(345, CY + 24, "CH32V203", size=16, weight="bold")
-    text(345, CY + 43, "RISC-V microcontroller", size=11.5, fill=MUTED)
-    text(345, CY + 126, "closes each fan's voltage loop,", size=11.5, fill=MUTED)
-    text(345, CY + 142, "trips on a short, flags a missing", size=11.5, fill=MUTED)
-    text(345, CY + 158, "fan and a sagging supply", size=11.5, fill=MUTED)
-    text(COL_R - 10, BUCK_Y, "buck PWM", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
-    text(COL_R - 10, SENSE_Y, "V, I readings", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
-    wire([(COL_R, BUCK_Y), (BUS_BUCK, BUCK_Y)], SIGNAL, end=False)
-    wire([(BUS_BUCK, first + ROW_BUCK), (BUS_BUCK, last + ROW_BUCK)], SIGNAL, end=False, width=3.0)
-    dot(BUS_BUCK, BUCK_Y, SIGNAL)
-    wire([(BUS_SENSE, SENSE_Y), (COL_R, SENSE_Y)], SIGNAL)
-    wire([(BUS_SENSE, first + ROW_SENSE), (BUS_SENSE, last + ROW_SENSE)], SIGNAL, end=False, width=3.0)
-    dot(BUS_SENSE, SENSE_Y, SIGNAL)
+    # --- Column B: CH32V203 ---------------------------------------------------
+    CY, CB = 190, 360
+    rect(B_X, CY, B_W, CB - CY, FILL_OPT, stroke=OPT_EDGE, width=1.8, dash=OPT_DASH)
+    text(B_X + 15, 246, "CH32V203", size=16, anchor="start", weight="bold")
+    text(B_X + 15, 265, "RISC-V microcontroller", size=11.5, anchor="start", fill=MUTED)
+    text(B_X + B_W / 2, 331, "closes the voltage loop, trips on", size=11, fill=MUTED)
+    text(B_X + B_W / 2, 346, "a short, flags a missing fan", size=11, fill=MUTED)
+    text(B_R - 10, ROW_BUCK, "buck PWM", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
+    text(B_R - 10, ROW_GND, "V, I readings", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
 
-    # --- ESP32-C3 SuperMini and its two buses -------------------------------
-    EY, EH = 500, 260
-    PWM_Y, TACH_Y = 660, 685
-    REG_Y, I2C_Y, OW_Y = 560, 645, 720
-    rect(230, EY, 230, EH, FILL_BASE)
-    text(345, EY + 24, "ESP32-C3 SuperMini", size=16, weight="bold")
-    text(345, EY + 43, "Tasmota: WiFi, MQTT", size=11.5, fill=MUTED)
-    text(345, EY + 96, "sets fan speeds", size=11.5, fill=MUTED)
-    text(345, EY + 112, "from temperature", size=11.5, fill=MUTED)
-    text(345, EY + 243, "programs the CH32V203", size=11.5, fill=MUTED)
-    text(COL_R - 10, PWM_Y, "PWM", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
-    text(COL_R - 10, TACH_Y, "tach", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
-    wire([(COL_R, PWM_Y), (BUS_PWM, PWM_Y)], SIGNAL, end=False)
-    wire([(BUS_PWM, first + ROW_PWM), (BUS_PWM, last + ROW_PWM)], SIGNAL, end=False, width=3.0)
-    dot(BUS_PWM, PWM_Y, SIGNAL)
-    wire([(BUS_TACH, TACH_Y), (COL_R, TACH_Y)], SIGNAL)
-    wire([(BUS_TACH, first + ROW_TACH), (BUS_TACH, last + ROW_TACH)], SIGNAL, end=False, width=3.0)
-    dot(BUS_TACH, TACH_Y, SIGNAL)
+    # --- Column B: ESP32-C3 SuperMini ----------------------------------------
+    EY, EB = 420, 650
+    rect(B_X, EY, B_W, EB - EY, FILL_BASE)
+    text(B_X + 15, ROW_TACH + 2, "ESP32-C3 SuperMini", size=16, anchor="start", weight="bold")
+    text(B_X + B_W / 2, 500, "Tasmota: WiFi, MQTT", size=11.5, fill=MUTED)
+    text(B_X + B_W / 2, 516, "sets fan speeds from temperature", size=11.5, fill=MUTED)
+    text(B_X + B_W / 2, 636, "programs the CH32V203", size=11.5, fill=MUTED)
+    text(B_R - 10, ROW_TACH, "tach", size=11.5, anchor="end", weight="bold")
+    text(B_R - 10, ROW_PWM, "PWM", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
+    text(B_X + 10, ROW_5V, "5 V", size=11.5, anchor="start", fill=POWER, weight="bold")
+    text(B_X + 10, ROW_I2C, "I2C", size=11.5, anchor="start", fill=SIGNAL, weight="bold")
+    text(B_X + 10, ROW_1WIRE, "1-Wire", size=11.5, anchor="start", fill=SIGNAL, weight="bold")
 
     # ESP32 to CH32V203.
-    for x, label, both, colour in ((262, "3.3 V", False, POWER), (318, "I2C", True, SIGNAL), (368, "debug port", False, SIGNAL)):
-        wire([(x, EY), (x, CY + CH)], colour, start=both)
-        text(x + 8, (EY + CY + CH) / 2, label, size=11.5, anchor="start", fill=colour, weight="bold")
+    for x, label, both, colour in ((B_X + 32, "3.3 V", False, POWER), (B_X + 88, "I2C", True, SIGNAL), (B_X + 138, "debug port", False, SIGNAL)):
+        wire([(x, EY), (x, CB)], colour, start=both)
+        text(x + 8, (EY + CB) / 2, label, size=11.5, anchor="start", fill=colour, weight="bold")
 
-    # --- Left of the ESP32: 5 V and the sensor headers ---------------------
-    box(40, REG_Y - 30, 150, 60, FILL_POWER, "5 V regulator", ["L78M05, then a diode"])
-    wire([(245, 150), (245, 180), (210, 180), (210, 505), (115, 505), (115, REG_Y - 30)], POWER)
-    wire([(190, REG_Y), (230, REG_Y)], POWER)
-    text(240, REG_Y, "5 V", size=11.5, anchor="start", fill=POWER, weight="bold")
-
-    box(40, I2C_Y - 25, 150, 50, FILL_BASE, "I2C sensor header", ["3V3, GND, SDA, SCL"], title_size=12.5)
-    wire([(190, I2C_Y), (230, I2C_Y)], SIGNAL, start=True)
-    text(240, I2C_Y, "I2C", size=11.5, anchor="start", fill=SIGNAL, weight="bold")
-
-    box(40, OW_Y - 25, 150, 50, FILL_BASE, "1-Wire sensor header", ["3V3, DQ, GND"], title_size=12.5)
-    wire([(190, OW_Y), (230, OW_Y)], SIGNAL, start=True)
-    text(240, OW_Y, "1-Wire", size=11.5, anchor="start", fill=SIGNAL, weight="bold")
-
-    # --- The four fan channels ----------------------------------------------
-    for i in range(4):
-        fan_channel(i)
-
-    # --- Key ----------------------------------------------------------------
-    KX, KY = 40, 222
+    # --- Key -----------------------------------------------------------------
+    KX, KY = 40, 692
     text(KX, KY, "Key", size=13, anchor="start", weight="bold")
-    wire([(KX, KY + 26), (KX + 46, KY + 26)], POWER)
-    text(KX + 58, KY + 26, "power", size=12, anchor="start")
-    wire([(KX, KY + 50), (KX + 46, KY + 50)], SIGNAL)
-    text(KX + 58, KY + 50, "signal", size=12, anchor="start")
-    wire([(KX + 23, KY + 66), (KX + 23, KY + 88)], SIGNAL, end=False, width=3.0)
-    text(KX + 58, KY + 77, "one line per fan", size=12, anchor="start")
-    rect(KX, KY + 102, 46, 22, FILL_OPT, stroke=OPT_EDGE, width=1.8, rx=5, dash=OPT_DASH)
-    text(KX + 58, KY + 113, "voltage section,", size=12, anchor="start")
-    text(KX + 58, KY + 128, "optional", size=12, anchor="start")
-    rect(KX, KY + 146, 46, 22, FILL_BASE, rx=5)
-    text(KX + 58, KY + 157, "always fitted", size=12, anchor="start")
-
-    text(40, H - 22, "With the voltage section left off, each bypass jumper is closed: 4-pin fans are still controlled by PWM, and 3-pin fans run at full speed.", size=12.5, anchor="start", fill=MUTED)
+    wire([(KX, KY + 28), (KX + 46, KY + 28)], POWER)
+    text(KX + 58, KY + 28, "power", size=12, anchor="start")
+    wire([(KX, KY + 54), (KX + 46, KY + 54)], SIGNAL)
+    text(KX + 58, KY + 54, "signal", size=12, anchor="start")
+    rect(KX + 150, KY + 17, 46, 22, FILL_OPT, stroke=OPT_EDGE, width=1.8, rx=5, dash=OPT_DASH)
+    text(KX + 208, KY + 28, "voltage section, optional", size=12, anchor="start")
+    rect(KX + 150, KY + 43, 46, 22, FILL_BASE, rx=5)
+    text(KX + 208, KY + 54, "always fitted", size=12, anchor="start")
+    FX = CARD_X
+    text(FX, KY, "Fan wire colours", size=13, anchor="start", weight="bold")
+    for i, (colour, label) in enumerate(((WIRE_GND, "pin 1, ground: black"), (WIRE_SUPPLY, "pin 2, supply: red"), (WIRE_TACH, "pin 3, tach: yellow"), (WIRE_PWM, "pin 4, PWM: blue"))):
+        cx, cy = FX + (i % 2) * 170, KY + 28 + (i // 2) * 26
+        swatch(cx, cy, colour)
+        text(cx + 20, cy, label, size=12, anchor="start")
+    text(FX + 370, KY + 28, "With the voltage section left off, each bypass", size=12, anchor="start", fill=MUTED)
+    text(FX + 370, KY + 44, "jumper is closed: 4-pin fans are still controlled", size=12, anchor="start", fill=MUTED)
+    text(FX + 370, KY + 60, "by PWM, and 3-pin fans run at full speed.", size=12, anchor="start", fill=MUTED)
 
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
