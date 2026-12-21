@@ -78,6 +78,7 @@ Decided by the owner in conversation:
 | Fuses | One resettable fuse at the input only; none per channel |
 | Split of work | Tach and pin-4 PWM stay on the ESP32. The second microcontroller does only fan power: voltage and current sensing and the buck converters |
 | Optional voltage section | The whole voltage controller can be left off, with 12 V linked straight to the fan headers |
+| Programming the CH32V203 | From the ESP32, over the chip's two-wire debug port on GPIO8 and GPIO9 |
 
 Calls made while writing this up, for the owner to check:
 
@@ -302,20 +303,29 @@ The fab packages should offer both builds: full, and base only.
 | Tach, channels 1-4 | 0, 1, 3, 20 |
 | I2C SDA, SCL (to the CH32V203 and the sensor header) | 6, 7 |
 | 1-Wire | 2 (boot strap, see below) |
+| CH32V203 debug port: SWDIO, SWCLK | 8, 9 (boot straps, see below) |
 
-That is 11 signals, and only 10 pins are not boot straps (GPIO2, GPIO8 and
-GPIO9 are). esp32-to-433mhz found that a strap pin loaded with capacitance and
+That is 13 signals for 13 pins, of which only 10 are not boot straps (GPIO2,
+GPIO8 and GPIO9 are). esp32-to-433mhz found that a strap pin loaded with capacitance and
 held up only by the chip's weak internal pull-up can read low at reset. The
 1-Wire bus idles high and has its own 4.7 k pull-up to 3V3, so it goes on
 GPIO2. A sensor cable shorted to ground would stop the ESP32 booting; the docs
-must say so. GPIO8 and GPIO9 stay unused.
+must say so.
+
+GPIO8 and GPIO9 carry the CH32V203's debug port, each with a 10 k pull-up to
+3V3 on this board. Both must read high when the ESP32 resets; GPIO9 low at
+reset puts the ESP32 into download mode. The CH32V203's debug pins are inputs
+unless the ESP32 is clocking them, and its firmware must never reconfigure
+them. GPIO9 is also the SuperMini's BOOT button and GPIO8 its LED: pressing
+BOOT toggles the debug clock, which is harmless, and the LED flickers during
+programming.
 
 GPIO20 and GPIO21 are the boot ROM's serial pins, and the ROM prints on GPIO21
 at reset. On a pin-4 PWM line that is a few milliseconds of harmless noise.
 The builder may move functions between the non-strap pins to suit routing.
 
-There are no spare ESP32 pins, so the CH32V203 has no reset, flashing or alert
-line from the ESP32; faults are polled over I2C.
+There are no spare ESP32 pins, so the CH32V203 has no alert line; faults are
+polled over I2C. It is reset through the debug port.
 
 The SuperMini mounts as in esp32-to-433mhz: through-holes for pin headers, with
 pads extended for soldering by its castellations, USB-C over the board edge and
@@ -379,8 +389,18 @@ power and nothing else:
 The control logic lives in plain C files with no hardware dependency so the
 host tests run the device's code, as in esp32-volts.
 
-Flashing is through a 4-pin header (3V3, GND, SWDIO, SWCLK) with a WCH-LinkE.
-The chip's serial bootloader is not available, because its pins carry buck PWM.
+**Programming.** The ESP32 programs, resets and recovers the CH32V203 over its
+two-wire debug port (WCH's RVSWD), including a blank chip, so no separate
+programmer is needed. The starting point is the MIT-licensed ESP-IDF component
+[esp32-component-rvswd](https://github.com/Nicolai-Electronics/esp32-component-rvswd),
+whose README says it has been tested only on the CH32V203. It has not been
+tried here, on an ESP32-C3, or inside a Tasmota build. The Tasmota driver
+carries the CH32V203 image and programs the chip when it finds it blank or
+running a different version.
+
+A 4-pin header (3V3, GND, SWDIO, SWCLK) on the same two lines takes a
+WCH-LinkE as a fallback and for debugging. The chip's serial bootloader is not
+available, because its pins carry buck PWM.
 
 ### ESP32-C3 (Tasmota)
 
@@ -392,7 +412,7 @@ and its existing drivers read the DS18B20 and I2C temperature sensors.
   code. This is to be confirmed; if it is not, the driver below covers them.
 * **Full build.** A new driver in the `mithro/Tasmota` fork, on a branch
   `esp32-to-fans`, talks to the CH32V203. It detects at boot whether the chip
-  answers, and adds:
+  is fitted, programs it if needed (see "Programming" above), and adds:
   * commands to set each channel's voltage and PWM duty;
   * RPM from the tach inputs, and a stalled flag (current but no tach pulses,
     for fans known to have a tach) and a no-fan flag that combine the tach
@@ -451,6 +471,9 @@ regenerate without differences; fab packages build.
 8. Heat in the L78M05 with WiFi busy.
 9. A base-only board (no voltage section, jumpers closed) runs 4-pin fans by
    PWM and reads tach.
+10. The ESP32 programs a blank CH32V203, reprograms a running one and resets
+    it. The ESP32 itself boots reliably, and can still be put into download
+    mode, with the debug lines on GPIO8 and GPIO9.
 
 ## Order of work
 
@@ -466,6 +489,9 @@ regenerate without differences; fab packages build.
   reset, and what the ESP32-C3 does if it reads low.
 * That stock Tasmota can output 25 kHz PWM and count tach pulses on an
   ESP32-C3 without new code.
+* That the RVSWD component works on an ESP32-C3 and inside Tasmota, and that
+  the CH32V203's debug pins (including any internal pull-down on its clock pin)
+  leave GPIO8 and GPIO9 high at the ESP32's reset.
 
 * The CH32V203 rows marked "to verify" in the pin plan.
 * AO3401A's gate-source limit (believed to be 12 V, which is why the gate is
