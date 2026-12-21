@@ -32,17 +32,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    # A git worktree's .git file points into the main checkout, so mount the
-    # directory that holds the real .git as well, for `git describe`.
-    mounts = {ROOT}
-    git = ROOT / ".git"
-    if git.is_file():
-        common = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True).stdout.strip()
-        if common:
-            mounts.add(pathlib.Path(common).parent)
-    cmd = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", str(ROOT), "--env", "HOME=/tmp", "--env", "PYTHONDONTWRITEBYTECODE=1"]
-    for m in sorted(mounts):
-        cmd += ["--volume", f"{m}:{m}"]
+    cmd = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", str(ROOT), "--env", "HOME=/tmp", "--env", "PYTHONDONTWRITEBYTECODE=1", "--volume", f"{ROOT}:{ROOT}"]
     sys.exit(subprocess.run([*cmd, IMAGE, *sys.argv[1:]]).returncode)
 
 
