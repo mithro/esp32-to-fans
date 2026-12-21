@@ -72,6 +72,7 @@ Decided by the owner in conversation:
 | Second microcontroller | Yes: a cheap RISC-V part with its own firmware and its own flashing step |
 | Voltage control | One buck converter per fan (P-FET, inductor, Schottky diode, capacitor), with the microcontroller measuring the output and closing the loop |
 | Fault detection | Missing fan, shorted header, sagging 12 V supply |
+| Fuses | One resettable fuse at the input only; none per channel |
 
 Calls made while writing this up, for the owner to check:
 
@@ -85,7 +86,7 @@ Calls made while writing this up, for the owner to check:
 | Microcontroller watchdog | The independent hardware watchdog is always on | So a hung firmware restarts and the fans return to full |
 | Reverse polarity | A P-FET in the input | A diode-and-fuse crowbar does not work here: each channel's D1 and Q1 body diode conduct first |
 | 5 V for the SuperMini | L78M05 linear regulator | One Basic part and two capacitors; about 0.7 W of heat |
-| Protection | Firmware trip within 1 ms, backed by one resettable fuse per channel and one at the input, plus a TVS diode | The fuses are slow; the firmware is the main protection |
+| Protection | Firmware trip within 1 ms, backed by the input fuse, plus a TVS diode | The fuse is slow; the firmware is the main protection |
 | USB and 12 V together | Allowed, with a diode and a warning | The SuperMini's 5V pin is its USB power pin, so the two cannot be isolated on this board |
 | Order of work | The rev0 board is the first bench vehicle | Unlike the siblings, there is no jumper-wire version to prove first |
 
@@ -124,7 +125,7 @@ square of its voltage; they are estimates, not measurements.
 
 ```
               Q1 (P-FET)           L1
- +12V -F1-+----[S    D]------+----UUUU----+----------+------> fan + (pin 2)
+ +12V ----+----[S    D]------+----UUUU----+----------+------> fan + (pin 2)
           |       G          |            |          |
           R1      |          |            |          R4
           |       |         -+-          -+-         |
@@ -157,13 +158,12 @@ on they form a divider that puts the gate about 6 V below the source.
 | R4, R5 | 30 k, 10 k, with a capacitor across R5 | Basic values | 13.2 V full scale into a 3.3 V ADC |
 | Rs | 0.47 ohm 1 %, 1206 | builder to pick | 0.28 V and 0.17 W at 0.6 A |
 | R6, C2 | 10 k, 1 nF | Basic values | R6 limits the current into the ADC pin when a shorted header dumps C1 through Rs |
-| F1 | Resettable fuse, about 1.1 A hold | builder to pick | Backstop only |
 | J | 4-pin 2.54 mm fan header with ramp (KF2510-4A) | C722747, Extended | Through-hole; takes 3-pin plugs |
 
 The 12-bit ADC resolves about 3 mV on the fan voltage and about 2 mA on the
 fan current. The 12 V input is measured through a second 30 k / 10 k divider.
 
-**What the fan actually gets at 100 %.** The input protection, F1, Q1, the
+**What the fan actually gets at 100 %.** The input protection, Q1, the
 inductor's 0.29 ohm and Rs are all in series, so the 0.6 A fan sees roughly
 0.6 to 0.8 V less than the input, and a 0.15 A fan about 0.2 V less. The
 voltage target is +/-3 % of the setpoint, calibrated against the CH32V203's
@@ -196,8 +196,11 @@ leave a shorted header unprotected except by a slow fuse.
 * During that millisecond the current is limited only by the parts' resistance
   to very roughly 10 A. The builder must check Q1, D1 and L1 against that
   pulse, and the bench test must confirm it.
-* F1 and the input fuse are backstops for a firmware failure, not the primary
-  protection.
+* The input fuse (3 A hold, about 5 A trip, for example 2920L300/16GR,
+  C19078753, Extended) is the backstop for a firmware failure, not the primary
+  protection. It is too slow to save Q1, and when it opens every fan stops.
+  Per-channel fuses were considered and dropped: they would keep the other
+  three fans running in that case, but cost four parts and some voltage.
 
 ### Gate drive
 
