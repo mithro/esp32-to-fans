@@ -79,13 +79,13 @@ Decided by the owner in conversation:
 | Split of work | Tach and pin-4 PWM stay on the ESP32. The second microcontroller does only fan power: voltage and current sensing and the buck converters |
 | Optional voltage section | The whole voltage controller can be left off, with 12 V linked straight to the fan headers |
 | Programming the CH32V203 | From the ESP32, over the chip's two-wire debug port on GPIO8 and GPIO9 |
+| Which microcontroller | CH32V203C8T6 (LQFP-48), accepting its higher price over the CH32V003; see "Why the CH32V203" |
+| 1-Wire pin | GPIO2, a boot strap pin, held high by the bus pull-up |
 
 Calls made while writing this up, for the owner to check:
 
 | Call | Choice | Why |
 |---|---|---|
-| Which microcontroller | CH32V203C8T6 (LQFP-48), not the CH32V003 first proposed | See "Why the CH32V203" below |
-| One bus on a strap pin | 1-Wire on GPIO2, held high by its pull-up | The ESP32 now needs 11 pins and has 10 that are not boot straps |
 | Pin-4 PWM drive | One 2N7002 per channel, open drain | ESP32-C3 pins are not 5 V-tolerant and the fan pulls pin 4 up to as much as 5.25 V |
 | Bypass | A two-pin jumper per channel from 12 V to the fan's supply pin | Lets one board be built with or without the voltage section, or mixed |
 | Current sensing | One 0.47 ohm resistor per fan, in the ground return | Voltage alone cannot show a missing fan; 0.1 ohm gave too small a signal for the 0.06 A fan |
@@ -248,8 +248,9 @@ channel left to measure the 12 V input, and 960 PWM steps at 50 kHz.
 
 The CH32V203C8T6 costs US$0.88 (C3001172, Extended, 9,790 in stock on
 2026-12-22) and has a 12-bit ADC, a spare channel for the 12 V input and
-2,880 PWM steps at 50 kHz. It is the choice here; the CH32V003 is the
-cost-down option if the owner prefers it.
+2,880 PWM steps at 50 kHz. The owner chose it. It is also the chip the RVSWD
+programming component was tested on; the CH32V003 uses a different,
+single-wire debug protocol.
 
 ### CH32V203 pin plan
 
