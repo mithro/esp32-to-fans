@@ -201,6 +201,7 @@ class Part:
     ref_at: tuple[float, float, str] | None = None
     val_at: tuple[float, float, str] | None = None
     power: bool = False  # a power symbol or flag: no reference shown
+    in_bom: bool = True
 
     def pin_xy(self, pin: Pin) -> tuple[float, float, int]:
         """Sheet position (mm) of a pin's connection point, and the angle
@@ -268,10 +269,10 @@ class Sheet:
     def _mm(self, at: Point) -> Point:
         return (round((at[0] + self.origin[0]) * G, 4), round((at[1] + self.origin[1]) * G, 4))
 
-    def add(self, ref: str, symbol: Symbol, value: str, at: Point, nets: dict[str, str | None], footprint: str = "", lcsc: str = "", rot: int = 0, mirror: bool = False, description: str = "", ref_at=None, val_at=None) -> Part:
+    def add(self, ref: str, symbol: Symbol, value: str, at: Point, nets: dict[str, str | None], footprint: str = "", lcsc: str = "", rot: int = 0, mirror: bool = False, description: str = "", ref_at=None, val_at=None, in_bom: bool = True) -> Part:
         if any(p.ref == ref for p in self.parts):
             raise ValueError(f"duplicate reference {ref}")
-        part = Part(ref, symbol, value, self._mm(at), nets, footprint, lcsc, rot, mirror, description, ref_at, val_at)
+        part = Part(ref, symbol, value, self._mm(at), nets, footprint, lcsc, rot, mirror, description, ref_at, val_at, in_bom=in_bom)
         for key in nets:
             if not symbol.pin(key):
                 raise ValueError(f"{ref}: no pin {key!r} on {symbol.lib_id}")
@@ -523,7 +524,7 @@ class Project:
         mirror = "\t\t(mirror y)\n" if part.mirror else ""
         return (
             f'\t(symbol\n\t\t(lib_id "{part.symbol.lib_id}")\n\t\t(at {fmt(x)} {fmt(y)} {part.rot})\n{mirror}\t\t(unit 1)\n'
-            f'\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(dnp no)\n'
+            f'\t\t(exclude_from_sim no)\n\t\t(in_bom {"yes" if part.in_bom else "no"})\n\t\t(on_board yes)\n\t\t(dnp no)\n'
             f'\t\t(uuid "{uid(f"{sheet.name}:symbol:{part.ref}")}")\n'
             + text + pins +
             f'\t\t(instances\n\t\t\t(project "{self.name}"\n{inst}\t\t\t)\n\t\t)\n\t)\n'
@@ -587,8 +588,10 @@ class Project:
             f'\t(embedded_fonts no)\n)\n'
         )
 
-    def project_text(self) -> str:
-        pro = {
+    def project_settings(self) -> dict:
+        """The schematic's part of the .kicad_pro file.  The file itself is
+        written by generate_pcb.py, which adds the board's settings."""
+        return {
             "erc": {
                 "meta": {"version": 0},
                 "rule_severities": {
@@ -603,10 +606,10 @@ class Project:
             "sheets": [[uid("sheet:root"), "Root"]] + [[uid(f"use:{u.label}"), u.label] for u in self.root.uses],
             "text_variables": {},
         }
-        return json.dumps(pro, indent=2, sort_keys=True) + "\n"
 
     def files(self) -> dict[str, str]:
-        out = {f"{self.name}.kicad_pro": self.project_text(), "sym-lib-table": "(sym_lib_table\n  (version 7)\n)\n"}
+        """The schematic files.  The project file is not among them."""
+        out = {"sym-lib-table": "(sym_lib_table\n  (version 7)\n)\n"}
         for sheet, paths in self.sheets():
             out[f"{self.name if sheet is self.root else sheet.name}.kicad_sch"] = self.sheet_text(sheet, paths)
         return out
@@ -619,3 +622,6 @@ class Project:
                 stale.unlink()
         for name, text in files.items():
             (out / name).write_text(text)
+        pro = out / f"{self.name}.kicad_pro"
+        if not pro.exists():  # enough for KiCad to open the schematic before the board exists
+            pro.write_text(json.dumps(self.project_settings(), indent=2, sort_keys=True) + "\n")

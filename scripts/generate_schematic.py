@@ -460,7 +460,7 @@ def root_sheet(mcu: Sheet, fan: Sheet) -> Sheet:
     # ---- Mounting holes ----------------------------------------------------
     s.text("Mounting holes", (10, 103), size=2.5, bold=True)
     for i in range(4):
-        s.add(f"H{i + 1}", HOLE, "M3", (13 + 8 * i, 108), {}, "MountingHole:MountingHole_3.2mm_M3", ref_at=(0, -3.8, ""), val_at=(0, 3.8, ""))
+        s.add(f"H{i + 1}", HOLE, "M3", (13 + 8 * i, 108), {}, "MountingHole:MountingHole_3.2mm_M3", ref_at=(0, -3.8, ""), val_at=(0, 3.8, ""), in_bom=False)
 
     # ---- Sub-sheets --------------------------------------------------------
     s.text("Voltage section (optional) and the four fan channels", (10, 68), size=2.5, bold=True)

@@ -41,7 +41,7 @@ SCH = gen.OUT / f"{gen.project.name}.kicad_sch"
 def main() -> None:
     ok = True
     files = gen.project.files()
-    on_disk = {p.name: p.read_text() for p in gen.OUT.iterdir() if p.suffix in (".kicad_sch", ".kicad_pro") or p.name == "sym-lib-table"}
+    on_disk = {p.name: p.read_text() for p in gen.OUT.iterdir() if p.suffix == ".kicad_sch" or p.name == "sym-lib-table"}
     changed = sorted(n for n in set(files) | set(on_disk) if files.get(n) != on_disk.get(n))
     print(f"regenerate: {'identical' if not changed else 'DIFFERS: ' + ', '.join(changed)}")
     ok &= not changed
