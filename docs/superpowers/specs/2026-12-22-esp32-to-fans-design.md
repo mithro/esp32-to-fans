@@ -436,7 +436,7 @@ overlay, as in esp32-to-gps.
 ```
 README.md  CLAUDE.md  LICENSE           Apache 2.0
 docs/                                   design notes, images
-hardware/esp32-to-fans/                 KiCad 9 project
+hardware/esp32-to-fans/                 KiCad 10 project
 scripts/                                generators, as in esp32-to-433mhz
 firmware-mcu/                           CH32V203 firmware and its host tests
 firmware/build.py  firmware/overlay/    Tasmota build, as in esp32-to-gps
