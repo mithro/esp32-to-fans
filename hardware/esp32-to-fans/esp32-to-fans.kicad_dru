@@ -1,0 +1,8 @@
+(version 1)
+
+# Surface-mount pads join the ground pour directly.  Fine-pitch pads are too
+# narrow for thermal spokes; through-hole pads keep theirs for hand soldering.
+(rule "smd_pads_solid_in_zones"
+	(condition "A.Pad_Type == 'SMD'")
+	(constraint zone_connection solid)
+)
