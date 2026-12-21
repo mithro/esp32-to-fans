@@ -8,9 +8,10 @@ docs/images/block-diagram.svg.
 
 The shared parts are on the left.  The fan channel is drawn once, as a card
 marked "4 x".  Every block sits on the row of the line it connects to, so the
-only lines with corners are the bypass around the buck converter.  The line to each fan header pin has the colour of that pin's
-wire on the fans this was designed for: black ground, red supply, yellow
-tach, blue PWM.
+only lines with corners are the bypass around the buck converter.
+
+The arrow at each fan header pin has the colour of that pin's wire in Intel's
+4-wire fan standard: black ground, yellow supply, green tach, blue PWM.
 
 Plain text output with fixed number formatting, so the drawing regenerates
 byte-identically.  Coordinates are in px.
@@ -37,10 +38,10 @@ FILL_CARD = "#f6f7f9"
 OPT_EDGE = "#b7791f"
 OPT_DASH = "7 5"
 
-# Fan wire colours.
+# Fan wire colours, as in Intel's 4-wire fan standard.
 WIRE_GND = "#111111"
-WIRE_SUPPLY = POWER
-WIRE_TACH = "#f2c200"
+WIRE_SUPPLY = "#f2c200"
+WIRE_TACH = "#2e9e44"
 WIRE_PWM = SIGNAL
 
 # Two columns of shared blocks: A (power and sensor headers), B (the two
@@ -162,7 +163,8 @@ def fan_channel() -> None:
     text(x0 + 320, ROW_BYPASS, "bypass jumper", size=11.5, fill=POWER, weight="bold")
     dot(n_in, ROW_SUPPLY, POWER)
     box(x0 + 190, ROW_SUPPLY - 20, 150, 85, FILL_OPT, "Buck converter", ["P-FET, 68 uH inductor,", "Schottky, capacitor"], title_size=13, optional=True, line_size=10.5)
-    wire([(x0 + 340, ROW_SUPPLY), (HDR_X, ROW_SUPPLY)], WIRE_SUPPLY)
+    wire([(x0 + 340, ROW_SUPPLY), (n_out, ROW_SUPPLY)], POWER, end=False)
+    wire([(n_out, ROW_SUPPLY), (HDR_X, ROW_SUPPLY)], WIRE_SUPPLY, outline=True)
     dot(n_out, ROW_SUPPLY, POWER)
 
     # Ground returns through the sense block, which also taps the supply.
@@ -177,13 +179,13 @@ def fan_channel() -> None:
     wire([(x0 + 330, ROW_GND), (B_R, ROW_GND)], SIGNAL)
 
     # ESP32: tach in, pin-4 PWM out through the driver.
-    wire([(HDR_X, ROW_TACH), (B_R, ROW_TACH)], WIRE_TACH, outline=True)
+    wire([(HDR_X, ROW_TACH), (B_R, ROW_TACH)], WIRE_TACH)
     wire([(B_R, ROW_PWM), (x0 + 330, ROW_PWM)], SIGNAL)
     box(x0 + 330, ROW_PWM - 14, 160, 28, FILL_BASE, "2N7002 driver", title_size=12)
     wire([(x0 + 490, ROW_PWM), (HDR_X, ROW_PWM)], WIRE_PWM)
 
     # What each line is, just inside the card's left edge.
-    for y, label, colour in ((ROW_SUPPLY, "12 V", POWER), (ROW_BUCK, "buck PWM", SIGNAL), (ROW_GND, "V, I readings", SIGNAL), (ROW_TACH, "tach", INK), (ROW_PWM, "PWM 25 kHz", SIGNAL)):
+    for y, label, colour in ((ROW_SUPPLY, "12 V", POWER), (ROW_BUCK, "buck PWM", SIGNAL), (ROW_GND, "V, I readings", SIGNAL), (ROW_TACH, "tach", WIRE_TACH), (ROW_PWM, "PWM 25 kHz", SIGNAL)):
         text(x0 + 14, y - 10, label, size=11, anchor="start", fill=colour, weight="bold")
 
 
@@ -228,7 +230,7 @@ def main() -> None:
     text(B_X + B_W / 2, 500, "Tasmota: WiFi, MQTT", size=11.5, fill=MUTED)
     text(B_X + B_W / 2, 516, "sets fan speeds from temperature", size=11.5, fill=MUTED)
     text(B_X + B_W / 2, 636, "programs the CH32V203", size=11.5, fill=MUTED)
-    text(B_R - 10, ROW_TACH, "tach", size=11.5, anchor="end", weight="bold")
+    text(B_R - 10, ROW_TACH, "tach", size=11.5, anchor="end", fill=WIRE_TACH, weight="bold")
     text(B_R - 10, ROW_PWM, "PWM", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
     text(B_X + 10, ROW_5V, "5 V", size=11.5, anchor="start", fill=POWER, weight="bold")
     text(B_X + 10, ROW_I2C, "I2C", size=11.5, anchor="start", fill=SIGNAL, weight="bold")
@@ -251,8 +253,8 @@ def main() -> None:
     rect(KX + 150, KY + 43, 46, 22, FILL_BASE, rx=5)
     text(KX + 208, KY + 54, "always fitted", size=12, anchor="start")
     FX = CARD_X
-    text(FX, KY, "Fan wire colours", size=13, anchor="start", weight="bold")
-    for i, (colour, label) in enumerate(((WIRE_GND, "pin 1, ground: black"), (WIRE_SUPPLY, "pin 2, supply: red"), (WIRE_TACH, "pin 3, tach: yellow"), (WIRE_PWM, "pin 4, PWM: blue"))):
+    text(FX, KY, "Fan wire colours (Intel 4-wire standard)", size=13, anchor="start", weight="bold")
+    for i, (colour, label) in enumerate(((WIRE_GND, "pin 1, ground: black"), (WIRE_SUPPLY, "pin 2, supply: yellow"), (WIRE_TACH, "pin 3, tach: green"), (WIRE_PWM, "pin 4, PWM: blue"))):
         cx, cy = FX + (i % 2) * 170, KY + 28 + (i // 2) * 26
         swatch(cx, cy, colour)
         text(cx + 20, cy, label, size=12, anchor="start")
