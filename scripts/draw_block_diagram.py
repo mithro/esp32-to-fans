@@ -23,7 +23,7 @@ import pathlib
 from xml.sax.saxutils import escape
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "images"
-W, H = 1180, 806
+W, H = 965, 806
 FONT = "Helvetica, Arial, sans-serif"
 
 INK = "#1a1a2e"
@@ -56,9 +56,9 @@ ROW_BYPASS, ROW_SUPPLY, ROW_BUCK, ROW_GND, ROW_TACH, ROW_PWM = 134, 170, 215, 30
 ROW_5V, ROW_I2C, ROW_1WIRE = 470, 545, 615
 
 # The fan channel card.
-CARD_X, CARD_Y, CARD_W, CARD_H = 540, 84, 580, 545
-HDR_X = CARD_X + 445
-HDR_W = 118
+CARD_X, CARD_Y, CARD_W, CARD_H = 540, 84, 365, 545
+HDR_X = CARD_X + 251
+HDR_W = 100
 
 items: list[str] = []
 
@@ -157,37 +157,33 @@ def fan_channel() -> None:
         text(HDR_X + 32, y, label, size=12.5, anchor="start")
 
     # Supply: 12 V -> buck -> header pin 2, with the bypass jumper over it.
-    n_in, n_tap, n_out = x0 + 105, x0 + 330, x0 + 400
-    wire([(A_R, ROW_SUPPLY), (x0 + 130, ROW_SUPPLY)], POWER)
+    n_in, n_tap, n_out = x0 + 32, x0 + 197, x0 + 223
+    wire([(A_R, ROW_SUPPLY), (x0 + 60, ROW_SUPPLY)], POWER)
     wire([(n_in, ROW_SUPPLY), (n_in, ROW_BYPASS), (n_out, ROW_BYPASS), (n_out, ROW_SUPPLY)], POWER, end=False)
-    rect(x0 + 195, ROW_BYPASS - 11, 116, 22, "#ffffff", stroke=POWER, width=1.4, rx=5)
-    text(x0 + 253, ROW_BYPASS, "bypass jumper", size=11.5, fill=POWER, weight="bold")
+    rect(x0 + 70, ROW_BYPASS - 11, 116, 22, "#ffffff", stroke=POWER, width=1.4, rx=5)
+    text(x0 + 128, ROW_BYPASS, "bypass jumper", size=11.5, fill=POWER, weight="bold")
     dot(n_in, ROW_SUPPLY, POWER)
-    box(x0 + 130, ROW_SUPPLY - 20, 150, 85, FILL_OPT, "Buck converter", ["P-FET, 68 uH inductor,", "Schottky, capacitor"], title_size=13, optional=True, line_size=10.5)
-    wire([(x0 + 280, ROW_SUPPLY), (n_out, ROW_SUPPLY)], POWER, end=False)
+    box(x0 + 60, ROW_SUPPLY - 20, 116, 85, FILL_OPT, "Buck converter", ["P-FET, 68 uH,", "Schottky, capacitor"], title_size=13, optional=True, line_size=10.5)
+    wire([(x0 + 176, ROW_SUPPLY), (n_out, ROW_SUPPLY)], POWER, end=False)
     wire([(n_out, ROW_SUPPLY), (HDR_X, ROW_SUPPLY)], WIRE_SUPPLY, outline=True)
     dot(n_out, ROW_SUPPLY, POWER)
 
     # Ground returns through the sense block, which also taps the supply.
-    box(x0 + 250, ROW_GND - 22, 160, 44, FILL_OPT, "V and I sense", ["0.47 ohm in the ground return"], title_size=12.5, optional=True, line_size=10.0)
+    box(x0 + 100, ROW_GND - 22, 125, 44, FILL_OPT, "V and I sense", ["0.47 ohm to ground"], title_size=12.5, optional=True, line_size=10.5)
     dot(n_tap, ROW_SUPPLY, POWER)
     wire([(n_tap, ROW_SUPPLY), (n_tap, ROW_GND - 22)], SIGNAL)
-    wire([(HDR_X, ROW_GND), (x0 + 410, ROW_GND)], WIRE_GND)
-    ground(n_tap, ROW_GND + 22)
+    wire([(HDR_X, ROW_GND), (x0 + 225, ROW_GND)], WIRE_GND)
+    ground(x0 + 162, ROW_GND + 22)
 
     # CH32V203: buck PWM in, readings out.
-    wire([(B_R, ROW_BUCK), (x0 + 130, ROW_BUCK)], SIGNAL)
-    wire([(x0 + 250, ROW_GND), (B_R, ROW_GND)], SIGNAL)
+    wire([(B_R, ROW_BUCK), (x0 + 60, ROW_BUCK)], SIGNAL)
+    wire([(x0 + 100, ROW_GND), (B_R, ROW_GND)], SIGNAL)
 
     # ESP32: tach in, pin-4 PWM out through the driver.
     wire([(HDR_X, ROW_TACH), (B_R, ROW_TACH)], WIRE_TACH)
-    wire([(B_R, ROW_PWM), (x0 + 250, ROW_PWM)], SIGNAL)
-    box(x0 + 250, ROW_PWM - 14, 160, 28, FILL_BASE, "2N7002 driver", title_size=12)
-    wire([(x0 + 410, ROW_PWM), (HDR_X, ROW_PWM)], WIRE_PWM)
-
-    # What each line is, just inside the card's left edge.
-    for y, label, colour in ((ROW_SUPPLY, "12 V", POWER), (ROW_BUCK, "buck PWM", SIGNAL), (ROW_GND, "V, I readings", SIGNAL), (ROW_TACH, "tach", WIRE_TACH), (ROW_PWM, "PWM 25 kHz", SIGNAL)):
-        text(x0 + 14, y - 10, label, size=11, anchor="start", fill=colour, weight="bold")
+    wire([(B_R, ROW_PWM), (x0 + 100, ROW_PWM)], SIGNAL)
+    box(x0 + 100, ROW_PWM - 14, 125, 28, FILL_BASE, "2N7002 driver", title_size=12)
+    wire([(x0 + 225, ROW_PWM), (HDR_X, ROW_PWM)], WIRE_PWM)
 
 
 def main() -> None:
@@ -232,7 +228,7 @@ def main() -> None:
     text(B_X + B_W / 2, 516, "sets fan speeds from temperature", size=11.5, fill=MUTED)
     text(B_X + B_W / 2, 636, "programs the CH32V203", size=11.5, fill=MUTED)
     text(B_R - 10, ROW_TACH, "tach", size=11.5, anchor="end", fill=WIRE_TACH, weight="bold")
-    text(B_R - 10, ROW_PWM, "PWM", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
+    text(B_R - 10, ROW_PWM, "PWM 25 kHz", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
     text(B_X + 10, ROW_5V, "5 V", size=11.5, anchor="start", fill=POWER, weight="bold")
     text(B_X + 10, ROW_I2C, "I2C", size=11.5, anchor="start", fill=SIGNAL, weight="bold")
     text(B_X + 10, ROW_1WIRE, "1-Wire", size=11.5, anchor="start", fill=SIGNAL, weight="bold")
@@ -253,14 +249,13 @@ def main() -> None:
     text(KX + 208, KY + 28, "voltage section, optional", size=12, anchor="start")
     rect(KX + 150, KY + 43, 46, 22, FILL_BASE, rx=5)
     text(KX + 208, KY + 54, "always fitted", size=12, anchor="start")
-    FX = CARD_X
+    FX = 440
     text(FX, KY, "Fan wire colours (Intel 4-wire standard)", size=13, anchor="start", weight="bold")
     for i, (colour, label) in enumerate(((WIRE_GND, "pin 1, ground: black"), (WIRE_SUPPLY, "pin 2, supply: yellow"), (WIRE_TACH, "pin 3, tach: green"), (WIRE_PWM, "pin 4, PWM: blue"))):
         cx, cy = FX + (i % 2) * 170, KY + 28 + (i // 2) * 26
         swatch(cx, cy, colour)
         text(cx + 20, cy, label, size=12, anchor="start")
-    for i, line in enumerate(("With the voltage section left off,", "each bypass jumper is closed: 4-pin", "fans are still controlled by PWM,", "and 3-pin fans run at full speed.")):
-        text(FX + 380, KY + 14 + 16 * i, line, size=12, anchor="start", fill=MUTED)
+    text(KX, KY + 88, "With the voltage section left off, each bypass jumper is closed: 4-pin fans are still controlled by PWM, and 3-pin fans run at full speed.", size=12, anchor="start", fill=MUTED)
 
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
