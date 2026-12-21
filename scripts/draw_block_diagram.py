@@ -23,7 +23,7 @@ import pathlib
 from xml.sax.saxutils import escape
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "images"
-W, H = 965, 806
+W, H = 965, 776
 FONT = "Helvetica, Arial, sans-serif"
 
 INK = "#1a1a2e"
@@ -52,11 +52,11 @@ A_R, B_R = A_X + A_W, B_X + B_W
 A_MID = A_X + A_W / 2
 
 # The rows that lines run along.  The four header pins are evenly spaced.
-ROW_BYPASS, ROW_SUPPLY, ROW_BUCK, ROW_GND, ROW_TACH, ROW_PWM = 134, 170, 215, 305, 440, 575
-ROW_5V, ROW_I2C, ROW_1WIRE = 470, 545, 615
+ROW_BYPASS, ROW_SUPPLY, ROW_BUCK, ROW_GND, ROW_TACH, ROW_PWM = 154, 200, 245, 310, 420, 530
+ROW_5V, ROW_I2C, ROW_1WIRE = 446, 516, 586
 
 # The fan channel card.
-CARD_X, CARD_Y, CARD_W, CARD_H = 540, 84, 365, 545
+CARD_X, CARD_Y, CARD_W, CARD_H = 540, 84, 365, 496
 HDR_X = CARD_X + 251
 HDR_W = 100
 
@@ -197,12 +197,12 @@ def main() -> None:
     fan_channel()
 
     # --- Column A: power, straight down ---------------------------------------
-    box(A_X, 76, A_W, 44, FILL_POWER, "12 V barrel jack", ["5.5 x 2.1 mm, centre +"], title_size=13, line_size=10.5)
-    wire([(A_MID, 120), (A_MID, 140)], POWER)
-    box(A_X, 140, A_W, 60, FILL_POWER, "Input protection", ["fuse, reverse-polarity FET,", "TVS, bulk capacitor"], title_size=13, line_size=10.5)
+    box(A_X, 96, A_W, 44, FILL_POWER, "12 V barrel jack", ["5.5 x 2.1 mm, centre +"], title_size=13, line_size=10.5)
+    wire([(A_MID, 140), (A_MID, ROW_SUPPLY - 30)], POWER)
+    box(A_X, ROW_SUPPLY - 30, A_W, 60, FILL_POWER, "Input protection", ["fuse, reverse-polarity FET,", "TVS, bulk capacitor"], title_size=13, line_size=10.5)
     text(B_X + B_W / 2, ROW_SUPPLY - 11, "+12 V", size=11.5, fill=POWER, weight="bold")
-    wire([(A_MID, 200), (A_MID, ROW_5V - 30)], POWER)
-    text(A_MID + 8, 320, "+12 V", size=11.5, anchor="start", fill=POWER, weight="bold")
+    wire([(A_MID, ROW_SUPPLY + 30), (A_MID, ROW_5V - 30)], POWER)
+    text(A_MID + 8, (ROW_SUPPLY + ROW_5V) / 2, "+12 V", size=11.5, anchor="start", fill=POWER, weight="bold")
     box(A_X, ROW_5V - 30, A_W, 60, FILL_POWER, "5 V regulator", ["L78M05, then a diode"], title_size=13)
     wire([(A_R, ROW_5V), (B_X, ROW_5V)], POWER)
     box(A_X, ROW_I2C - 25, A_W, 50, FILL_BASE, "I2C sensor header", ["3V3, GND, SDA, SCL"], title_size=12.5)
@@ -211,22 +211,21 @@ def main() -> None:
     wire([(A_R, ROW_1WIRE), (B_X, ROW_1WIRE)], SIGNAL, start=True)
 
     # --- Column B: CH32V203 ---------------------------------------------------
-    CY, CB = 190, 360
+    # Only as tall as its two ports need, so the rows above it have room.
+    CY, CB = ROW_BUCK - 23, ROW_GND + 23
     rect(B_X, CY, B_W, CB - CY, FILL_OPT, stroke=OPT_EDGE, width=1.8, dash=OPT_DASH)
-    text(B_X + 15, 246, "CH32V203", size=16, anchor="start", weight="bold")
-    text(B_X + 15, 265, "RISC-V microcontroller", size=11.5, anchor="start", fill=MUTED)
-    text(B_X + B_W / 2, 331, "closes the voltage loop, trips on", size=11, fill=MUTED)
-    text(B_X + B_W / 2, 346, "a short, flags a missing fan", size=11, fill=MUTED)
+    text(B_X + 15, (ROW_BUCK + ROW_GND) / 2 - 8, "CH32V203", size=16, anchor="start", weight="bold")
+    text(B_X + 15, (ROW_BUCK + ROW_GND) / 2 + 11, "RISC-V: voltage loop, faults", size=11.5, anchor="start", fill=MUTED)
     text(B_R - 10, ROW_BUCK, "buck PWM", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
     text(B_R - 10, ROW_GND, "V, I readings", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
 
     # --- Column B: ESP32-C3 SuperMini ----------------------------------------
-    EY, EB = 420, 650
+    EY, EB = ROW_TACH - 26, ROW_1WIRE + 36
     rect(B_X, EY, B_W, EB - EY, FILL_BASE)
     text(B_X + 15, ROW_TACH + 2, "ESP32-C3 SuperMini", size=16, anchor="start", weight="bold")
-    text(B_X + B_W / 2, 500, "Tasmota: WiFi, MQTT", size=11.5, fill=MUTED)
-    text(B_X + B_W / 2, 516, "sets fan speeds from temperature", size=11.5, fill=MUTED)
-    text(B_X + B_W / 2, 636, "programs the CH32V203", size=11.5, fill=MUTED)
+    text(B_X + B_W / 2, ROW_5V + 26, "Tasmota: WiFi, MQTT", size=11.5, fill=MUTED)
+    text(B_X + B_W / 2, ROW_5V + 42, "sets fan speeds from temperature", size=11.5, fill=MUTED)
+    text(B_X + B_W / 2, ROW_1WIRE + 20, "programs the CH32V203", size=11.5, fill=MUTED)
     text(B_R - 10, ROW_TACH, "tach", size=11.5, anchor="end", fill=WIRE_TACH, weight="bold")
     text(B_R - 10, ROW_PWM, "PWM 25 kHz", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
     text(B_X + 10, ROW_5V, "5 V", size=11.5, anchor="start", fill=POWER, weight="bold")
@@ -239,7 +238,7 @@ def main() -> None:
         text(x + 8, (EY + CB) / 2, label, size=11.5, anchor="start", fill=colour, weight="bold")
 
     # --- Key -----------------------------------------------------------------
-    KX, KY = 40, 692
+    KX, KY = 40, 662
     text(KX, KY, "Key", size=13, anchor="start", weight="bold")
     wire([(KX, KY + 28), (KX + 46, KY + 28)], POWER)
     text(KX + 58, KY + 28, "power", size=12, anchor="start")
