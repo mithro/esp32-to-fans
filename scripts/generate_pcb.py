@@ -47,46 +47,66 @@ W, H = 88.0, 66.0
 MM = pcbnew.FromMM
 
 # --------------------------------------------------------------------------
-# Placement: reference -> (x, y, rotation in degrees).
+# Placement: reference -> (x, y, rotation in degrees, counter-clockwise).
+#
+# Power runs one way.  Along the top left: jack, fuse, reverse-polarity FET,
+# TVS and bulk capacitor, in a line.  From there a solid +12 V copper bar
+# (BUS) runs across the top of the four fan channels.  Each channel is a
+# column under the bar: input capacitor and switch on the bar, then diode,
+# inductor, output capacitors, and the fan header on the bottom edge; its
+# gate drive, sense, tach and PWM parts are in a second column beside it.
+# The CH32V203 sits above the channels, the SuperMini on the right with its
+# USB-C over the right-hand edge, and the sensor headers on the top edge.
 # --------------------------------------------------------------------------
+CHANNEL_X0 = [6.5, 25.0, 43.5, 62.0]  # left edge of each fan channel
+CHANNEL_Y0 = 27.0  # top of the channels, which is the top of the +12 V bar
+BAR = 3.2  # height of the +12 V bar
+
 PLACE: dict[str, tuple[float, float, float]] = {
     # Mounting holes.
     "H1": (4, 4, 0), "H2": (84, 4, 0), "H3": (4, 62, 0), "H4": (84, 62, 0),
-    # Power input, along the top left.
-    "J1": (14.5, 14, 0), "F1": (22, 6, 0), "Q1": (22.5, 13.5, 0), "R1": (22.5, 18, 0),
-    "D1": (30, 7, 90), "C1": (33, 17.5, 0), "C2": (30, 23.5, 0),
+    # Power input, left to right.
+    "J1": (14.5, 12.8, 0), "F1": (21.3, 12.8, 90), "Q1": (28.6, 12.8, 180), "R1": (28.9, 17.4, 0),
+    "D1": (35.3, 12.8, 90), "C1": (43.2, 12.8, 0), "C2": (36.0, 21.5, 0),
+    # Sensor headers on the top edge, debug header below the jack.
+    "J2": (22, 3.6, 90), "J3": (35, 3.6, 90), "J4": (10, 23.2, 90),
     # 5 V supply.
-    "U1": (43, 7, 0), "C3": (35, 7, 90), "C4": (50.5, 5, 0), "D2": (52.5, 9, 0), "C5": (55, 5, 0),
-    # CH32V203 and its support parts.
-    "U2": (47, 19.5, 0),
-    # Each decoupling capacitor is beside the supply pin it serves: C13 at
-    # VBAT (pin 1), C16 and C15 at VDDA (pin 9), C11 at VDD_VIO (pin 24),
-    # C12 at VDD (pin 36), C10 at VDD (pin 48).
-    "C13": (40, 16.7, 0), "C16": (40, 20.6, 0), "C15": (40, 22.3, 0), "FB1": (40, 24.0, 0),
-    "C10": (44.5, 12.9, 0), "C14": (54.7, 14.3, 0), "C12": (54.5, 16.3, 0),
-    "R7": (54.5, 18.1, 0), "R8": (54.5, 19.9, 0), "C17": (54.5, 21.7, 0), "R10": (54.5, 23.5, 0),
-    "C18": (43.5, 26, 0), "R9": (47, 26, 0), "C11": (50.5, 26, 0),
-    "J4": (58.4, 14, 0),
-    # ESP32-C3 SuperMini, USB-C over the top edge, and its pull-ups.
-    "U3": (70, 10.63, 0),
-    "R2": (83.5, 9.5, 90), "R3": (83.5, 13, 90), "R4": (83.5, 16.5, 90), "R5": (83.5, 20, 90), "R6": (83.5, 23.5, 90),
-    # Sensor headers.
-    "J2": (62.5, 25.2, 90), "J3": (75, 25.2, 90),
+    "U1": (56.9, 6.2, 0), "C3": (49.4, 4.6, 90), "C4": (52.2, 11.4, 0), "D2": (58.0, 11.7, 180), "C5": (61.0, 15.2, 0),
+    # CH32V203.  Each decoupling capacitor is beside the supply pin it
+    # serves: C13 at VBAT (pin 1), C16 and C15 at VDDA (pin 9), C11 at
+    # VDD_VIO (pin 24), C12 at VDD (pin 36), C10 at VDD (pin 48).
+    "U2": (54.0, 20.8, 0),
+    "C13": (47.0, 18.3, 0), "R8": (47.0, 20.0, 0), "C16": (47.0, 21.7, 0), "C15": (47.0, 23.4, 0), "FB1": (47.0, 25.1, 0),
+    "C17": (43.6, 20.0, 0), "R9": (43.6, 21.8, 0), "R10": (43.6, 23.6, 0), "C18": (43.6, 25.3, 0),
+    "C10": (51.5, 14.4, 0), "R7": (55.2, 14.4, 0), "C12": (61.2, 18.0, 0), "C14": (61.4, 20.2, 0), "C11": (61.2, 24.4, 0),
+    # ESP32-C3 SuperMini, USB-C over the right-hand edge, and its pull-ups.
+    "U3": (77.87, 16.8, 270),
+    "R2": (65.2, 4.2, 0), "R3": (68.3, 4.2, 0), "R4": (71.4, 4.2, 0), "R5": (74.5, 4.2, 0), "R6": (77.6, 4.2, 0),
 }
-# One fan channel, relative to the channel's left edge; y is absolute.
-CHANNEL_X0 = [7.0, 25.5, 44.0, 62.5]
+# One fan channel, relative to its left edge and to CHANNEL_Y0.
 CHANNEL: dict[str, tuple[float, float, float]] = {
-    "Q{n}01": (2.2, 30, 0), "R{n}01": (6.2, 29, 0), "R{n}02": (6.2, 31.2, 0), "Q{n}02": (10.3, 30, 0), "R{n}03": (13.4, 30, 90),
-    "C{n}05": (16.2, 29.4, 90),  # input capacitor, its ground pad next to the diode's anode
-    "L{n}01": (3.6, 36, 0), "D{n}01": (11, 34.3, 0), "C{n}02": (16.2, 34.4, 90), "C{n}01": (12.2, 40.5, 0),
-    "JP{n}01": (2.2, 42, 0), "R{n}04": (5.6, 41.2, 90), "R{n}05": (5.6, 44.6, 90),
-    "C{n}03": (9.2, 45.1, 0), "R{n}06": (9.8, 47.3, 0), "R{n}07": (9.2, 49.6, 0), "C{n}04": (9.2, 51.3, 0),
-    "R{n}08": (14.5, 45.1, 0), "R{n}09": (14.5, 46.8, 0), "Q{n}03": (15, 49.7, 0), "R{n}10": (14.5, 52.5, 0),
-    "J{n}01": (4.5, 58.5, 0),
+    # Power column: the switched loop C x05 - Q x01 - D x01 is about 4 mm across.
+    "C{n}05": (2.2, 3.6, 270), "Q{n}01": (6.2, 3.9, 270), "D{n}01": (5.5, 8.0, 180), "L{n}01": (5.5, 13.4, 180),
+    "C{n}01": (5.5, 20.6, 0), "C{n}02": (5.5, 26.0, 0), "R{n}06": (1.6, 27.5, 90), "J{n}01": (4.2, 33.5, 0),
+    # Gate drive and bypass jumper, beside the switch.
+    "R{n}01": (9.6, 3.2, 270), "R{n}02": (12.2, 5.4, 270), "JP{n}01": (16.4, 1.7, 0), "Q{n}02": (15.2, 8.2, 180), "R{n}03": (15.2, 11.2, 0),
+    # Voltage and current sense, beside the output.
+    "R{n}04": (13.6, 18.6, 0), "R{n}05": (13.6, 20.4, 0), "C{n}03": (13.6, 22.2, 0), "R{n}07": (13.6, 24.4, 0), "C{n}04": (13.6, 26.2, 0),
+    # Tach input and PWM driver, beside the header.
+    "R{n}08": (10.4, 28.6, 0), "R{n}09": (14.0, 28.6, 0), "Q{n}03": (16.0, 32.0, 0), "R{n}10": (16.0, 35.2, 0),
 }
 for n, x0 in enumerate(CHANNEL_X0, start=1):
-    for ref, (dx, y, rot) in CHANNEL.items():
-        PLACE[ref.format(n=n)] = (x0 + dx, y, rot)
+    for ref, (dx, dy, rot) in CHANNEL.items():
+        PLACE[ref.format(n=n)] = (x0 + dx, CHANNEL_Y0 + dy, rot)
+
+# The +12 V copper on the top layer: around the input parts and the
+# regulator's input, down a neck, and along the bar over the channels.
+Y0, Y1 = CHANNEL_Y0, CHANNEL_Y0 + BAR
+BUS = [(30, 8), (47.5, 8), (47.5, 2.8), (53, 2.8), (53, 8), (48.8, 8), (48.8, 19.3), (43.2, 19.3), (43.2, Y0),
+       (82, Y0), (82, Y1), (6, Y1), (6, Y0), (33, Y0), (33, 19.3), (30, 19.3)]
+BUS_BOXES = [(30, 2.8, 53, 19.3), (33, 19.3, 43.2, Y0), (6, Y0, 82, Y1)]  # the same area as rectangles
+# Other nets may not run along the bar on the top layer; they cross it underneath.
+BAR_KEEPOUT = (6, Y0 + 0.3, 82, Y0 + 1.9)
 
 # Net classes: name -> (track width, clearance, regular expression, number of
 # nets expected).  The expressions are matched against the net names used in
@@ -98,19 +118,19 @@ CLASSES = {
     "Supply": (0.4, 0.2, r"^(\+5V|\+5V_REG|\+3V3|\+3V3A)$", 4),
 }
 DEFAULT_CLASS = (0.25, 0.2)  # track, clearance
+POWER_VIA = (1.0, 0.5)  # diameter, drill, for the Input and Power classes
 MIN_TRACK = 0.13  # just above the 0.127 mm (5 mil) that fabs quote; only the necks at the 0.5 mm pitch pads are this narrow
 VIA = (0.7, 0.3)  # diameter, drill: a 0.2 mm annular ring, for every class
-ANTENNA = (64.0, 17.8, 76.0, 23.0)  # no copper under the SuperMini's ceramic antenna, between its pin rows
+ANTENNA = (65.6, 11.3, 69.9, 22.3)  # no copper under the SuperMini's ceramic antenna, between its pin rows
 EDGE_KEEPOUT = 0.6  # no tracks or vias this close to the board edge
-STITCH_PITCH = 4.0  # ground vias joining the two pours, on this grid wherever there is room
+STITCH_PITCH = 2.0  # ground vias joining the two pours, on this grid wherever there is room
 
 # Checks KiCad would otherwise report, and why each is switched off.
 DRC_IGNORE = {
     "lib_footprint_issues": "the stock footprint libraries are not in a library table here",
     "lib_footprint_mismatch": "as above",
-    "silk_overlap": "reference texts of closely packed parts overlap; the fab clips silk off pads",
-    "silk_over_copper": "as above",
 }
+SILK_TEXT = (0.8, 0.15)  # height and line width of the reference labels
 RULES = """(version 1)
 
 # Surface-mount pads join the ground pour directly.  Fine-pitch pads are too
@@ -221,8 +241,9 @@ def build() -> pcbnew.BOARD:
         nc = pcbnew.NETCLASS(cname)
         nc.SetTrackWidth(MM(width))
         nc.SetClearance(MM(clear))
-        nc.SetViaDiameter(MM(VIA[0]))
-        nc.SetViaDrill(MM(VIA[1]))
+        via = VIA if cname == "Supply" else POWER_VIA
+        nc.SetViaDiameter(MM(via[0]))
+        nc.SetViaDrill(MM(via[1]))
         settings.SetNetclass(cname, nc)
     intended = {pin: name for name, pins in gen.project.netlist().items() for pin in pins}
 
@@ -293,6 +314,65 @@ def build() -> pcbnew.BOARD:
     return board
 
 
+def place_references(board: pcbnew.BOARD) -> tuple[int, int]:
+    """Put each reference label beside its part where there is room: above,
+    below, right or left of the part's courtyard, upright or turned, clear of
+    every other part, label, hole and the board edge.  A label with nowhere
+    to go is hidden on the silkscreen; it stays on the fabrication layer.
+    Returns (shown, hidden)."""
+    mm = pcbnew.ToMM
+    ox, oy = ORIGIN
+    height, thickness = SILK_TEXT
+    gap = 0.2
+    yards = {}
+    for fp in board.GetFootprints():
+        box = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
+        yards[fp.GetReference()] = (mm(box.GetLeft()) - ox, mm(box.GetTop()) - oy, mm(box.GetRight()) - ox, mm(box.GetBottom()) - oy)
+    taken: list[tuple[float, float, float, float]] = []
+    shown = hidden = 0
+
+    def free(box, own):
+        x0, y0, x1, y1 = box
+        if x0 < 0.6 or y0 < 0.6 or x1 > W - 0.6 or y1 > H - 0.6:
+            return False
+        for ref, (a, b, c, d) in yards.items():
+            if ref != own and x0 < c and a < x1 and y0 < d and b < y1:
+                return False
+        return not any(x0 < c and a < x1 and y0 < d and b < y1 for a, b, c, d in taken)
+
+    # Large parts first: their labels have the fewest places to go.
+    order = sorted(board.GetFootprints(), key=lambda fp: (-(yards[fp.GetReference()][2] - yards[fp.GetReference()][0]) * (yards[fp.GetReference()][3] - yards[fp.GetReference()][1]), fp.GetReference()))
+    for fp in order:
+        ref = fp.GetReference()
+        text = fp.Reference()
+        if ref.startswith("H"):
+            continue
+        a, b, c, d = yards[ref]
+        w, h = len(ref) * height * 0.95 + 0.2, height + 0.3
+        cx, cy = (a + c) / 2, (b + d) / 2
+        options = [
+            (cx, b - gap - h / 2, 0), (cx, d + gap + h / 2, 0), (c + gap + w / 2, cy, 0), (a - gap - w / 2, cy, 0),
+            (c + gap + h / 2, cy, 90), (a - gap - h / 2, cy, 90), (a + w / 2, b - gap - h / 2, 0), (c - w / 2, d + gap + h / 2, 0),
+        ]
+        for x, y, angle in options:
+            bw, bh = (w, h) if angle == 0 else (h, w)
+            box = (x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)
+            if free(box, ref):
+                text.SetPosition(at(x, y))
+                text.SetTextAngleDegrees(angle)
+                text.SetKeepUpright(True)
+                text.SetVisible(True)
+                taken.append(box)
+                shown += 1
+                break
+        else:
+            text.SetVisible(False)
+            hidden += 1
+        text.SetTextSize(pcbnew.VECTOR2I(MM(height), MM(height)))
+        text.SetTextThickness(MM(thickness))
+    return shown, hidden
+
+
 def add_ground_pour(board: pcbnew.BOARD) -> None:
     """Ground pour on both layers.  It is added after the autorouter has run:
     the router joins every ground pad with tracks, as for any other net, so
@@ -315,6 +395,39 @@ def add_ground_pour(board: pcbnew.BOARD) -> None:
         zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
         zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         board.Add(zone)
+
+
+def add_bus(board: pcbnew.BOARD) -> None:
+    """The +12 V copper on the top layer, and the strip along the bar where
+    no other net may run."""
+    zone = pcbnew.ZONE(board)
+    zone.SetLayer(pcbnew.F_Cu)
+    zone.SetNet(board.FindNet("+12V"))
+    zone.SetZoneName("+12V bar")
+    zone.SetAssignedPriority(1)
+    outline = zone.Outline()
+    outline.NewOutline()
+    for x, y in BUS:
+        outline.Append(at(x, y))
+    zone.SetMinThickness(MM(0.25))
+    zone.SetLocalClearance(MM(0.3))
+    zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+    zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+    board.Add(zone)
+    strip = pcbnew.ZONE(board)
+    strip.SetIsRuleArea(True)
+    strip.SetZoneName("+12V bar: no other tracks")
+    strip.SetLayer(pcbnew.F_Cu)
+    strip.SetDoNotAllowTracks(True)
+    strip.SetDoNotAllowVias(True)
+    for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowPads", "SetDoNotAllowFootprints"):
+        getattr(strip, setter)(False)
+    outline = strip.Outline()
+    outline.NewOutline()
+    x0, y0, x1, y1 = BAR_KEEPOUT
+    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+        outline.Append(at(x, y))
+    board.Add(strip)
 
 
 def add_antenna_keepout(board: pcbnew.BOARD) -> None:
@@ -351,7 +464,21 @@ def add_antenna_keepout(board: pcbnew.BOARD) -> None:
         board.Add(strip)
 
 
-def add_stitching(board: pcbnew.BOARD) -> int:
+def prune_stitching(board: pcbnew.BOARD, placed: set[tuple[int, int]]) -> int:
+    """Remove the stitching vias that did not end up inside the ground pour
+    on both layers: they join nothing.  Returns how many were removed."""
+    pours = [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == "GND"]
+    removed = 0
+    for t in list(board.GetTracks()):
+        pos = t.GetPosition()
+        if t.GetClass() == "PCB_VIA" and (pos.x, pos.y) in placed:
+            if not all(z.HitTestFilledArea(z.GetLayer(), pos) for z in pours):
+                board.Remove(t)
+                removed += 1
+    return removed
+
+
+def add_stitching(board: pcbnew.BOARD) -> set[tuple[int, int]]:
     """Ground vias on a grid, wherever a via clears every pad, track and via
     already there, so that the two ground pours act as one."""
     gnd = board.FindNet("GND")
@@ -370,8 +497,10 @@ def add_stitching(board: pcbnew.BOARD) -> int:
             box = pad.GetBoundingBox()
             pads.append((mm(box.GetLeft()), mm(box.GetTop()), mm(box.GetRight()), mm(box.GetBottom())))
     ox, oy = ORIGIN
-    keep = [(ANTENNA[0] - 1, ANTENNA[1] - 1, ANTENNA[2] + 1, ANTENNA[3] + 1)]
-    count = 0
+    # Not under the antenna, and not through the +12 V bar; the wider +12 V
+    # copper around the input parts can take them.
+    keep = [(x0 - 1, y0 - 1, x1 + 1, y1 + 1) for x0, y0, x1, y1 in (ANTENNA, BUS_BOXES[-1])]
+    placed: set[tuple[int, int]] = set()
     nx, ny = int((W - 4) / STITCH_PITCH), int((H - 4) / STITCH_PITCH)
     for j in range(ny + 1):
         for i in range(nx + 1):
@@ -393,8 +522,8 @@ def add_stitching(board: pcbnew.BOARD) -> int:
             via.SetNet(gnd)
             board.Add(via)
             vias.append((px, py, radius))
-            count += 1
-    return count
+            placed.add((MM(px), MM(py)))
+    return placed
 
 
 def _seg_dist(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
@@ -424,8 +553,12 @@ def main() -> None:
     # pcbnew gives every new item a random UUID and writes items in UUID
     # order.  Seeding its generator makes both the same on every run.
     pcbnew.KIID.SeedGenerator(20261222)
+    stitched: set[tuple[int, int]] = set()
     board = build()
+    shown, hidden = place_references(board)
+    print(f"reference labels: {shown} on the silkscreen, {hidden} hidden for lack of room")
     add_antenna_keepout(board)
+    add_bus(board)
     ROUTING.mkdir(parents=True, exist_ok=True)
     if "--dsn" in sys.argv:
         pcbnew.ExportSpecctraDSN(board, str(DSN))
@@ -440,13 +573,18 @@ def main() -> None:
         for t in board.GetTracks():
             if t.GetClass() != "PCB_VIA" and t.GetWidth() < MM(MIN_TRACK):
                 t.SetWidth(MM(MIN_TRACK))
-        print(f"ground stitching vias: {add_stitching(board)}")
+        stitched = add_stitching(board)
     add_ground_pour(board)
     pcbnew.SaveBoard(str(PCB), board)
     finish_project()
     # Fill the zones on the board as KiCad loads it, with the project's rules.
     board = pcbnew.LoadBoard(str(PCB))
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    while stitched and (removed := prune_stitching(board, stitched)):
+        print(f"removed {removed} stitching vias that the pour does not reach")
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    if stitched:
+        print(f"ground stitching vias: {sum(1 for t in board.GetTracks() if t.GetClass() == 'PCB_VIA' and (t.GetPosition().x, t.GetPosition().y) in stitched)}")
     pcbnew.SaveBoard(str(PCB), board)
     finish_project()
     print(f"{PCB}: {len(board.GetFootprints())} footprints, {len(board.GetTracks())} track segments and vias")
