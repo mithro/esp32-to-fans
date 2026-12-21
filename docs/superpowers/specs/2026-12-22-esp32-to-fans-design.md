@@ -42,9 +42,12 @@ some may need an adapter lead to the standard PC fan header.
 * Four independent channels; any header takes any of the fans above.
 * Few parts, cheap, and assembled by JLCPCB or NextPCB with parts from their
   own stores wherever possible.
-* When the ESP32 stops talking or the microcontroller's firmware hangs, the
-  fans go to full speed. (A dead or unprogrammed microcontroller leaves them
-  off; see "Reset state".)
+* When the ESP32 resets or stops talking, or the second microcontroller's
+  firmware hangs, the fans go to full speed. (A dead or unprogrammed second
+  microcontroller leaves them off unless the bypass jumpers are closed; see
+  "Reset state".)
+* The voltage controller is optional: the board also works with it left off
+  and 12 V linked straight to the fans.
 * Per channel up to 1 A; the whole board up to 3 A.
 
 **Non-goals**
@@ -73,13 +76,17 @@ Decided by the owner in conversation:
 | Voltage control | One buck converter per fan (P-FET, inductor, Schottky diode, capacitor), with the microcontroller measuring the output and closing the loop |
 | Fault detection | Missing fan, shorted header, sagging 12 V supply |
 | Fuses | One resettable fuse at the input only; none per channel |
+| Split of work | Tach and pin-4 PWM stay on the ESP32. The second microcontroller does only fan power: voltage and current sensing and the buck converters |
+| Optional voltage section | The whole voltage controller can be left off, with 12 V linked straight to the fan headers |
 
 Calls made while writing this up, for the owner to check:
 
 | Call | Choice | Why |
 |---|---|---|
 | Which microcontroller | CH32V203C8T6 (LQFP-48), not the CH32V003 first proposed | See "Why the CH32V203" below |
-| Where the fan signals go | All of them to the CH32V203: buck PWM, pin-4 PWM, tach, voltage and current sensing | One chip owns everything time-critical; the ESP32 needs only I2C |
+| One bus on a strap pin | 1-Wire on GPIO2, held high by its pull-up | The ESP32 now needs 11 pins and has 10 that are not boot straps |
+| Pin-4 PWM drive | One 2N7002 per channel, open drain | ESP32-C3 pins are not 5 V-tolerant and the fan pulls pin 4 up to as much as 5.25 V |
+| Bypass | A two-pin jumper per channel from 12 V to the fan's supply pin | Lets one board be built with or without the voltage section, or mixed |
 | Current sensing | One 0.47 ohm resistor per fan, in the ground return | Voltage alone cannot show a missing fan; 0.1 ohm gave too small a signal for the 0.06 A fan |
 | Switching frequency | 50 kHz to start, set in firmware | Keeps the simple two-part gate drive cool enough; see "Gate drive" |
 | Reset state of a channel | FET off; the firmware then ramps every fan to 12 V until told otherwise | A hard-on reset state would slam 12 V into the output filter with no soft start; see "Reset state" |
@@ -110,16 +117,25 @@ square of its voltage; they are estimates, not measurements.
 ### Block diagram
 
 ```
- 12 V jack -> fuse -> TVS -> bulk cap -+-> 4 x buck channel -> fan header 1..4
-                                       |
-                                       +-> L78M05 -> diode -> SuperMini 5V pin
-                                                              SuperMini 3V3 -> CH32V203
-
- SuperMini <--- I2C ---> CH32V203 <--- per channel: buck PWM, pin-4 PWM, tach,
-     |          |                      voltage sense, current sense
-     |          +--> I2C sensor header
-     +--> 1-Wire sensor header
+ 12 V jack -> fuse -> reverse FET -> TVS -> bulk cap -+-> L78M05 -> diode -> SuperMini 5V
+                                                      |
+              +---------------------------------------+
+              |                                       |
+   [ voltage section, optional ]                      |
+   4 x buck channel <- CH32V203 (PWM out,             |
+              |        voltage and current in)        |
+              |               ^                       |
+              v               | I2C                bypass jumper,
+        fan + (pin 2) <-------|---------------------- one per channel
+                              |
+ SuperMini: I2C, 1-Wire, 4 x pin-4 PWM out, 4 x tach in
+        fan header pins 3 and 4, I2C sensor header, 1-Wire sensor header
 ```
+
+The board has two parts. The **base** is the SuperMini, the fan headers, tach
+and pin-4 PWM, the sensor headers and the 5 V supply. The **voltage section**
+is the CH32V203, the four buck converters and their sensing. The base works
+without the voltage section.
 
 ### One buck channel
 
@@ -178,8 +194,8 @@ duty to zero, which is itself a "no fan" signal.
 ### Reset state
 
 While the CH32V203 is in reset, blank or being flashed, R3 holds every channel
-off. After boot the firmware ramps every channel to 12 V and 100 % PWM and
-stays there until the ESP32 commands otherwise. The hardware watchdog restarts
+off. After boot the firmware ramps every channel to 12 V and stays there
+until the ESP32 commands otherwise. The hardware watchdog restarts
 a hung firmware, which leads back to the same ramp.
 
 The alternative, a pull-up so that reset means "FET hard on", would fail
@@ -217,59 +233,89 @@ pair (S8050 and S8550 are both Basic).
 
 ### Why the CH32V203
 
-The CH32V003F4P6 first proposed (US$0.29) has 18 I/O pins and 8 ADC channels.
-This design needs 4 buck PWM, 4 voltage and 4 current ADC inputs, 4 tach
-inputs, 2 I2C and 1 debug pin, which is 19, and every one of the CH32V003's
-timer-1 pin mappings also lands on at least one ADC pin (checked against the
-ch32fun hardware header).
+With tach and pin-4 PWM on the ESP32, the second microcontroller needs 4 buck
+PWM outputs, 4 voltage and 4 current ADC inputs, 2 I2C pins and a debug pin.
+
+The CH32V003F4P6 first proposed (US$0.29) could carry that on paper: all 8 of
+its ADC channels, three PWM outputs from timer 1 and one from timer 2 (mapping
+from the ch32fun hardware header, not tried). It would have a 10-bit ADC, no
+channel left to measure the 12 V input, and 960 PWM steps at 50 kHz.
 
 The CH32V203C8T6 costs US$0.88 (C3001172, Extended, 9,790 in stock on
-2026-12-22) and has 37 I/O, a 12-bit ADC and a 144 MHz timer clock, so it
-also takes the four pin-4 PWM outputs and measures the 12 V input.
+2026-12-22) and has a 12-bit ADC, a spare channel for the 12 V input and
+2,880 PWM steps at 50 kHz. It is the choice here; the CH32V003 is the
+cost-down option if the owner prefers it.
 
 ### CH32V203 pin plan
 
 | Function | Pins | Source of the mapping |
 |---|---|---|
 | Buck PWM, channels 1-4 | PA8, PA9, PA10, PA11 (TIM1 CH1-4, no remap) | ch32fun `ch32v20xhw.h` |
-| Pin-4 PWM, channels 1-4 | PA15, PB3, PB10, PB11 (TIM2 CH1-4, full remap) | ch32fun `ch32v20xhw.h` |
 | Voltage sense, channels 1-4 | PA0-PA3 (ADC 0-3) | STM32F103-style layout, to verify |
 | Current sense, channels 1-4 | PA4-PA7 (ADC 4-7) | to verify |
 | 12 V input sense | PB0 (ADC 8) | to verify |
 | Spare ADC | PB1 (ADC 9) | to verify |
-| Tach, channels 1-4 | PB12-PB15 (external interrupts) | to verify 5 V tolerance |
 | I2C slave | PB6 (SCL), PB7 (SDA) (I2C1, no remap) | to verify |
 | Debug and flashing | PA13 (SWDIO), PA14 (SWCLK) | to verify |
 
 The builder must confirm every "to verify" row against WCH's CH32V203DS0
 datasheet before the schematic is frozen. That datasheet could not be
-downloaded while writing this; the mappings marked as verified came from the
+downloaded while writing this; the mapping marked as verified came from the
 ch32fun header.
 
 ### Fan header signals
 
-* **Pin 4, PWM.** The fan pulls this pin up to as much as 5.25 V. Drive it
-  open-drain from a 5 V-tolerant pin through a small series resistor. If the
-  chosen pins turn out not to be 5 V-tolerant, add a 2N7002 per channel.
+* **Pin 4, PWM.** The fan pulls this pin up to as much as 5.25 V, which an
+  ESP32-C3 pin does not tolerate. Each channel has a 2N7002 (C8545, Basic)
+  with its drain on pin 4 and a pull-down on its gate, so pin 4 is released
+  (fan at full speed) whenever the ESP32 pin floats. The stage inverts, which
+  the firmware allows for.
 * **Pin 3, tach.** Open collector, two pulses per revolution. Pull up to 3V3
-  and feed the MCU through a series resistor.
+  and feed the ESP32 through a series resistor.
+* **Pin 2, supply.** From the buck converter, or from 12 V through the bypass
+  jumper.
 * **Pin 1, ground.** Returns through the sense resistor, so the fan's ground
   sits up to 0.28 V above board ground. That is inside the 0.8 V logic-low
   limit for pin 4 and does not disturb the tach.
+
+### Running without the voltage controller
+
+Each channel has a two-pin jumper (JP) from the protected 12 V rail to the fan
+header's pin 2.
+
+* **Voltage section fitted, jumper open:** the buck converter sets the fan's
+  voltage.
+* **Jumper closed:** the fan gets 12 V directly. This is safe with the buck
+  fitted as well: the converter's output is simply held at 12 V.
+* **Voltage section not fitted:** the CH32V203, Q1, Q2, L1, D1, C1 and the
+  sense parts are left off, Rs is replaced by a link, and all four jumpers are
+  closed. The ESP32 still controls 4-pin fans by PWM and reads every tach.
+  3-pin fans run at full speed.
+
+The fab packages should offer both builds: full, and base only.
 
 ### ESP32-C3 SuperMini
 
 | Function | GPIO |
 |---|---|
+| Pin-4 PWM, channels 1-4 | 4, 5, 10, 21 |
+| Tach, channels 1-4 | 0, 1, 3, 20 |
 | I2C SDA, SCL (to the CH32V203 and the sensor header) | 6, 7 |
-| 1-Wire | 10 |
-| CH32V203 SWDIO, SWCLK, reset | 4, 5, 3 |
-| CH32V203 alert (fault interrupt) | 1 |
-| Spare, on an expansion header | 0, 20, 21 |
+| 1-Wire | 2 (boot strap, see below) |
 
-Nothing goes on the boot strap pins GPIO2, GPIO8 or GPIO9, following the
-finding in esp32-to-433mhz. The builder may move functions between the
-non-strap pins to suit routing.
+That is 11 signals, and only 10 pins are not boot straps (GPIO2, GPIO8 and
+GPIO9 are). esp32-to-433mhz found that a strap pin loaded with capacitance and
+held up only by the chip's weak internal pull-up can read low at reset. The
+1-Wire bus idles high and has its own 4.7 k pull-up to 3V3, so it goes on
+GPIO2. A sensor cable shorted to ground would stop the ESP32 booting; the docs
+must say so. GPIO8 and GPIO9 stay unused.
+
+GPIO20 and GPIO21 are the boot ROM's serial pins, and the ROM prints on GPIO21
+at reset. On a pin-4 PWM line that is a few milliseconds of harmless noise.
+The builder may move functions between the non-strap pins to suit routing.
+
+There are no spare ESP32 pins, so the CH32V203 has no reset, flashing or alert
+line from the ESP32; faults are polled over I2C.
 
 The SuperMini mounts as in esp32-to-433mhz: through-holes for pin headers, with
 pads extended for soldering by its castellations, USB-C over the board edge and
@@ -309,7 +355,8 @@ pin headers are through-hole. Size is the builder's to minimise.
 
 ### CH32V203 (this repository, `firmware-mcu/`)
 
-Written in C with [ch32fun](https://github.com/cnlohr/ch32fun). Its jobs:
+Written in C with [ch32fun](https://github.com/cnlohr/ch32fun). It does fan
+power and nothing else:
 
 * **Voltage loop.** Sample each channel's voltage and current at 10 kHz or
   more and adjust that channel's duty towards its setpoint with an integrating
@@ -318,42 +365,43 @@ Written in C with [ch32fun](https://github.com/cnlohr/ch32fun). Its jobs:
   divider's source impedance are the builder's to check.
 * **Staggering.** Where the timer allows, switch the channels at different
   points in the period to ease the load on the input capacitor.
-* **Pin-4 PWM** at 25 kHz, duty as commanded.
-* **Tach.** Timestamp each pulse and report RPM.
 * **Protection.** Over-current, or a voltage far below the setpoint, switches
   that channel off within 1 ms and latches a fault until cleared.
-* **Fault flags per channel:** no fan (voltage present, no current, duty near
-  zero, no tach), shorted, stalled (current but no tach pulses, for fans known
-  to have a tach). Global: 12 V input below a limit.
+* **Fault flags per channel:** no load (voltage present, no current, duty near
+  zero), shorted. Global: 12 V input below a limit.
 * **Watchdogs.** The independent hardware watchdog is always enabled. If the
-  ESP32 has not written for a set time, every channel goes to 12 V and 100 %
-  PWM.
-* **I2C slave** with a small register map: per channel a mode, voltage setpoint
-  and PWM duty to write, and measured voltage, current, RPM and flags to read;
-  plus input voltage, firmware version and the watchdog time. The builder picks
-  an address clear of the temperature sensors Tasmota supports and records it.
-* **Tach** resolution: pulses are timestamped to 1 us from a free-running
-  timer, which is ample at these speeds.
+  ESP32 has not written for a set time, every channel goes to 12 V.
+* **I2C slave** with a small register map: per channel a voltage setpoint to
+  write, and measured voltage, current and flags to read; plus input voltage,
+  firmware version and the watchdog time. The builder picks an address clear
+  of the temperature sensors Tasmota supports and records it.
 
 The control logic lives in plain C files with no hardware dependency so the
 host tests run the device's code, as in esp32-volts.
 
 Flashing is through a 4-pin header (3V3, GND, SWDIO, SWCLK) with a WCH-LinkE.
 The chip's serial bootloader is not available, because its pins carry buck PWM.
-The same two lines and reset also go to ESP32 pins so the ESP32 could flash the
-chip later; that is not proven and is not part of rev0.
 
 ### ESP32-C3 (Tasmota)
 
 As in the siblings: Tasmota provides WiFi, MQTT, settings, web page and OTA,
-and its existing drivers read the DS18B20 and I2C temperature sensors. A new
-driver in the `mithro/Tasmota` fork, on a branch `esp32-to-fans`, talks to the
-CH32V203 and adds:
+and its existing drivers read the DS18B20 and I2C temperature sensors.
 
-* commands to set each channel's mode, voltage and PWM duty;
-* telemetry and Home Assistant discovery for each channel's voltage, current,
-  RPM and fault state, and for the input voltage;
-* an optional simple rule tying a channel to a temperature sensor.
+* **Base build, no voltage section.** Pin-4 PWM at 25 kHz and tach counting
+  should be possible with Tasmota's own PWM and counter features and no new
+  code. This is to be confirmed; if it is not, the driver below covers them.
+* **Full build.** A new driver in the `mithro/Tasmota` fork, on a branch
+  `esp32-to-fans`, talks to the CH32V203. It detects at boot whether the chip
+  answers, and adds:
+  * commands to set each channel's voltage and PWM duty;
+  * RPM from the tach inputs, and a stalled flag (current but no tach pulses,
+    for fans known to have a tach) and a no-fan flag that combine the tach
+    with the CH32V203's readings;
+  * telemetry and Home Assistant discovery for each channel's voltage,
+    current, RPM and fault state, and for the input voltage;
+  * an optional simple rule tying a channel to a temperature sensor.
+
+If the ESP32 resets, its PWM pins float and every 4-pin fan goes to full speed.
 
 `firmware/build.py` builds the fork at a pinned commit with this repository's
 overlay, as in esp32-to-gps.
@@ -393,13 +441,16 @@ regenerate without differences; fab packages build.
    range; adjust frequency or gate resistors.
 3. Voltage accuracy and ripple on every listed fan, 4 V to 12 V.
 4. Tach readings stay correct across the voltage range.
-5. Pin-4 PWM on the Sunon fans; whether the Delta has a PWM input.
+5. Pin-4 PWM on the Sunon fans; whether the Delta has a PWM input. The ESP32
+   boots reliably with a 1-Wire sensor and cable on GPIO2.
 6. Unplug a fan, short a header (fan + to fan -, and fan + to board ground),
    sag the supply, reverse the supply: each is flagged or survived, nothing is
    damaged. "No fan" is detected for the 0.06 A fan at reduced voltage.
 7. Stop the ESP32: fans go to full. Halt the CH32V203 in a debugger: the
    watchdog restarts it and fans go to full.
 8. Heat in the L78M05 with WiFi busy.
+9. A base-only board (no voltage section, jumpers closed) runs 4-pin fans by
+   PWM and reads tach.
 
 ## Order of work
 
@@ -410,6 +461,11 @@ regenerate without differences; fab packages build.
 5. Bench confirmation on the rev0 board.
 
 ## Not yet verified
+
+* That GPIO2 with a 4.7 k pull-up and a 1-Wire cable always reads high at
+  reset, and what the ESP32-C3 does if it reads low.
+* That stock Tasmota can output 25 kHz PWM and count tach pulses on an
+  ESP32-C3 without new code.
 
 * The CH32V203 rows marked "to verify" in the pin plan.
 * AO3401A's gate-source limit (believed to be 12 V, which is why the gate is
