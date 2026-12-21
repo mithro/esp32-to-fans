@@ -99,8 +99,8 @@ def cap(ref, value, gx, gy, a, b, lcsc, footprint=FP_C0603, description=""):
     return two_pin(ref, C, value, gx, gy, a, b, footprint, lcsc, description)
 
 
-R_10K, R_1K, R_4K7, R_30K, R_100K, R_470 = "C25804", "C21190", "C23162", "C22984", "C25803", "C17710"
-C_100N, C_1N, C_1U, C_4U7, C_10U_0805, C_10U_1206 = "C14663", "C1588", "C15849", "C1779", "C15850", "C13585"
+R_10K, R_4K7, R_30K, R_100K, R_470 = "C25804", "C23162", "C22984", "C25803", "C17710"
+C_100N, C_10N, C_1N, C_1U, C_4U7, C_10U_0805, C_10U_1206 = "C14663", "C57112", "C1588", "C15849", "C1779", "C15850", "C13585"
 
 
 # --------------------------------------------------------------------------
@@ -176,7 +176,7 @@ def ch32v203() -> None:
         nets[unused] = NC
     sch.add(Part("U2", CH32, "CH32V203C8T6", at(85, 92), nets, "Package_QFP:LQFP-48_7x7mm_P0.5mm", "C3001172", description="RISC-V microcontroller, LQFP-48", ref_at=(-38, -40.6), val_at=(-38, -38.1)))
 
-    grid = [(68, 84, 100)[i % 3] for i in range(3)]
+    grid = [68, 84, 100]
     rows = [114, 118, 122, 126, 130, 135]
     cap("C10", "100nF", grid[0], rows[0], "+3V3", "GND", C_100N, description="U2 VDD decoupling")
     cap("C11", "100nF", grid[1], rows[0], "+3V3", "GND", C_100N, description="U2 VDD decoupling")
@@ -191,8 +191,8 @@ def ch32v203() -> None:
     cap("C17", "100nF", grid[1], rows[3], "NRST", "GND", C_100N, description="Reset filter")
     res("R9", "30k", grid[2], rows[3], "+12V", "VIN_SENSE", R_30K, description="12 V input sense, 13.2 V full scale")
     res("R10", "10k", grid[0], rows[4], "VIN_SENSE", "GND", R_10K)
-    cap("C18", "100nF", grid[1], rows[4], "VIN_SENSE", "GND", C_100N)
-    sch.add(Part("J4", CONN4, "Debug", at(101, rows[5] + 2), {"1": "+3V3", "2": "SWDIO", "3": "SWCLK", "4": "GND"}, FP_HDR.format(n=4), description="WCH-LinkE fallback"))
+    cap("C18", "10nF", grid[1], rows[4], "VIN_SENSE", "GND", C_10N)
+    sch.add(Part("J4", CONN4, "Debug", at(101, rows[5] + 2), {"1": "+3V3", "2": "GND", "3": "SWDIO", "4": "SWCLK"}, FP_HDR.format(n=4), description="WCH-LinkE fallback"))
 
 
 # --------------------------------------------------------------------------
@@ -200,7 +200,7 @@ def ch32v203() -> None:
 # --------------------------------------------------------------------------
 def fan_channel(n: int, gx0: int, gy0: int) -> None:
     x0, y0 = gx0 * G, gy0 * G
-    sch.frame(f"fan{n}", f"Fan channel {n}", x0, y0, x0 + 142, y0 + 99, "Voltage section: Q, L, D, C, R x01-x07 and x02.  Close JP to bypass it.")
+    sch.frame(f"fan{n}", f"Fan channel {n}", x0, y0, x0 + 142, y0 + 99, f"Voltage section: Q{n}01, Q{n}02, L{n}01, D{n}01, C{n}01-C{n}04, R{n}01-R{n}07.  Without it: link R{n}06, close JP{n}01.")
     ref = lambda kind, i: f"{kind}{n}{i:02d}"  # noqa: E731
     gate, gdrv, sw, vfan, fgnd = f"GATE{n}", f"GDRV{n}", f"SW{n}", f"VFAN{n}", f"FANGND{n}"
     buck, vs, cs = f"BUCK{n}", f"VSENSE{n}", f"ISENSE{n}"
@@ -225,7 +225,7 @@ def fan_channel(n: int, gx0: int, gy0: int) -> None:
     # Voltage and current sensing.
     res(ref("R", 4), "30k", c, gy0 + 8, vfan, vs, R_30K, description="Fan voltage sense, 13.2 V full scale")
     res(ref("R", 5), "10k", c, gy0 + 12, vs, "GND", R_10K)
-    cap(ref("C", 3), "100nF", c, gy0 + 16, vs, "GND", C_100N)
+    cap(ref("C", 3), "10nF", c, gy0 + 16, vs, "GND", C_10N, description="75 us with the divider, well inside the 1 ms short-circuit trip")
     res(ref("R", 6), "0.47 1%", c, gy0 + 21, fgnd, "GND", "C28320", FP_R1206, "Current sense; a link when the voltage section is not fitted")
     res(ref("R", 7), "10k", c, gy0 + 25, fgnd, cs, R_10K, description="Limits current into the ADC pin when a short dumps the output capacitor")
     cap(ref("C", 4), "1nF", c, gy0 + 29, cs, "GND", C_1N)
@@ -233,8 +233,8 @@ def fan_channel(n: int, gx0: int, gy0: int) -> None:
     # Fan header, tach input and pin-4 PWM driver (always fitted).
     sch.add(Part(ref("J", 1), CONN4, f"Fan {n}", at(d + 1, gy0 + 9), {"1": fgnd, "2": vfan, "3": tachin, "4": pwmout}, "Connector_Molex:Molex_KK-254_AE-6410-04A_1x04_P2.54mm_Vertical", "C722747", description="KF2510-4A fan header: 1 ground, 2 supply, 3 tach, 4 PWM"))
     res(ref("R", 8), "10k", d, gy0 + 17, "+3V3", tachin, R_10K, description="Tach pull-up")
-    res(ref("R", 9), "1k", d, gy0 + 21, tachin, tach, R_1K, description="Tach series resistor")
-    sch.add(Part(ref("Q", 3), NMOS, "2N7002", at(d, gy0 + 28), {"G": pwm, "D": pwmout, "S": "GND"}, FP_SOT23, "C8545", description="Open-drain PWM driver; fan pin 4 can sit at 5 V", ref_at=(5.5, -1.6), val_at=(5.5, 1.6)))
+    res(ref("R", 9), "10k", d, gy0 + 21, tachin, tach, R_10K, description="Limits the current into the ESP32 pin if a fan pulls its tach line up to 12 V")
+    sch.add(Part(ref("Q", 3), NMOS, "AO3400A", at(d, gy0 + 28), {"G": pwm, "D": pwmout, "S": "GND"}, FP_SOT23, "C20917", description="Open-drain PWM driver; fan pin 4 can sit at 5 V.  Not a 2N7002, whose threshold can be 2.5 V", ref_at=(5.5, -1.6), val_at=(5.5, 1.6)))
     res(ref("R", 10), "10k", d, gy0 + 35, pwm, "GND", R_10K, description="Fan at full speed while the ESP32 pin floats")
 
 
@@ -246,12 +246,12 @@ def main() -> None:
     ch32v203()
     for n, (gx0, gy0) in enumerate(((116, 8), (173, 8), (116, 49), (173, 49)), start=1):
         fan_channel(n, gx0, gy0)
-    sch.write(OUT)
     nets = sch.netlist()
-    print(f"{OUT / 'esp32-to-fans.kicad_sch'}: {len(sch.parts)} parts, {len(nets)} nets")
     single = sorted(n for n, pins in nets.items() if len(pins) < 2)
     if single:
         raise SystemExit(f"nets with a single pin: {single}")
+    sch.write(OUT)
+    print(f"{OUT / 'esp32-to-fans.kicad_sch'}: {len(sch.parts)} parts, {len(nets)} nets")
 
 
 if __name__ == "__main__":

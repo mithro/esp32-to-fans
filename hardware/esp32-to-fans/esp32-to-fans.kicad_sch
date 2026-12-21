@@ -6617,7 +6617,7 @@
 			(at 213.36 327.6 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "10nF"
 			(at 213.36 332.8 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -6633,7 +6633,7 @@
 			(at 213.36 330.2 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C57112"
 			(at 213.36 330.2 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -6717,17 +6717,17 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "0a961d3c-6dbc-5adc-b69e-5ea182c30194")
 	)
-	(label "SWDIO"
+	(label "GND"
 		(at 251.46 347.98 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "c582442f-d2d4-5b6f-bf4e-ab296c741f85")
 	)
-	(label "SWCLK"
+	(label "SWDIO"
 		(at 251.46 350.52 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "2e5846c9-2608-5471-a970-e2a5cdbfdbb3")
 	)
-	(label "GND"
+	(label "SWCLK"
 		(at 251.46 353.06 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "ee81d90b-bf42-5c6e-9c49-517d381a0406")
@@ -7453,7 +7453,7 @@
 			(at 388.62 58.36 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "10nF"
 			(at 388.62 63.56 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -7465,11 +7465,11 @@
 			(at 388.62 60.96 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" ""
+		(property "Description" "75 us with the divider, well inside the 1 ms short-circuit trip"
 			(at 388.62 60.96 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C57112"
 			(at 388.62 60.96 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -7817,7 +7817,7 @@
 			(at 419.1 71.06 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "1k"
+		(property "Value" "10k"
 			(at 419.1 76.26 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -7829,11 +7829,11 @@
 			(at 419.1 73.66 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Tach series resistor"
+		(property "Description" "Limits the current into the ESP32 pin if a fan pulls its tach line up to 12 V"
 			(at 419.1 73.66 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C21190"
+		(property "LCSC" "C25804"
 			(at 419.1 73.66 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -7875,7 +7875,7 @@
 			(at 424.6 89.84 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Value" "2N7002"
+		(property "Value" "AO3400A"
 			(at 424.6 93.04 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
@@ -7887,11 +7887,11 @@
 			(at 419.1 91.44 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Open-drain PWM driver; fan pin 4 can sit at 5 V"
+		(property "Description" "Open-drain PWM driver; fan pin 4 can sit at 5 V.  Not a 2N7002, whose threshold can be 2.5 V"
 			(at 419.1 91.44 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C8545"
+		(property "LCSC" "C20917"
 			(at 419.1 91.44 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -8707,7 +8707,7 @@
 			(at 533.4 58.36 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "10nF"
 			(at 533.4 63.56 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -8719,11 +8719,11 @@
 			(at 533.4 60.96 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" ""
+		(property "Description" "75 us with the divider, well inside the 1 ms short-circuit trip"
 			(at 533.4 60.96 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C57112"
 			(at 533.4 60.96 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -9071,7 +9071,7 @@
 			(at 563.88 71.06 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "1k"
+		(property "Value" "10k"
 			(at 563.88 76.26 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -9083,11 +9083,11 @@
 			(at 563.88 73.66 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Tach series resistor"
+		(property "Description" "Limits the current into the ESP32 pin if a fan pulls its tach line up to 12 V"
 			(at 563.88 73.66 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C21190"
+		(property "LCSC" "C25804"
 			(at 563.88 73.66 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -9129,7 +9129,7 @@
 			(at 569.38 89.84 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Value" "2N7002"
+		(property "Value" "AO3400A"
 			(at 569.38 93.04 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
@@ -9141,11 +9141,11 @@
 			(at 563.88 91.44 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Open-drain PWM driver; fan pin 4 can sit at 5 V"
+		(property "Description" "Open-drain PWM driver; fan pin 4 can sit at 5 V.  Not a 2N7002, whose threshold can be 2.5 V"
 			(at 563.88 91.44 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C8545"
+		(property "LCSC" "C20917"
 			(at 563.88 91.44 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -9961,7 +9961,7 @@
 			(at 388.62 162.5 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "10nF"
 			(at 388.62 167.7 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -9973,11 +9973,11 @@
 			(at 388.62 165.1 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" ""
+		(property "Description" "75 us with the divider, well inside the 1 ms short-circuit trip"
 			(at 388.62 165.1 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C57112"
 			(at 388.62 165.1 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -10325,7 +10325,7 @@
 			(at 419.1 175.2 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "1k"
+		(property "Value" "10k"
 			(at 419.1 180.4 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -10337,11 +10337,11 @@
 			(at 419.1 177.8 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Tach series resistor"
+		(property "Description" "Limits the current into the ESP32 pin if a fan pulls its tach line up to 12 V"
 			(at 419.1 177.8 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C21190"
+		(property "LCSC" "C25804"
 			(at 419.1 177.8 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -10383,7 +10383,7 @@
 			(at 424.6 193.98 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Value" "2N7002"
+		(property "Value" "AO3400A"
 			(at 424.6 197.18 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
@@ -10395,11 +10395,11 @@
 			(at 419.1 195.58 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Open-drain PWM driver; fan pin 4 can sit at 5 V"
+		(property "Description" "Open-drain PWM driver; fan pin 4 can sit at 5 V.  Not a 2N7002, whose threshold can be 2.5 V"
 			(at 419.1 195.58 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C8545"
+		(property "LCSC" "C20917"
 			(at 419.1 195.58 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -11215,7 +11215,7 @@
 			(at 533.4 162.5 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "100nF"
+		(property "Value" "10nF"
 			(at 533.4 167.7 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -11227,11 +11227,11 @@
 			(at 533.4 165.1 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" ""
+		(property "Description" "75 us with the divider, well inside the 1 ms short-circuit trip"
 			(at 533.4 165.1 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C14663"
+		(property "LCSC" "C57112"
 			(at 533.4 165.1 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -11579,7 +11579,7 @@
 			(at 563.88 175.2 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "1k"
+		(property "Value" "10k"
 			(at 563.88 180.4 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -11591,11 +11591,11 @@
 			(at 563.88 177.8 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Tach series resistor"
+		(property "Description" "Limits the current into the ESP32 pin if a fan pulls its tach line up to 12 V"
 			(at 563.88 177.8 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C21190"
+		(property "LCSC" "C25804"
 			(at 563.88 177.8 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -11637,7 +11637,7 @@
 			(at 569.38 193.98 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Value" "2N7002"
+		(property "Value" "AO3400A"
 			(at 569.38 197.18 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
@@ -11649,11 +11649,11 @@
 			(at 563.88 195.58 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Open-drain PWM driver; fan pin 4 can sit at 5 V"
+		(property "Description" "Open-drain PWM driver; fan pin 4 can sit at 5 V.  Not a 2N7002, whose threshold can be 2.5 V"
 			(at 563.88 195.58 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C8545"
+		(property "LCSC" "C20917"
 			(at 563.88 195.58 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -11856,7 +11856,7 @@
 		(effects (font (size 2.5 2.5) (bold yes)) (justify left bottom))
 		(uuid "df7245db-6b94-5334-be73-b94b5ad34e79")
 	)
-	(text "Voltage section: Q, L, D, C, R x01-x07 and x02.  Close JP to bypass it."
+	(text "Voltage section: Q101, Q102, L101, D101, C101-C104, R101-R107.  Without it: link R106, close JP101."
 		(exclude_from_sim no)
 		(at 296.64 29.82 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
@@ -11875,7 +11875,7 @@
 		(effects (font (size 2.5 2.5) (bold yes)) (justify left bottom))
 		(uuid "83c1512b-ee23-55cd-bbd9-67f3ea8ec68c")
 	)
-	(text "Voltage section: Q, L, D, C, R x01-x07 and x02.  Close JP to bypass it."
+	(text "Voltage section: Q201, Q202, L201, D201, C201-C204, R201-R207.  Without it: link R206, close JP201."
 		(exclude_from_sim no)
 		(at 441.42 29.82 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
@@ -11894,7 +11894,7 @@
 		(effects (font (size 2.5 2.5) (bold yes)) (justify left bottom))
 		(uuid "fe76d46d-9004-5f00-a32a-038da07bd466")
 	)
-	(text "Voltage section: Q, L, D, C, R x01-x07 and x02.  Close JP to bypass it."
+	(text "Voltage section: Q301, Q302, L301, D301, C301-C304, R301-R307.  Without it: link R306, close JP301."
 		(exclude_from_sim no)
 		(at 296.64 133.96 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
@@ -11913,7 +11913,7 @@
 		(effects (font (size 2.5 2.5) (bold yes)) (justify left bottom))
 		(uuid "14644345-8c6e-5591-9359-7280e37dd565")
 	)
-	(text "Voltage section: Q, L, D, C, R x01-x07 and x02.  Close JP to bypass it."
+	(text "Voltage section: Q401, Q402, L401, D401, C401-C404, R401-R407.  Without it: link R406, close JP401."
 		(exclude_from_sim no)
 		(at 441.42 133.96 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))

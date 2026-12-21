@@ -6,7 +6,9 @@
 """Check the generated schematic with KiCad.
 
 1. Regenerate it and fail if the committed files differ.
-2. Run KiCad's electrical rules check; any error or warning fails.
+2. Run KiCad's electrical rules check; any error or warning fails.  The
+   title block's revision is the GIT_DESCRIBE text variable, defined here; a
+   bare `kicad-cli sch erc` reports it as unresolved.
 3. Export KiCad's own netlist and compare it, pin for pin, with the netlist
    the generator intended.  This catches a label that missed its pin.
 """
@@ -51,6 +53,8 @@ def main() -> None:
             raise SystemExit("KiCad produced no report; the schematic did not load")
         report = rpt.read_text()
         m = re.search(r"ERC messages: (\d+)\s+Errors (\d+)\s+Warnings (\d+)", report)
+        if not m:
+            raise SystemExit("could not read the ERC report:\n" + report)
         errors, warnings = int(m.group(2)), int(m.group(3))
         print(f"ERC: {errors} errors, {warnings} warnings")
         if errors or warnings:
