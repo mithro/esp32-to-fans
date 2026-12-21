@@ -129,6 +129,9 @@ def fan_channel_sheet() -> Sheet:
     q1 = s.add(ref("Q", 1), PMOS, "AO3401A", (30, Y + 1), {"G": gate, "S": "+12V", "D": sw}, FP_SOT23, "C15127", rot=90, mirror=True,
                description="Buck switch, P-FET 30 V 4 A", ref_at=(0, -9.0, ""), val_at=(0, -6.9, ""))
     s.wire((20, 9), (20, Y), s.P(q1, "S"))
+    c5 = up(s, ref("C", 5), C, "10uF 50V", (15, Y + 3.5), "+12V", "GND", FP_C1206, C_10U_1206, "Input capacitor: closes the buck's switched current loop next to Q x01 and D x01")
+    s.wire((20, Y), (15, Y), s.P(c5, "1"))
+    s.power("GND", s.P(c5, "2"))
     r1 = up(s, ref("R", 1), R, "470", (24, Y + 3.5), "+12V", gate, FP_R0805, R_470, "Gate turn-off")
     s.wire((24, Y), s.P(r1, "1"))
     s.wire(s.P(r1, "2"), (24, Y + 6), (30, Y + 6))
