@@ -117,6 +117,10 @@ square of its voltage; they are estimates, not measurements.
 
 ### Block diagram
 
+![Block diagram of the fan controller](../../images/block-diagram.svg)
+
+Drawn by `scripts/draw_block_diagram.py`. The same thing as text:
+
 ```
  12 V jack -> fuse -> reverse FET -> TVS -> bulk cap -+-> L78M05 -> diode -> SuperMini 5V
                                                       |
