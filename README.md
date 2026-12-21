@@ -75,8 +75,10 @@ header.
 
 `scripts/generate_pcb.py` builds the board from the schematic: it takes the
 parts and nets from KiCad's netlist, places each part at a position listed in
-the script, and adds the outline, a ground pour on both layers and the design
-rules. The tracks come from the [Freerouting](https://github.com/freerouting/freerouting)
+the script, and adds the outline, a ground pour on both layers joined by a
+grid of vias, and the design rules. The 12 V input nets are routed 1.2 mm
+wide, each fan's switching, output and ground-return nets 0.8 mm, and the 5 V
+and 3.3 V supplies 0.4 mm. The tracks come from the [Freerouting](https://github.com/freerouting/freerouting)
 autorouter. Its result is committed in `hardware/esp32-to-fans/routing/`, so
 regenerating the board does not run the autorouter.
 
@@ -129,7 +131,8 @@ It defines the title block's `GIT_DESCRIBE` variable; a bare
 `verify_pcb.py` checks that the board, its project file and the autorouter's
 input regenerate identically, and that KiCad's design rule check, run at every
 severity with schematic parity, reports no violations, no unconnected pads and
-no differences from the schematic. Four checks are switched off, with the
+no differences from the schematic. It also checks that no power net has a
+track narrower than its class allows. Four checks are switched off, with the
 reason for each, in `generate_pcb.py`: two about footprint library tables and
 two about silkscreen text overlapping on closely packed parts.
 
