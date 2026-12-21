@@ -59,9 +59,13 @@ PLACE: dict[str, tuple[float, float, float]] = {
     "U1": (43, 7, 0), "C3": (35, 7, 90), "C4": (50.5, 5, 0), "D2": (52.5, 9, 0), "C5": (55, 5, 0),
     # CH32V203 and its support parts.
     "U2": (47, 19.5, 0),
-    "C10": (40, 15, 0), "C11": (40, 17, 0), "C12": (40, 19, 0), "C13": (40, 21, 0), "C14": (40, 23.3, 0),
-    "FB1": (54.5, 14.5, 0), "C15": (54.5, 16.3, 0), "C16": (54.5, 18.1, 0), "R7": (54.5, 19.9, 0), "R8": (54.5, 21.7, 0), "C17": (54.5, 23.5, 0),
-    "C18": (43.5, 26, 0), "R9": (47, 26, 0), "R10": (50.5, 26, 0),
+    # Each decoupling capacitor is beside the supply pin it serves: C13 at
+    # VBAT (pin 1), C16 and C15 at VDDA (pin 9), C11 at VDD_VIO (pin 24),
+    # C12 at VDD (pin 36), C10 at VDD (pin 48).
+    "C13": (40, 16.7, 0), "C16": (40, 20.6, 0), "C15": (40, 22.3, 0), "FB1": (40, 24.0, 0),
+    "C10": (44.5, 12.9, 0), "C14": (54.7, 14.3, 0), "C12": (54.5, 16.3, 0),
+    "R7": (54.5, 18.1, 0), "R8": (54.5, 19.9, 0), "C17": (54.5, 21.7, 0), "R10": (54.5, 23.5, 0),
+    "C18": (43.5, 26, 0), "R9": (47, 26, 0), "C11": (50.5, 26, 0),
     "J4": (58.4, 14, 0),
     # ESP32-C3 SuperMini, USB-C over the top edge, and its pull-ups.
     "U3": (70, 10.63, 0),
@@ -73,23 +77,32 @@ PLACE: dict[str, tuple[float, float, float]] = {
 CHANNEL_X0 = [7.0, 25.5, 44.0, 62.5]
 CHANNEL: dict[str, tuple[float, float, float]] = {
     "Q{n}01": (2.2, 30, 0), "R{n}01": (6.2, 29, 0), "R{n}02": (6.2, 31.2, 0), "Q{n}02": (10.3, 30, 0), "R{n}03": (13.4, 30, 90),
-    "L{n}01": (3.6, 36, 0), "D{n}01": (11, 34.3, 0), "C{n}02": (16.2, 33.5, 90), "C{n}01": (12.2, 40.2, 0),
+    "C{n}05": (16.2, 29.4, 90),  # input capacitor, its ground pad next to the diode's anode
+    "L{n}01": (3.6, 36, 0), "D{n}01": (11, 34.3, 0), "C{n}02": (16.2, 34.4, 90), "C{n}01": (12.2, 40.5, 0),
     "JP{n}01": (2.2, 42, 0), "R{n}04": (5.6, 41.2, 90), "R{n}05": (5.6, 44.6, 90),
-    "C{n}03": (9.2, 44.8, 0), "R{n}06": (9.8, 47, 0), "R{n}07": (9.2, 49.3, 0), "C{n}04": (9.2, 51, 0),
-    "R{n}08": (14.5, 44.8, 0), "R{n}09": (14.5, 46.5, 0), "Q{n}03": (15, 49.4, 0), "R{n}10": (14.5, 52.2, 0),
+    "C{n}03": (9.2, 45.1, 0), "R{n}06": (9.8, 47.3, 0), "R{n}07": (9.2, 49.6, 0), "C{n}04": (9.2, 51.3, 0),
+    "R{n}08": (14.5, 45.1, 0), "R{n}09": (14.5, 46.8, 0), "Q{n}03": (15, 49.7, 0), "R{n}10": (14.5, 52.5, 0),
     "J{n}01": (4.5, 58.5, 0),
 }
 for n, x0 in enumerate(CHANNEL_X0, start=1):
     for ref, (dx, y, rot) in CHANNEL.items():
         PLACE[ref.format(n=n)] = (x0 + dx, y, rot)
 
-# Net classes: name -> (track width, clearance, regular expression on KiCad's net name).
+# Net classes: name -> (track width, clearance, regular expression, number of
+# nets expected).  The expressions are matched against the net names used in
+# generate_schematic.py, not KiCad's, so a relabelled net cannot slip out of
+# its class unnoticed; the count is checked too.
 CLASSES = {
-    "Power": (0.8, 0.25, r"^(\+12V|/VIN_FUSED|Net-\(J1-Pad1\)|/Fan \d/(SW|VFAN|FAN_GND))$"),
-    "Supply": (0.4, 0.2, r"^(\+5V|/\+5V_REG|\+3V3|/Voltage controller/\+3V3A)$"),
+    "Input": (1.2, 0.25, r"^(\+12V|VIN_JACK|VIN_FUSED)$", 3),
+    "Power": (0.8, 0.25, r"^(SW|VFAN|FANGND)\d$", 12),
+    "Supply": (0.4, 0.2, r"^(\+5V|\+5V_REG|\+3V3|\+3V3A)$", 4),
 }
-DEFAULT_CLASS = (0.25, 0.2, 0.6, 0.3)  # track, clearance, via diameter, via drill
-ANTENNA = (66.5, 18.4, 73.5, 22.2)  # no copper under the SuperMini's ceramic antenna
+DEFAULT_CLASS = (0.25, 0.2)  # track, clearance
+MIN_TRACK = 0.13  # just above the 0.127 mm (5 mil) that fabs quote; only the necks at the 0.5 mm pitch pads are this narrow
+VIA = (0.7, 0.3)  # diameter, drill: a 0.2 mm annular ring, for every class
+ANTENNA = (64.0, 17.8, 76.0, 23.0)  # no copper under the SuperMini's ceramic antenna, between its pin rows
+EDGE_KEEPOUT = 0.6  # no tracks or vias this close to the board edge
+STITCH_PITCH = 4.0  # ground vias joining the two pours, on this grid wherever there is room
 
 # Checks KiCad would otherwise report, and why each is switched off.
 DRC_IGNORE = {
@@ -194,24 +207,24 @@ def build() -> pcbnew.BOARD:
     bds = board.GetDesignSettings()
     bds.m_MinClearance = MM(0.2)
     bds.m_CopperEdgeClearance = MM(0.25)
-    bds.m_TrackMinWidth = MM(0.15)  # the autorouter necks down to reach the 0.5 mm pitch pads
-    bds.m_MinResolvedSpokes = 1  # every ground pad is also joined by a track
+    bds.m_TrackMinWidth = MM(MIN_TRACK)
     bds.m_HoleClearance = MM(0.25)
     bds.m_MinThroughDrill = MM(0.3)
-    track, clearance, via, drill = DEFAULT_CLASS
+    track, clearance = DEFAULT_CLASS
     settings = bds.m_NetSettings
     default = settings.GetDefaultNetclass()
     default.SetTrackWidth(MM(track))
     default.SetClearance(MM(clearance))
-    default.SetViaDiameter(MM(via))
-    default.SetViaDrill(MM(drill))
-    for cname, (width, clear, _) in CLASSES.items():
+    default.SetViaDiameter(MM(VIA[0]))
+    default.SetViaDrill(MM(VIA[1]))
+    for cname, (width, clear, _, _) in CLASSES.items():
         nc = pcbnew.NETCLASS(cname)
         nc.SetTrackWidth(MM(width))
         nc.SetClearance(MM(clear))
-        nc.SetViaDiameter(MM(0.8))
-        nc.SetViaDrill(MM(0.4))
+        nc.SetViaDiameter(MM(VIA[0]))
+        nc.SetViaDrill(MM(VIA[1]))
         settings.SetNetclass(cname, nc)
+    intended = {pin: name for name, pins in gen.project.netlist().items() for pin in pins}
 
     # Nets, with KiCad's names for them.
     nets: dict[str, pcbnew.NETINFO_ITEM] = {}
@@ -226,11 +239,18 @@ def build() -> pcbnew.BOARD:
         board.Add(nets[name])
         for node in nodes:
             pad_net[node] = name
-        for cname, (_, _, pattern) in CLASSES.items():
-            if re.match(pattern, name):
+        ours = {intended[node] for node in nodes if node in intended}  # empty for a pin left open
+        if len(ours) > 1:
+            raise SystemExit(f"KiCad's net {name} mixes the intended nets {sorted(ours)}")
+        our_name = next(iter(ours), "")
+        for cname, (_, _, pattern, _) in CLASSES.items():
+            if re.match(pattern, our_name):
                 settings.SetNetclassPatternAssignment(name, cname)
                 classed[cname].append(name)
+                break
     for cname, names in classed.items():
+        if len(names) != CLASSES[cname][3]:
+            raise SystemExit(f"net class {cname}: expected {CLASSES[cname][3]} nets, found {sorted(names)}")
         print(f"net class {cname}: {len(names)} nets")
 
     # Footprints.
@@ -289,9 +309,10 @@ def add_ground_pour(board: pcbnew.BOARD) -> None:
             outline.Append(at(x, y))
         zone.SetMinThickness(MM(0.25))
         zone.SetLocalClearance(MM(0.3))
-        zone.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
-        zone.SetThermalReliefGap(MM(0.3))
-        zone.SetThermalReliefSpokeWidth(MM(0.5))
+        # Pads join the pour solidly: the jack's sleeve and the regulator's
+        # tab carry the whole return current.  Ground pins of the headers
+        # therefore take more heat to solder by hand.
+        zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
         zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         board.Add(zone)
 
@@ -312,6 +333,75 @@ def add_antenna_keepout(board: pcbnew.BOARD) -> None:
     for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
         outline.Append(at(x, y))
     board.Add(keep)
+    # ... and tracks and vias away from the board edge.
+    k = EDGE_KEEPOUT
+    for i, (x0, y0, x1, y1) in enumerate(((0, 0, W, k), (0, H - k, W, H), (0, k, k, H - k), (W - k, k, W, H - k))):
+        strip = pcbnew.ZONE(board)
+        strip.SetIsRuleArea(True)
+        strip.SetZoneName(f"Board edge {i + 1}")
+        strip.SetLayerSet(pcbnew.LSET.AllCuMask())
+        strip.SetDoNotAllowTracks(True)
+        strip.SetDoNotAllowVias(True)
+        for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowPads", "SetDoNotAllowFootprints"):
+            getattr(strip, setter)(False)
+        outline = strip.Outline()
+        outline.NewOutline()
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            outline.Append(at(x, y))
+        board.Add(strip)
+
+
+def add_stitching(board: pcbnew.BOARD) -> int:
+    """Ground vias on a grid, wherever a via clears every pad, track and via
+    already there, so that the two ground pours act as one."""
+    gnd = board.FindNet("GND")
+    radius, gap = VIA[0] / 2, 0.3
+    mm = pcbnew.ToMM
+    segs, pads, vias = [], [], []
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            p = t.GetPosition()
+            vias.append((mm(p.x), mm(p.y), mm(t.GetWidth(pcbnew.F_Cu)) / 2))
+        else:
+            a, b = t.GetStart(), t.GetEnd()
+            segs.append((mm(a.x), mm(a.y), mm(b.x), mm(b.y), mm(t.GetWidth()) / 2))
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            box = pad.GetBoundingBox()
+            pads.append((mm(box.GetLeft()), mm(box.GetTop()), mm(box.GetRight()), mm(box.GetBottom())))
+    ox, oy = ORIGIN
+    keep = [(ANTENNA[0] - 1, ANTENNA[1] - 1, ANTENNA[2] + 1, ANTENNA[3] + 1)]
+    count = 0
+    nx, ny = int((W - 4) / STITCH_PITCH), int((H - 4) / STITCH_PITCH)
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            x, y = 2 + i * STITCH_PITCH, 2 + j * STITCH_PITCH
+            px, py = ox + x, oy + y
+            if any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in keep):
+                continue
+            if any(x0 - radius - gap <= px <= x1 + radius + gap and y0 - radius - gap <= py <= y1 + radius + gap for x0, y0, x1, y1 in pads):
+                continue
+            if any((px - vx) ** 2 + (py - vy) ** 2 < (radius + vr + gap) ** 2 for vx, vy, vr in vias):
+                continue
+            if any(_seg_dist(px, py, *s[:4]) < radius + s[4] + gap for s in segs):
+                continue
+            via = pcbnew.PCB_VIA(board)
+            via.SetPosition(pcbnew.VECTOR2I(MM(px), MM(py)))
+            via.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+            via.SetWidth(pcbnew.F_Cu, MM(VIA[0]))
+            via.SetDrill(MM(VIA[1]))
+            via.SetNet(gnd)
+            board.Add(via)
+            vias.append((px, py, radius))
+            count += 1
+    return count
+
+
+def _seg_dist(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+    dx, dy = bx - ax, by - ay
+    length2 = dx * dx + dy * dy
+    t = 0.0 if length2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length2))
+    return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
 
 
 def finish_project() -> None:
@@ -344,6 +434,13 @@ def main() -> None:
         pcbnew.ImportSpecctraSES(board, str(SES))
     else:
         print(f"no routing yet: {SES} does not exist")
+    if SES.exists():
+        # The autorouter necks a track down to reach the 0.5 mm pitch pads;
+        # hold those necks at the board's minimum width.
+        for t in board.GetTracks():
+            if t.GetClass() != "PCB_VIA" and t.GetWidth() < MM(MIN_TRACK):
+                t.SetWidth(MM(MIN_TRACK))
+        print(f"ground stitching vias: {add_stitching(board)}")
     add_ground_pour(board)
     pcbnew.SaveBoard(str(PCB), board)
     finish_project()

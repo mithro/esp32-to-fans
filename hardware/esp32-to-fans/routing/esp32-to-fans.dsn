@@ -24,11 +24,27 @@
       (path pcb 0  188000 -126000  100000 -126000  100000 -60000  188000 -60000
             188000 -126000)
     )
-    (keepout "" (polygon F.Cu 0  166500 -78400  173500 -78400  173500 -82200  166500 -82200
-            166500 -78400))
-    (keepout "" (polygon B.Cu 0  166500 -78400  173500 -78400  173500 -82200  166500 -82200
-            166500 -78400))
-    (via "Via[0-1]_600:300_um" "Via[0-1]_800:400_um")
+    (keepout "" (polygon F.Cu 0  164000 -77800  176000 -77800  176000 -83000  164000 -83000
+            164000 -77800))
+    (keepout "" (polygon B.Cu 0  164000 -77800  176000 -77800  176000 -83000  164000 -83000
+            164000 -77800))
+    (keepout "" (polygon F.Cu 0  100000 -60000  188000 -60000  188000 -60600  100000 -60600
+            100000 -60000))
+    (keepout "" (polygon B.Cu 0  100000 -60000  188000 -60000  188000 -60600  100000 -60600
+            100000 -60000))
+    (keepout "" (polygon F.Cu 0  100000 -125400  188000 -125400  188000 -126000  100000 -126000
+            100000 -125400))
+    (keepout "" (polygon B.Cu 0  100000 -125400  188000 -125400  188000 -126000  100000 -126000
+            100000 -125400))
+    (keepout "" (polygon F.Cu 0  100000 -60600  100600 -60600  100600 -125400  100000 -125400
+            100000 -60600))
+    (keepout "" (polygon B.Cu 0  100000 -60600  100600 -60600  100600 -125400  100000 -125400
+            100000 -60600))
+    (keepout "" (polygon F.Cu 0  187400 -60600  188000 -60600  188000 -125400  187400 -125400
+            187400 -60600))
+    (keepout "" (polygon B.Cu 0  187400 -60600  188000 -60600  188000 -125400  187400 -125400
+            187400 -60600))
+    (via "Via[0-1]_700:300_um")
     (rule
       (width 250)
       (clearance 200)
@@ -46,33 +62,33 @@
       (place U1 143000 -67000 front 0 (PN L78M05ABDT))
     )
     (component Resistor_SMD:R_0603_1608Metric
-      (place R410 177000 -112200 front 0 (PN 10k))
-      (place R409 177000 -106500 front 0 (PN 10k))
-      (place R408 177000 -104800 front 0 (PN 10k))
-      (place R407 171700 -109300 front 0 (PN 10k))
-      (place R310 158500 -112200 front 0 (PN 10k))
-      (place R309 158500 -106500 front 0 (PN 10k))
-      (place R308 158500 -104800 front 0 (PN 10k))
-      (place R307 153200 -109300 front 0 (PN 10k))
-      (place R210 140000 -112200 front 0 (PN 10k))
-      (place R209 140000 -106500 front 0 (PN 10k))
-      (place R208 140000 -104800 front 0 (PN 10k))
-      (place R207 134700 -109300 front 0 (PN 10k))
-      (place R110 121500 -112200 front 0 (PN 10k))
-      (place R109 121500 -106500 front 0 (PN 10k))
-      (place R108 121500 -104800 front 0 (PN 10k))
-      (place R107 116200 -109300 front 0 (PN 10k))
-      (place R10 150500 -86000 front 0 (PN 10k))
+      (place R410 177000 -112500 front 0 (PN 10k))
+      (place R409 177000 -106800 front 0 (PN 10k))
+      (place R408 177000 -105100 front 0 (PN 10k))
+      (place R407 171700 -109600 front 0 (PN 10k))
+      (place R310 158500 -112500 front 0 (PN 10k))
+      (place R309 158500 -106800 front 0 (PN 10k))
+      (place R308 158500 -105100 front 0 (PN 10k))
+      (place R307 153200 -109600 front 0 (PN 10k))
+      (place R210 140000 -112500 front 0 (PN 10k))
+      (place R209 140000 -106800 front 0 (PN 10k))
+      (place R208 140000 -105100 front 0 (PN 10k))
+      (place R207 134700 -109600 front 0 (PN 10k))
+      (place R110 121500 -112500 front 0 (PN 10k))
+      (place R109 121500 -106800 front 0 (PN 10k))
+      (place R108 121500 -105100 front 0 (PN 10k))
+      (place R107 116200 -109600 front 0 (PN 10k))
+      (place R10 154500 -83500 front 0 (PN 10k))
       (place R9 147000 -86000 front 0 (PN 30k))
-      (place R8 154500 -81700 front 0 (PN 10k))
-      (place R7 154500 -79900 front 0 (PN 10k))
+      (place R8 154500 -79900 front 0 (PN 10k))
+      (place R7 154500 -78100 front 0 (PN 10k))
       (place R1 122500 -78000 front 0 (PN 100k))
     )
     (component Resistor_SMD:R_1206_3216Metric
-      (place R406 172300 -107000 front 0 (PN "0.47 1%"))
-      (place R306 153800 -107000 front 0 (PN "0.47 1%"))
-      (place R206 135300 -107000 front 0 (PN "0.47 1%"))
-      (place R106 116800 -107000 front 0 (PN "0.47 1%"))
+      (place R406 172300 -107300 front 0 (PN "0.47 1%"))
+      (place R306 153800 -107300 front 0 (PN "0.47 1%"))
+      (place R206 135300 -107300 front 0 (PN "0.47 1%"))
+      (place R106 116800 -107300 front 0 (PN "0.47 1%"))
     )
     (component Resistor_SMD:R_0603_1608Metric::1
       (place R405 168100 -104600 front 90 (PN 10k))
@@ -104,16 +120,16 @@
       (place R101 113200 -89000 front 0 (PN 470))
     )
     (component "Package_TO_SOT_SMD:SOT-23"
-      (place Q403 177500 -109400 front 0 (PN AO3400A))
+      (place Q403 177500 -109700 front 0 (PN AO3400A))
       (place Q402 172800 -90000 front 0 (PN AO3400A))
       (place Q401 164700 -90000 front 0 (PN AO3401A))
-      (place Q303 159000 -109400 front 0 (PN AO3400A))
+      (place Q303 159000 -109700 front 0 (PN AO3400A))
       (place Q302 154300 -90000 front 0 (PN AO3400A))
       (place Q301 146200 -90000 front 0 (PN AO3401A))
-      (place Q203 140500 -109400 front 0 (PN AO3400A))
+      (place Q203 140500 -109700 front 0 (PN AO3400A))
       (place Q202 135800 -90000 front 0 (PN AO3400A))
       (place Q201 127700 -90000 front 0 (PN AO3401A))
-      (place Q103 122000 -109400 front 0 (PN AO3400A))
+      (place Q103 122000 -109700 front 0 (PN AO3400A))
       (place Q102 117300 -90000 front 0 (PN AO3400A))
       (place Q101 109200 -90000 front 0 (PN AO3401A))
     )
@@ -157,7 +173,7 @@
       (place H1 104000 -64000 front 0 (PN M3))
     )
     (component Inductor_SMD:L_0603_1608Metric
-      (place FB1 154500 -74500 front 0 (PN 120R@100MHz))
+      (place FB1 140000 -84000 front 0 (PN 120R@100MHz))
     )
     (component Fuse:Fuse_2920_7451Metric
       (place F1 122000 -66000 front 0 (PN "3A hold"))
@@ -172,40 +188,44 @@
     (component Diode_SMD:D_SMB
       (place D1 130000 -67000 front 90 (PN SMBJ15A))
     )
+    (component Capacitor_SMD:C_1206_3216Metric
+      (place C405 178700 -89400 front 90 (PN "10uF 50V"))
+      (place C402 178700 -94400 front 90 (PN "10uF 50V"))
+      (place C305 160200 -89400 front 90 (PN "10uF 50V"))
+      (place C302 160200 -94400 front 90 (PN "10uF 50V"))
+      (place C205 141700 -89400 front 90 (PN "10uF 50V"))
+      (place C202 141700 -94400 front 90 (PN "10uF 50V"))
+      (place C105 123200 -89400 front 90 (PN "10uF 50V"))
+      (place C102 123200 -94400 front 90 (PN "10uF 50V"))
+    )
     (component Capacitor_SMD:C_0603_1608Metric
-      (place C404 171700 -111000 front 0 (PN 1nF))
-      (place C403 171700 -104800 front 0 (PN 10nF))
-      (place C304 153200 -111000 front 0 (PN 1nF))
-      (place C303 153200 -104800 front 0 (PN 10nF))
-      (place C204 134700 -111000 front 0 (PN 1nF))
-      (place C203 134700 -104800 front 0 (PN 10nF))
-      (place C104 116200 -111000 front 0 (PN 1nF))
-      (place C103 116200 -104800 front 0 (PN 10nF))
+      (place C404 171700 -111300 front 0 (PN 1nF))
+      (place C403 171700 -105100 front 0 (PN 10nF))
+      (place C304 153200 -111300 front 0 (PN 1nF))
+      (place C303 153200 -105100 front 0 (PN 10nF))
+      (place C204 134700 -111300 front 0 (PN 1nF))
+      (place C203 134700 -105100 front 0 (PN 10nF))
+      (place C104 116200 -111300 front 0 (PN 1nF))
+      (place C103 116200 -105100 front 0 (PN 10nF))
       (place C18 143500 -86000 front 0 (PN 10nF))
-      (place C17 154500 -83500 front 0 (PN 100nF))
-      (place C16 154500 -78100 front 0 (PN 100nF))
-      (place C15 154500 -76300 front 0 (PN 1uF))
-      (place C13 140000 -81000 front 0 (PN 100nF))
-      (place C12 140000 -79000 front 0 (PN 100nF))
-      (place C11 140000 -77000 front 0 (PN 100nF))
-      (place C10 140000 -75000 front 0 (PN 100nF))
+      (place C17 154500 -81700 front 0 (PN 100nF))
+      (place C16 140000 -80600 front 0 (PN 100nF))
+      (place C15 140000 -82300 front 0 (PN 1uF))
+      (place C13 140000 -76700 front 0 (PN 100nF))
+      (place C12 154500 -76300 front 0 (PN 100nF))
+      (place C11 150500 -86000 front 0 (PN 100nF))
+      (place C10 144500 -72900 front 0 (PN 100nF))
       (place C5 155000 -65000 front 0 (PN 100nF))
       (place C2 130000 -83500 front 0 (PN 100nF))
     )
-    (component Capacitor_SMD:C_1206_3216Metric
-      (place C402 178700 -93500 front 90 (PN "10uF 50V"))
-      (place C302 160200 -93500 front 90 (PN "10uF 50V"))
-      (place C202 141700 -93500 front 90 (PN "10uF 50V"))
-      (place C102 123200 -93500 front 90 (PN "10uF 50V"))
-    )
     (component Capacitor_SMD:CP_Elec_6.3x5.8
-      (place C401 174700 -100200 front 0 (PN "100uF 25V"))
-      (place C301 156200 -100200 front 0 (PN "100uF 25V"))
-      (place C201 137700 -100200 front 0 (PN "100uF 25V"))
-      (place C101 119200 -100200 front 0 (PN "100uF 25V"))
+      (place C401 174700 -100500 front 0 (PN "100uF 25V"))
+      (place C301 156200 -100500 front 0 (PN "100uF 25V"))
+      (place C201 137700 -100500 front 0 (PN "100uF 25V"))
+      (place C101 119200 -100500 front 0 (PN "100uF 25V"))
     )
     (component Capacitor_SMD:C_0805_2012Metric
-      (place C14 140000 -83300 front 0 (PN 4.7uF))
+      (place C14 154700 -74300 front 0 (PN 4.7uF))
       (place C4 150500 -65000 front 0 (PN 10uF))
     )
     (component Capacitor_SMD:C_0603_1608Metric::1
@@ -607,14 +627,6 @@
       (pin RoundRect[T]Pad_2500.000000x2300.000000_250.000000_um_0.000000_0 1 -2150 0)
       (pin RoundRect[T]Pad_2500.000000x2300.000000_250.000000_um_0.000000_0 2 2150 0)
     )
-    (image Capacitor_SMD:C_0603_1608Metric
-      (outline (polygon signal 0  1475 -725  -1475 -725  -1475 725  1475 725))
-      (outline (path signal 120  -140.58 510  140.58 510))
-      (outline (path signal 120  -140.58 -510  140.58 -510))
-      (outline (path signal 100  -800 400  800 400  800 -400  -800 -400  -800 400))
-      (pin RoundRect[T]Pad_900.000000x950.000000_225.000000_um_0.000000_0 1 -775 0)
-      (pin RoundRect[T]Pad_900.000000x950.000000_225.000000_um_0.000000_0 2 775 0)
-    )
     (image Capacitor_SMD:C_1206_3216Metric
       (outline (polygon signal 0  -2295 -1145  -2295 1145  2295 1145  2295 -1145))
       (outline (path signal 120  -711.252 910  711.252 910))
@@ -622,6 +634,14 @@
       (outline (path signal 100  -1600 800  -1600 -800  1600 -800  1600 800  -1600 800))
       (pin RoundRect[T]Pad_1150.000000x1800.000000_250.000000_um_0.000000_0 1 -1475 0)
       (pin RoundRect[T]Pad_1150.000000x1800.000000_250.000000_um_0.000000_0 2 1475 0)
+    )
+    (image Capacitor_SMD:C_0603_1608Metric
+      (outline (polygon signal 0  1475 -725  -1475 -725  -1475 725  1475 725))
+      (outline (path signal 120  -140.58 510  140.58 510))
+      (outline (path signal 120  -140.58 -510  140.58 -510))
+      (outline (path signal 100  -800 400  800 400  800 -400  -800 -400  -800 400))
+      (pin RoundRect[T]Pad_900.000000x950.000000_225.000000_um_0.000000_0 1 -775 0)
+      (pin RoundRect[T]Pad_900.000000x950.000000_225.000000_um_0.000000_0 2 775 0)
     )
     (image Capacitor_SMD:CP_Elec_6.3x5.8
       (outline (polygon signal 0  3545 1045  4695 1045  4695 -1045  3545 -1045  3545 -3545
@@ -962,21 +982,17 @@
       (shape (rect B.Cu -850 -850 850 850))
       (attach off)
     )
-    (padstack "Via[0-1]_600:300_um"
-      (shape (circle F.Cu 600))
-      (shape (circle B.Cu 600))
-      (attach off)
-    )
-    (padstack "Via[0-1]_800:400_um"
-      (shape (circle F.Cu 800))
-      (shape (circle B.Cu 800))
+    (padstack "Via[0-1]_700:300_um"
+      (shape (circle F.Cu 700))
+      (shape (circle B.Cu 700))
       (attach off)
     )
   )
   (network
     (net +12V
       (pins U1-1 R401-1 R301-1 R201-1 R101-1 R9-1 Q401-2 Q301-2 Q201-2 Q101-2 Q1-1
-        Q1-2 Q1-3 JP401-1 JP301-1 JP201-1 JP101-1 D1-1 C3-1 C2-1 C1-1)
+        Q1-2 Q1-3 JP401-1 JP301-1 JP201-1 JP101-1 D1-1 C405-1 C305-1 C205-1 C105-1
+        C3-1 C2-1 C1-1)
     )
     (net +3V3
       (pins U3-11 U2-1 U2-24 U2-36 U2-48 R408-1 R308-1 R208-1 R108-1 R8-1 R6-1 R5-1
@@ -1169,10 +1185,10 @@
       (pins U3-10 U2-8 U2-23 U2-35 U2-47 U1-2 R410-2 R406-2 R405-2 R403-2 R310-2 R306-2
         R305-2 R303-2 R210-2 R206-2 R205-2 R203-2 R110-2 R106-2 R105-2 R103-2 R10-2
         R7-2 R1-2 Q403-2 Q402-2 Q303-2 Q302-2 Q203-2 Q202-2 Q103-2 Q102-2 J4-2 J3-3
-        J2-2 J1-2 J1-3 D401-2 D301-2 D201-2 D101-2 D1-2 C404-2 C403-2 C402-2 C401-2
-        C304-2 C303-2 C302-2 C301-2 C204-2 C203-2 C202-2 C201-2 C104-2 C103-2 C102-2
-        C101-2 C18-2 C17-2 C16-2 C15-2 C14-2 C13-2 C12-2 C11-2 C10-2 C5-2 C4-2 C3-2
-        C2-2 C1-2)
+        J2-2 J1-2 J1-3 D401-2 D301-2 D201-2 D101-2 D1-2 C405-2 C404-2 C403-2 C402-2
+        C401-2 C305-2 C304-2 C303-2 C302-2 C301-2 C205-2 C204-2 C203-2 C202-2 C201-2
+        C105-2 C104-2 C103-2 C102-2 C101-2 C18-2 C17-2 C16-2 C15-2 C14-2 C13-2 C12-2
+        C11-2 C10-2 C5-2 C4-2 C3-2 C2-2 C1-2)
     )
     (net "Net-(F1-Pad1)"
       (pins J1-1 F1-1)
@@ -1244,39 +1260,47 @@
       /ISENSE2 /ISENSE3 /ISENSE4 /ONEWIRE /PWM1 /PWM2 /PWM3 /PWM4 /RP_GATE
       /SCL /SDA /SWCLK /SWDIO /TACH1 /TACH2 /TACH3 /TACH4 /VSENSE1 /VSENSE2
       /VSENSE3 /VSENSE4 "/Voltage controller/BOOT0" "/Voltage controller/NRST"
-      "/Voltage controller/VIN_SENSE" GND "Net-(F1-Pad1)" "unconnected-(U2-OSC_IN-Pad5)"
-      "unconnected-(U2-OSC_OUT-Pad6)" "unconnected-(U2-PA12-Pad33)" "unconnected-(U2-PA15-Pad38)"
-      "unconnected-(U2-PB1-Pad19)" "unconnected-(U2-PB10-Pad21)" "unconnected-(U2-PB11-Pad22)"
-      "unconnected-(U2-PB12-Pad25)" "unconnected-(U2-PB13-Pad26)" "unconnected-(U2-PB14-Pad27)"
-      "unconnected-(U2-PB15-Pad28)" "unconnected-(U2-PB2-Pad20)" "unconnected-(U2-PB3-Pad39)"
-      "unconnected-(U2-PB4-Pad40)" "unconnected-(U2-PB5-Pad41)" "unconnected-(U2-PB8-Pad45)"
-      "unconnected-(U2-PB9-Pad46)" "unconnected-(U2-PC13-Pad2)" "unconnected-(U2-PC14-Pad3)"
-      "unconnected-(U2-PC15-Pad4)"
+      "/Voltage controller/VIN_SENSE" GND "unconnected-(U2-OSC_IN-Pad5)" "unconnected-(U2-OSC_OUT-Pad6)"
+      "unconnected-(U2-PA12-Pad33)" "unconnected-(U2-PA15-Pad38)" "unconnected-(U2-PB1-Pad19)"
+      "unconnected-(U2-PB10-Pad21)" "unconnected-(U2-PB11-Pad22)" "unconnected-(U2-PB12-Pad25)"
+      "unconnected-(U2-PB13-Pad26)" "unconnected-(U2-PB14-Pad27)" "unconnected-(U2-PB15-Pad28)"
+      "unconnected-(U2-PB2-Pad20)" "unconnected-(U2-PB3-Pad39)" "unconnected-(U2-PB4-Pad40)"
+      "unconnected-(U2-PB5-Pad41)" "unconnected-(U2-PB8-Pad45)" "unconnected-(U2-PB9-Pad46)"
+      "unconnected-(U2-PC13-Pad2)" "unconnected-(U2-PC14-Pad3)" "unconnected-(U2-PC15-Pad4)"
       (circuit
-        (use_via "Via[0-1]_600:300_um")
+        (use_via "Via[0-1]_700:300_um")
       )
       (rule
         (width 250)
         (clearance 200)
       )
     )
+    (class Power "/Fan 1/FAN_GND" "/Fan 1/SW" "/Fan 1/VFAN" "/Fan 2/FAN_GND"
+      "/Fan 2/SW" "/Fan 2/VFAN" "/Fan 3/FAN_GND" "/Fan 3/SW" "/Fan 3/VFAN"
+      "/Fan 4/FAN_GND" "/Fan 4/SW" "/Fan 4/VFAN"
+      (circuit
+        (use_via "Via[0-1]_700:300_um")
+      )
+      (rule
+        (width 800)
+        (clearance 250)
+      )
+    )
     (class Supply +3V3 +5V /+5V_REG "/Voltage controller/+3V3A"
       (circuit
-        (use_via "Via[0-1]_800:400_um")
+        (use_via "Via[0-1]_700:300_um")
       )
       (rule
         (width 400)
         (clearance 200)
       )
     )
-    (class Power +12V "/Fan 1/FAN_GND" "/Fan 1/SW" "/Fan 1/VFAN" "/Fan 2/FAN_GND"
-      "/Fan 2/SW" "/Fan 2/VFAN" "/Fan 3/FAN_GND" "/Fan 3/SW" "/Fan 3/VFAN"
-      "/Fan 4/FAN_GND" "/Fan 4/SW" "/Fan 4/VFAN" /VIN_FUSED
+    (class Input +12V /VIN_FUSED "Net-(F1-Pad1)"
       (circuit
-        (use_via "Via[0-1]_800:400_um")
+        (use_via "Via[0-1]_700:300_um")
       )
       (rule
-        (width 800)
+        (width 1200)
         (clearance 250)
       )
     )
