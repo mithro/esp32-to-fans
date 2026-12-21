@@ -1,0 +1,27 @@
+{
+  "erc": {
+    "meta": {
+      "version": 0
+    },
+    "rule_severities": {
+      "footprint_link_issues": "ignore",
+      "lib_symbol_issues": "ignore",
+      "lib_symbol_mismatch": "ignore"
+    }
+  },
+  "meta": {
+    "filename": "esp32-to-fans.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "sheets": [
+    [
+      "ad360956-46e8-5caf-890e-86c820c8d0b0",
+      "Root"
+    ]
+  ],
+  "text_variables": {}
+}
