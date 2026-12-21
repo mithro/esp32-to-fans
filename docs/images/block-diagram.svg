@@ -1,69 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 806" width="1340" height="806" role="img" aria-label="Block diagram of the esp32-to-fans fan controller">
-<rect x="0.0" y="0.0" width="1340.0" height="806.0" rx="0.0" fill="#ffffff" stroke="none" stroke-width="0.0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 806" width="1180" height="806" role="img" aria-label="Block diagram of the esp32-to-fans fan controller">
+<rect x="0.0" y="0.0" width="1180.0" height="806.0" rx="0.0" fill="#ffffff" stroke="none" stroke-width="0.0"/>
 <text x="40.0" y="34.0" font-size="22.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="start" dy="0.36em">esp32-to-fans: four-channel 12 V fan controller</text>
 <text x="40.0" y="59.0" font-size="13.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">Block diagram. The shared parts are on the left; the fan channel on the right is repeated for each of the four fans.</text>
-<rect x="618.0" y="102.0" width="690.0" height="545.0" rx="12.0" fill="#f6f7f9" stroke="#555c66" stroke-width="1.2"/>
-<rect x="612.0" y="96.0" width="690.0" height="545.0" rx="12.0" fill="#f6f7f9" stroke="#555c66" stroke-width="1.2"/>
-<rect x="606.0" y="90.0" width="690.0" height="545.0" rx="12.0" fill="#f6f7f9" stroke="#555c66" stroke-width="1.2"/>
-<rect x="600.0" y="84.0" width="690.0" height="545.0" rx="12.0" fill="#f6f7f9" stroke="#555c66" stroke-width="1.4"/>
-<text x="616.0" y="108.0" font-size="16.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="start" dy="0.36em">Fan channel</text>
-<rect x="718.0" y="96.0" width="46.0" height="24.0" rx="12.0" fill="#1a1a2e" stroke="#1a1a2e" stroke-width="1.6"/>
-<text x="741.0" y="108.0" font-size="13.5" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" dy="0.36em">4 x</text>
-<text x="774.0" y="108.0" font-size="11.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">one of these for each fan</text>
-<rect x="1130.0" y="128.0" width="142.0" height="483.0" rx="8.0" fill="#e8f6ee" stroke="#1a1a2e" stroke-width="1.6"/>
-<text x="1201.0" y="146.0" font-size="13.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">Fan header</text>
-<rect x="1142.0" y="164.0" width="12.0" height="12.0" rx="2.0" fill="#f2c200" stroke="#1a1a2e" stroke-width="1.0"/>
-<text x="1162.0" y="170.0" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">2  supply</text>
-<rect x="1142.0" y="299.0" width="12.0" height="12.0" rx="2.0" fill="#111111" stroke="#1a1a2e" stroke-width="1.0"/>
-<text x="1162.0" y="305.0" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">1  ground</text>
-<rect x="1142.0" y="434.0" width="12.0" height="12.0" rx="2.0" fill="#2e9e44" stroke="#1a1a2e" stroke-width="1.0"/>
-<text x="1162.0" y="440.0" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">3  tach</text>
-<rect x="1142.0" y="569.0" width="12.0" height="12.0" rx="2.0" fill="#1f6feb" stroke="#1a1a2e" stroke-width="1.0"/>
-<text x="1162.0" y="575.0" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">4  PWM</text>
-<polyline points="200.0,170.0 783.0,170.0" fill="none" stroke="#c0392b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 790.0 170.0 L 780.0 174.5 L 780.0 165.5 Z" fill="#c0392b"/>
-<polyline points="750.0,170.0 750.0,134.0 1090.0,134.0 1090.0,170.0" fill="none" stroke="#c0392b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="862.0" y="123.0" width="116.0" height="22.0" rx="5.0" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
-<text x="920.0" y="134.0" font-size="11.5" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#c0392b" text-anchor="middle" dy="0.36em">bypass jumper</text>
-<circle cx="750.0" cy="170.0" r="4.0" fill="#c0392b"/>
-<rect x="790.0" y="150.0" width="150.0" height="85.0" rx="8.0" fill="#ffe7b8" stroke="#b7791f" stroke-width="1.8" stroke-dasharray="7 5"/>
-<text x="865.0" y="177.5" font-size="13.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">Buck converter</text>
-<text x="865.0" y="193.0" font-size="10.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="middle" dy="0.36em">P-FET, 68 uH inductor,</text>
-<text x="865.0" y="208.0" font-size="10.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="middle" dy="0.36em">Schottky, capacitor</text>
-<polyline points="940.0,170.0 1090.0,170.0" fill="none" stroke="#c0392b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="1090.0,170.0 1123.0,170.0" fill="none" stroke="#1a1a2e" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="butt"/>
-<polyline points="1090.0,170.0 1123.0,170.0" fill="none" stroke="#f2c200" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="butt"/>
-<path d="M 1130.0 170.0 L 1120.0 174.5 L 1120.0 165.5 Z" fill="#f2c200" stroke="#1a1a2e" stroke-width="1.0" stroke-linejoin="round"/>
-<circle cx="1090.0" cy="170.0" r="4.0" fill="#c0392b"/>
-<rect x="930.0" y="283.0" width="160.0" height="44.0" rx="8.0" fill="#ffe7b8" stroke="#b7791f" stroke-width="1.8" stroke-dasharray="7 5"/>
-<text x="1010.0" y="297.8" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">V and I sense</text>
-<text x="1010.0" y="313.0" font-size="10.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="middle" dy="0.36em">0.47 ohm in the ground return</text>
-<circle cx="1010.0" cy="170.0" r="4.0" fill="#c0392b"/>
-<polyline points="1010.0,170.0 1010.0,276.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1010.0 283.0 L 1005.5 273.0 L 1014.5 273.0 Z" fill="#1f6feb"/>
-<polyline points="1130.0,305.0 1097.0,305.0" fill="none" stroke="#111111" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1090.0 305.0 L 1100.0 300.5 L 1100.0 309.5 Z" fill="#111111"/>
-<polyline points="1010.0,327.0 1010.0,339.0" fill="none" stroke="#111111" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="999.0,339.0 1021.0,339.0" fill="none" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="1003.0,344.0 1017.0,344.0" fill="none" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="1007.0,349.0 1013.0,349.0" fill="none" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="470.0,215.0 783.0,215.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 790.0 215.0 L 780.0 219.5 L 780.0 210.5 Z" fill="#1f6feb"/>
-<polyline points="930.0,305.0 477.0,305.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="558.0" y="102.0" width="580.0" height="545.0" rx="12.0" fill="#f6f7f9" stroke="#555c66" stroke-width="1.2"/>
+<rect x="552.0" y="96.0" width="580.0" height="545.0" rx="12.0" fill="#f6f7f9" stroke="#555c66" stroke-width="1.2"/>
+<rect x="546.0" y="90.0" width="580.0" height="545.0" rx="12.0" fill="#f6f7f9" stroke="#555c66" stroke-width="1.2"/>
+<rect x="540.0" y="84.0" width="580.0" height="545.0" rx="12.0" fill="#f6f7f9" stroke="#555c66" stroke-width="1.4"/>
+<text x="556.0" y="108.0" font-size="16.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="start" dy="0.36em">Fan channel</text>
+<rect x="658.0" y="96.0" width="46.0" height="24.0" rx="12.0" fill="#1a1a2e" stroke="#1a1a2e" stroke-width="1.6"/>
+<text x="681.0" y="108.0" font-size="13.5" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" dy="0.36em">4 x</text>
+<text x="714.0" y="108.0" font-size="11.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">one of these for each fan</text>
+<rect x="985.0" y="128.0" width="118.0" height="483.0" rx="8.0" fill="#e8f6ee" stroke="#1a1a2e" stroke-width="1.6"/>
+<text x="1044.0" y="146.0" font-size="13.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">Fan header</text>
+<rect x="997.0" y="164.0" width="12.0" height="12.0" rx="2.0" fill="#f2c200" stroke="#1a1a2e" stroke-width="1.0"/>
+<text x="1017.0" y="170.0" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">2  supply</text>
+<rect x="997.0" y="299.0" width="12.0" height="12.0" rx="2.0" fill="#111111" stroke="#1a1a2e" stroke-width="1.0"/>
+<text x="1017.0" y="305.0" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">1  ground</text>
+<rect x="997.0" y="434.0" width="12.0" height="12.0" rx="2.0" fill="#2e9e44" stroke="#1a1a2e" stroke-width="1.0"/>
+<text x="1017.0" y="440.0" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">3  tach</text>
+<rect x="997.0" y="569.0" width="12.0" height="12.0" rx="2.0" fill="#1f6feb" stroke="#1a1a2e" stroke-width="1.0"/>
+<text x="1017.0" y="575.0" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">4  PWM</text>
+<polyline points="200.0,170.0 663.0,170.0" fill="none" stroke="#c0392b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 670.0 170.0 L 660.0 174.5 L 660.0 165.5 Z" fill="#c0392b"/>
+<polyline points="645.0,170.0 645.0,134.0 940.0,134.0 940.0,170.0" fill="none" stroke="#c0392b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="735.0" y="123.0" width="116.0" height="22.0" rx="5.0" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="793.0" y="134.0" font-size="11.5" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#c0392b" text-anchor="middle" dy="0.36em">bypass jumper</text>
+<circle cx="645.0" cy="170.0" r="4.0" fill="#c0392b"/>
+<rect x="670.0" y="150.0" width="150.0" height="85.0" rx="8.0" fill="#ffe7b8" stroke="#b7791f" stroke-width="1.8" stroke-dasharray="7 5"/>
+<text x="745.0" y="177.5" font-size="13.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">Buck converter</text>
+<text x="745.0" y="193.0" font-size="10.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="middle" dy="0.36em">P-FET, 68 uH inductor,</text>
+<text x="745.0" y="208.0" font-size="10.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="middle" dy="0.36em">Schottky, capacitor</text>
+<polyline points="820.0,170.0 940.0,170.0" fill="none" stroke="#c0392b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="940.0,170.0 978.0,170.0" fill="none" stroke="#1a1a2e" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="butt"/>
+<polyline points="940.0,170.0 978.0,170.0" fill="none" stroke="#f2c200" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="butt"/>
+<path d="M 985.0 170.0 L 975.0 174.5 L 975.0 165.5 Z" fill="#f2c200" stroke="#1a1a2e" stroke-width="1.0" stroke-linejoin="round"/>
+<circle cx="940.0" cy="170.0" r="4.0" fill="#c0392b"/>
+<rect x="790.0" y="283.0" width="160.0" height="44.0" rx="8.0" fill="#ffe7b8" stroke="#b7791f" stroke-width="1.8" stroke-dasharray="7 5"/>
+<text x="870.0" y="297.8" font-size="12.5" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">V and I sense</text>
+<text x="870.0" y="313.0" font-size="10.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="middle" dy="0.36em">0.47 ohm in the ground return</text>
+<circle cx="870.0" cy="170.0" r="4.0" fill="#c0392b"/>
+<polyline points="870.0,170.0 870.0,276.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 870.0 283.0 L 865.5 273.0 L 874.5 273.0 Z" fill="#1f6feb"/>
+<polyline points="985.0,305.0 957.0,305.0" fill="none" stroke="#111111" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 950.0 305.0 L 960.0 300.5 L 960.0 309.5 Z" fill="#111111"/>
+<polyline points="870.0,327.0 870.0,339.0" fill="none" stroke="#111111" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="859.0,339.0 881.0,339.0" fill="none" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="863.0,344.0 877.0,344.0" fill="none" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="867.0,349.0 873.0,349.0" fill="none" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="470.0,215.0 663.0,215.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 670.0 215.0 L 660.0 219.5 L 660.0 210.5 Z" fill="#1f6feb"/>
+<polyline points="790.0,305.0 477.0,305.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 470.0 305.0 L 480.0 300.5 L 480.0 309.5 Z" fill="#1f6feb"/>
-<polyline points="1130.0,440.0 477.0,440.0" fill="none" stroke="#2e9e44" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="985.0,440.0 477.0,440.0" fill="none" stroke="#2e9e44" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 470.0 440.0 L 480.0 435.5 L 480.0 444.5 Z" fill="#2e9e44"/>
-<polyline points="470.0,575.0 923.0,575.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 930.0 575.0 L 920.0 579.5 L 920.0 570.5 Z" fill="#1f6feb"/>
-<rect x="930.0" y="561.0" width="160.0" height="28.0" rx="8.0" fill="#eaf1fd" stroke="#1a1a2e" stroke-width="1.6"/>
-<text x="1010.0" y="575.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">2N7002 driver</text>
-<polyline points="1090.0,575.0 1123.0,575.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1130.0 575.0 L 1120.0 579.5 L 1120.0 570.5 Z" fill="#1f6feb"/>
-<text x="614.0" y="160.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#c0392b" text-anchor="start" dy="0.36em">12 V</text>
-<text x="614.0" y="205.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1f6feb" text-anchor="start" dy="0.36em">buck PWM</text>
-<text x="614.0" y="295.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1f6feb" text-anchor="start" dy="0.36em">V, I readings</text>
-<text x="614.0" y="430.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#2e9e44" text-anchor="start" dy="0.36em">tach</text>
-<text x="614.0" y="565.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1f6feb" text-anchor="start" dy="0.36em">PWM 25 kHz</text>
+<polyline points="470.0,575.0 783.0,575.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 790.0 575.0 L 780.0 579.5 L 780.0 570.5 Z" fill="#1f6feb"/>
+<rect x="790.0" y="561.0" width="160.0" height="28.0" rx="8.0" fill="#eaf1fd" stroke="#1a1a2e" stroke-width="1.6"/>
+<text x="870.0" y="575.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">2N7002 driver</text>
+<polyline points="950.0,575.0 978.0,575.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 985.0 575.0 L 975.0 579.5 L 975.0 570.5 Z" fill="#1f6feb"/>
+<text x="554.0" y="160.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#c0392b" text-anchor="start" dy="0.36em">12 V</text>
+<text x="554.0" y="205.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1f6feb" text-anchor="start" dy="0.36em">buck PWM</text>
+<text x="554.0" y="295.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1f6feb" text-anchor="start" dy="0.36em">V, I readings</text>
+<text x="554.0" y="430.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#2e9e44" text-anchor="start" dy="0.36em">tach</text>
+<text x="554.0" y="565.0" font-size="11.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1f6feb" text-anchor="start" dy="0.36em">PWM 25 kHz</text>
 <rect x="40.0" y="76.0" width="160.0" height="44.0" rx="8.0" fill="#fdecea" stroke="#1a1a2e" stroke-width="1.6"/>
 <text x="120.0" y="90.5" font-size="13.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">12 V barrel jack</text>
 <text x="120.0" y="106.0" font-size="10.5" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="middle" dy="0.36em">5.5 x 2.1 mm, centre +</text>
@@ -132,16 +132,17 @@
 <text x="248.0" y="720.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">voltage section, optional</text>
 <rect x="190.0" y="735.0" width="46.0" height="22.0" rx="5.0" fill="#eaf1fd" stroke="#1a1a2e" stroke-width="1.6"/>
 <text x="248.0" y="746.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">always fitted</text>
-<text x="600.0" y="692.0" font-size="13.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="start" dy="0.36em">Fan wire colours (Intel 4-wire standard)</text>
-<rect x="600.0" y="714.0" width="12.0" height="12.0" rx="2.0" fill="#111111" stroke="#1a1a2e" stroke-width="1.0"/>
-<text x="620.0" y="720.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">pin 1, ground: black</text>
-<rect x="770.0" y="714.0" width="12.0" height="12.0" rx="2.0" fill="#f2c200" stroke="#1a1a2e" stroke-width="1.0"/>
-<text x="790.0" y="720.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">pin 2, supply: yellow</text>
-<rect x="600.0" y="740.0" width="12.0" height="12.0" rx="2.0" fill="#2e9e44" stroke="#1a1a2e" stroke-width="1.0"/>
-<text x="620.0" y="746.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">pin 3, tach: green</text>
-<rect x="770.0" y="740.0" width="12.0" height="12.0" rx="2.0" fill="#1f6feb" stroke="#1a1a2e" stroke-width="1.0"/>
-<text x="790.0" y="746.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">pin 4, PWM: blue</text>
-<text x="970.0" y="720.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">With the voltage section left off, each bypass</text>
-<text x="970.0" y="736.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">jumper is closed: 4-pin fans are still controlled</text>
-<text x="970.0" y="752.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">by PWM, and 3-pin fans run at full speed.</text>
+<text x="540.0" y="692.0" font-size="13.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="start" dy="0.36em">Fan wire colours (Intel 4-wire standard)</text>
+<rect x="540.0" y="714.0" width="12.0" height="12.0" rx="2.0" fill="#111111" stroke="#1a1a2e" stroke-width="1.0"/>
+<text x="560.0" y="720.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">pin 1, ground: black</text>
+<rect x="710.0" y="714.0" width="12.0" height="12.0" rx="2.0" fill="#f2c200" stroke="#1a1a2e" stroke-width="1.0"/>
+<text x="730.0" y="720.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">pin 2, supply: yellow</text>
+<rect x="540.0" y="740.0" width="12.0" height="12.0" rx="2.0" fill="#2e9e44" stroke="#1a1a2e" stroke-width="1.0"/>
+<text x="560.0" y="746.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">pin 3, tach: green</text>
+<rect x="710.0" y="740.0" width="12.0" height="12.0" rx="2.0" fill="#1f6feb" stroke="#1a1a2e" stroke-width="1.0"/>
+<text x="730.0" y="746.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#1a1a2e" text-anchor="start" dy="0.36em">pin 4, PWM: blue</text>
+<text x="920.0" y="706.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">With the voltage section left off,</text>
+<text x="920.0" y="722.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">each bypass jumper is closed: 4-pin</text>
+<text x="920.0" y="738.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">fans are still controlled by PWM,</text>
+<text x="920.0" y="754.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="normal" fill="#555c66" text-anchor="start" dy="0.36em">and 3-pin fans run at full speed.</text>
 </svg>
