@@ -66,9 +66,9 @@ def main() -> None:
         kicad_nets = {frozenset((n.get("ref"), n.get("pin")) for n in e.iter("node")) for e in tree.iter("net")}
         kicad_nets = {s for s in kicad_nets if len(s) > 1}
 
-    want_parts = {p.ref for p in gen.sch.parts if not p.ref.startswith("FLG")}
+    want_parts = {p.ref for p in gen.sch.parts if not p.ref.startswith("#")}
     want_nets = {frozenset(pins) for pins in gen.sch.netlist().values()}
-    want_nets = {frozenset(pin for pin in s if not pin[0].startswith("FLG")) for s in want_nets}
+    want_nets = {frozenset(pin for pin in s if not pin[0].startswith("#")) for s in want_nets}
     want_nets = {s for s in want_nets if len(s) > 1}
     kicad_parts = {r for r in kicad_parts if not r.startswith("#")}
     parts_ok = kicad_parts == want_parts

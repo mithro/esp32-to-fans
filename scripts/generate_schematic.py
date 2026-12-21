@@ -6,6 +6,10 @@
 """Generate the KiCad schematic of the fan controller in
 hardware/esp32-to-fans/.
 
+Run it inside the pinned KiCad release:
+
+    uv run scripts/in_kicad.py python3 scripts/generate_schematic.py
+
 The design is described in
 docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md.  Positions are in
 units of 2.54 mm so that every pin lands on KiCad's grid.
@@ -24,8 +28,9 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from kicadsch import NC, Part, Schematic, Symbol, box_symbol, stock  # noqa: E402
+from kicadsch import NC, Part, Schematic, Symbol, box_symbol, require_kicad, stock  # noqa: E402
 
+require_kicad()
 OUT = pathlib.Path(__file__).resolve().parent.parent / "hardware" / "esp32-to-fans"
 G = 2.54
 CHANNELS = 4
@@ -41,7 +46,7 @@ JACK = stock("Connector:Barrel_Jack")
 CONN3, CONN4 = stock("Connector_Generic:Conn_01x03"), stock("Connector_Generic:Conn_01x04")
 JUMPER = stock("Jumper:Jumper_2_Open")
 FLAG = stock("power:PWR_FLAG")
-CH32 = stock("MCU_WCH_CH32V2:CH32V203CxTx")
+CH32 = stock("MCU_WCH_RiscV:CH32V203CxTx")
 
 # The SuperMini's two header rows, top (USB-C end) to bottom, seen from the
 # component side: pads 1-8 down the left row, 9-16 down the right row.
@@ -118,7 +123,7 @@ def power_input() -> None:
     two_pin("C1", CP, "220uF 25V", 30, 25, "+12V", "GND", "Capacitor_SMD:CP_Elec_8x10", "", "Input bulk capacitor; part to be chosen")
     cap("C2", "100nF", 14, 31, "+12V", "GND", C_100N)
     for i, net in enumerate(("+12V", "GND", "+5V", "+3V3A")):
-        sch.add(Part(f"FLG{i + 1}", FLAG, "PWR_FLAG", at(26 + 6 * i, 31), {"1": net}))
+        sch.add(Part(f"#FLG{i + 1}", FLAG, "PWR_FLAG", at(26 + 6 * i, 31), {"1": net}))
 
 
 # --------------------------------------------------------------------------
