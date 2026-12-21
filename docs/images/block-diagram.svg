@@ -56,7 +56,7 @@
 <polyline points="470.0,530.0 633.0,530.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 640.0 530.0 L 630.0 534.5 L 630.0 525.5 Z" fill="#1f6feb"/>
 <rect x="640.0" y="516.0" width="125.0" height="28.0" rx="8.0" fill="#eaf1fd" stroke="#1a1a2e" stroke-width="1.6"/>
-<text x="702.5" y="530.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">2N7002 driver</text>
+<text x="702.5" y="530.0" font-size="12.0" font-family="Helvetica, Arial, sans-serif" font-weight="bold" fill="#1a1a2e" text-anchor="middle" dy="0.36em">PWM driver FET</text>
 <polyline points="765.0,530.0 784.0,530.0" fill="none" stroke="#1f6feb" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 791.0 530.0 L 781.0 534.5 L 781.0 525.5 Z" fill="#1f6feb"/>
 <rect x="40.0" y="96.0" width="160.0" height="44.0" rx="8.0" fill="#fdecea" stroke="#1a1a2e" stroke-width="1.6"/>

@@ -33,7 +33,7 @@ layout.
 The board has two parts.
 
 * **Base, always fitted.** The ESP32-C3 SuperMini drives each fan's PWM pin
-  through a 2N7002 and reads each fan's tach. It also carries the 1-Wire and
+  through a small FET and reads each fan's tach. It also carries the 1-Wire and
   I2C sensor headers.
 * **Voltage section, optional.** A CH32V203 microcontroller runs one small
   buck converter per fan, measuring each fan's voltage and current and
@@ -71,7 +71,11 @@ uv run scripts/verify_schematic.py    # needs kicad-cli
 
 `verify_schematic.py` regenerates the schematic and fails if it differs from
 the committed files, runs KiCad's electrical rules check, and compares KiCad's
-own netlist with the one the generator intended, pin for pin.
+own netlist with the one the generator intended, pin for pin. It defines the
+title block's `GIT_DESCRIBE` variable; a bare `kicad-cli sch erc` reports that
+variable as unresolved. The symbols are copied from the installed KiCad
+libraries (9.0.2 when this was generated), so another KiCad version may
+regenerate the file differently.
 
 ## Licence
 

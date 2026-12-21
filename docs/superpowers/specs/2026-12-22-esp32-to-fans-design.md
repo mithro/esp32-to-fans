@@ -86,7 +86,7 @@ Calls made while writing this up, for the owner to check:
 
 | Call | Choice | Why |
 |---|---|---|
-| Pin-4 PWM drive | One 2N7002 per channel, open drain | ESP32-C3 pins are not 5 V-tolerant and the fan pulls pin 4 up to as much as 5.25 V |
+| Pin-4 PWM drive | One AO3400A per channel, open drain | ESP32-C3 pins are not 5 V-tolerant and the fan pulls pin 4 up to as much as 5.25 V |
 | Bypass | A two-pin jumper per channel from 12 V to the fan's supply pin | Lets one board be built with or without the voltage section, or mixed |
 | Current sensing | One 0.47 ohm resistor per fan, in the ground return | Voltage alone cannot show a missing fan; 0.1 ohm gave too small a signal for the 0.06 A fan |
 | Switching frequency | 50 kHz to start, set in firmware | Keeps the simple two-part gate drive cool enough; see "Gate drive" |
@@ -272,7 +272,7 @@ ch32fun header.
 ### Fan header signals
 
 * **Pin 4, PWM.** The fan pulls this pin up to as much as 5.25 V, which an
-  ESP32-C3 pin does not tolerate. Each channel has a 2N7002 (C8545, Basic)
+  ESP32-C3 pin does not tolerate. Each channel has an AO3400A (C20917, Basic)
   with its drain on pin 4 and a pull-down on its gate, so pin 4 is released
   (fan at full speed) whenever the ESP32 pin floats. The stage inverts, which
   the firmware allows for.
