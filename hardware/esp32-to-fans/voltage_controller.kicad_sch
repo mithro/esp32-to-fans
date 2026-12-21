@@ -4632,15 +4632,30 @@
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "d65c24cd-a15d-5197-8e3e-ae836c788ac1")
 	)
+	(label "NRST"
+		(at 116.84 68.58 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "712a15df-caf7-5aab-8bd2-f648862339b2")
+	)
+	(label "BOOT0"
+		(at 124.46 73.66 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "f6b6c96e-fcea-58f8-93f8-67c3fb43e914")
+	)
+	(label "VIN_SENSE"
+		(at 91.44 96.52 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "16b1c472-2beb-5af0-ad3a-ce0c4d7f0e6e")
+	)
 	(label "SWDIO"
 		(at 233.68 129.54 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
-		(uuid "712a15df-caf7-5aab-8bd2-f648862339b2")
+		(uuid "c6385f68-97f0-54af-91a7-aaba41859c23")
 	)
 	(label "SWCLK"
 		(at 233.68 132.08 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
-		(uuid "f6b6c96e-fcea-58f8-93f8-67c3fb43e914")
+		(uuid "d6f53595-6080-58c9-b1b2-dd60b0858408")
 	)
 	(text "Decoupling: one 100 nF at each supply pin, 4.7 uF nearby"
 		(exclude_from_sim no)
