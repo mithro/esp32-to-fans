@@ -12,6 +12,9 @@ Run it inside the pinned KiCad release:
 2. Run KiCad's design rule check at every severity, with schematic parity.
    Any violation, unconnected pad or parity issue fails.  The checks that the
    project switches off, and why, are listed in generate_pcb.py (DRC_IGNORE).
+3. Check that no track of a power net is narrower than its class allows
+   (MIN_WIDTH below).  KiCad's check passes any track that is wider than the
+   board's minimum, so a power net routed at signal width would get through.
 """
 
 from __future__ import annotations
@@ -24,7 +27,13 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import pcbnew  # noqa: E402
+
 import generate_pcb as gen  # noqa: E402
+
+# Narrowest track allowed in each net class, in mm.  The autorouter may neck
+# a track down at a pad; these are the floors for those necks.
+MIN_WIDTH = {"Input": 1.0, "Power": 0.6, "Supply": 0.24}
 
 FILES = [gen.PCB, gen.PRO, gen.DSN, gen.OUT / f"{gen.NAME}.kicad_dru", gen.OUT / "fp-lib-table", gen.LIB / "ESP32-C3-SuperMini.kicad_mod"]
 
@@ -51,6 +60,14 @@ def main() -> None:
     if any(counts):
         ok = False
         print("".join("    " + line + "\n" for line in report.splitlines() if line.strip()))
+    board = pcbnew.LoadBoard(str(gen.PCB))
+    narrow = sorted({f"{t.GetNetname()} ({t.GetNetClassName()}): {pcbnew.ToMM(t.GetWidth()):.2f} mm" for t in board.GetTracks()
+                     if t.GetClass() != "PCB_VIA" and pcbnew.ToMM(t.GetWidth()) < MIN_WIDTH.get(t.GetNetClassName(), 0) - 1e-6})
+    classes = sorted({t.GetNetClassName() for t in board.GetTracks()})
+    print(f"track widths: {len(narrow)} power tracks below their class floor; classes in use: {', '.join(classes)}")
+    for line in narrow:
+        print("    " + line)
+    ok &= not narrow and set(MIN_WIDTH) <= set(classes)
     sys.exit(0 if ok else 1)
 
 
