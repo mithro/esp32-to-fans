@@ -21,6 +21,26 @@
     [
       "ad360956-46e8-5caf-890e-86c820c8d0b0",
       "Root"
+    ],
+    [
+      "d17afe6f-f5ff-5a82-96a1-ddb6b7e3e18d",
+      "Voltage controller"
+    ],
+    [
+      "5830598f-a566-5329-8f67-6ddd768e72ce",
+      "Fan 1"
+    ],
+    [
+      "21dddd19-191a-50a0-8e3f-862089ad4e56",
+      "Fan 2"
+    ],
+    [
+      "499ca7ad-a603-568a-9be2-dcda0a596e71",
+      "Fan 3"
+    ],
+    [
+      "eafcc08c-16eb-59ad-a3ee-60dccd575694",
+      "Fan 4"
     ]
   ],
   "text_variables": {}
