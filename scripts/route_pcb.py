@@ -42,19 +42,20 @@ PASSES = "40"
 
 
 def freerouting() -> pathlib.Path:
-    exe = TOOLS / "freerouting-cli"
-    if not exe.exists():
-        TOOLS.mkdir(parents=True, exist_ok=True)
-        archive = TOOLS / "cli.tar.gz"
+    """The Freerouting binary, unpacked afresh from an archive whose SHA-256
+    is checked on every run."""
+    TOOLS.mkdir(parents=True, exist_ok=True)
+    archive = TOOLS / "cli.tar.gz"
+    if not archive.exists():
         print(f"downloading {URL}")
         with urllib.request.urlopen(URL, timeout=300) as r, open(archive, "wb") as f:
             shutil.copyfileobj(r, f)
-        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-        if digest != SHA256:
-            raise SystemExit(f"{archive} has SHA-256 {digest}, expected {SHA256}")
-        with tarfile.open(archive) as t:
-            t.extract("freerouting-cli", TOOLS, filter="data")
-    return exe
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if digest != SHA256:
+        raise SystemExit(f"{archive} has SHA-256 {digest}, expected {SHA256}")
+    with tarfile.open(archive) as t:
+        t.extract("freerouting-cli", TOOLS, filter="data")
+    return TOOLS / "freerouting-cli"
 
 
 def main() -> None:
