@@ -182,7 +182,7 @@ def fan_channel() -> None:
     # ESP32: tach in, pin-4 PWM out through the driver.
     wire([(HDR_X, ROW_TACH), (B_R, ROW_TACH)], WIRE_TACH)
     wire([(B_R, ROW_PWM), (x0 + 100, ROW_PWM)], SIGNAL)
-    box(x0 + 100, ROW_PWM - 14, 125, 28, FILL_BASE, "2N7002 driver", title_size=12)
+    box(x0 + 100, ROW_PWM - 14, 125, 28, FILL_BASE, "PWM driver FET", title_size=12)
     wire([(x0 + 225, ROW_PWM), (HDR_X, ROW_PWM)], WIRE_PWM)
 
 
