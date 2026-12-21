@@ -51,10 +51,17 @@ considered and rejected, and the list of things not yet verified.
 
 ## The schematic
 
-The KiCad 10 project is `hardware/esp32-to-fans`. The schematic has no wires:
-every connected pin carries a net label, and the parts are grouped into
-titled boxes, one per block of the diagram above. Each part carries its
-JLCPCB part number in an `LCSC` field.
+The KiCad 10 project is `hardware/esp32-to-fans`. It has three sheets:
+
+* the root sheet: power input, the 5 V supply, the ESP32-C3 SuperMini with its
+  pull-ups, and the sensor headers;
+* `voltage_controller`: the CH32V203 and its support parts;
+* `fan_channel`: one fan's buck converter, sensing, tach input, PWM driver and
+  header. It is drawn once and used four times, as Fan 1 to Fan 4.
+
+Circuits are drawn with wires and power symbols; signals that pass between
+sheets use labels. Each part carries its JLCPCB part number in an `LCSC`
+field.
 
 ## Regenerating
 
@@ -74,11 +81,18 @@ the latest stable release when this was written. `in_kicad.py` runs a command
 inside the official `kicad/kicad:10.0.9` Docker image with the repository
 mounted; the scripts refuse to run under any other version.
 
-`verify_schematic.py` regenerates the schematic and fails if it differs from
-the committed files, runs KiCad's electrical rules check, and compares KiCad's
-own netlist with the one the generator intended, pin for pin. It defines the
-title block's `GIT_DESCRIBE` variable; a bare `kicad-cli sch erc` reports that
-variable as unresolved.
+`verify_schematic.py` makes four checks:
+
+* what the generator produces now matches the committed files;
+* KiCad's electrical rules check reports nothing at any severity (unconnected
+  pins, dangling wires and labels, undriven supplies);
+* KiCad's own netlist matches the one the generator intended, pin for pin;
+* no text overlaps other text, a symbol or a wire, and no wire runs through a
+  symbol. This last check works from estimated text sizes, so the sheets
+  still need looking at after a change.
+
+It defines the title block's `GIT_DESCRIBE` variable; a bare
+`kicad-cli sch erc` reports that variable as unresolved.
 
 ## Licence
 

@@ -5,19 +5,27 @@
 # ///
 """Check the generated schematic with KiCad.
 
-1. Regenerate it and fail if the committed files differ.
-2. Run KiCad's electrical rules check; any error or warning fails.  The
-   title block's revision is the GIT_DESCRIBE text variable, defined here; a
-   bare `kicad-cli sch erc` reports it as unresolved.
+Run it inside the pinned KiCad release:
+
+    uv run scripts/in_kicad.py python3 scripts/verify_schematic.py
+
+1. Compare what the generator produces now with the committed files.
+2. Run KiCad's electrical rules check at every severity; any error or warning
+   fails.  That covers unconnected pins, dangling wires and labels, and
+   undriven supplies.  The title block's revision is the GIT_DESCRIBE text
+   variable, defined here; a bare `kicad-cli sch erc` reports it as
+   unresolved.
 3. Export KiCad's own netlist and compare it, pin for pin, with the netlist
-   the generator intended.  This catches a label that missed its pin.
+   the generator intended.  This catches a wire that joins the wrong pins.
+4. Check the drawing for text that overlaps other text, a symbol or a wire,
+   and for wires that run through a symbol.  The check works from estimated
+   text sizes, so it is a guard, not a substitute for looking at the sheets.
 """
 
 from __future__ import annotations
 
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,36 +35,29 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import generate_schematic as gen  # noqa: E402
 
-SCH = gen.OUT / "esp32-to-fans.kicad_sch"
-
-
-def kicad_cli() -> str:
-    for c in ("kicad-cli", "/snap/bin/kicad.kicad-cli"):
-        if shutil.which(c):
-            return c
-    raise SystemExit("kicad-cli not found")
+SCH = gen.OUT / f"{gen.project.name}.kicad_sch"
 
 
 def main() -> None:
-    before = {p: p.read_bytes() for p in sorted(gen.OUT.iterdir()) if p.is_file()}
-    gen.main()
-    changed = [p.name for p in sorted(gen.OUT.iterdir()) if p.is_file() and before.get(p) != p.read_bytes()]
-    ok = not changed
-    print(f"regenerate: {'identical' if ok else 'DIFFERS: ' + ', '.join(changed)}")
+    ok = True
+    files = gen.project.files()
+    on_disk = {p.name: p.read_text() for p in gen.OUT.iterdir() if p.suffix in (".kicad_sch", ".kicad_pro") or p.name == "sym-lib-table"}
+    changed = sorted(n for n in set(files) | set(on_disk) if files.get(n) != on_disk.get(n))
+    print(f"regenerate: {'identical' if not changed else 'DIFFERS: ' + ', '.join(changed)}")
+    ok &= not changed
 
-    cli = kicad_cli()
     with tempfile.TemporaryDirectory(prefix="kicad-verify-", dir=ROOT) as tmp:
         rpt, net = pathlib.Path(tmp) / "erc.rpt", pathlib.Path(tmp) / "netlist.xml"
-        subprocess.run([cli, "sch", "erc", "--format", "report", "--severity-all", "--define-var", "GIT_DESCRIBE=verify", "--output", str(rpt), str(SCH)], capture_output=True, text=True)
-        subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadxml", "--output", str(net), str(SCH)], capture_output=True, text=True)
-        if not rpt.exists() or not net.exists():
-            raise SystemExit("KiCad produced no report; the schematic did not load")
+        for cmd in (["sch", "erc", "--format", "report", "--severity-all", "--define-var", "GIT_DESCRIBE=verify", "--output", str(rpt)], ["sch", "export", "netlist", "--format", "kicadxml", "--output", str(net)]):
+            r = subprocess.run(["kicad-cli", *cmd, str(SCH)], capture_output=True, text=True)
+            if not (rpt if cmd[1] == "erc" else net).exists():
+                raise SystemExit(f"kicad-cli {' '.join(cmd[:3])} produced no output:\n{r.stdout}{r.stderr}")
         report = rpt.read_text()
-        m = re.search(r"ERC messages: (\d+)\s+Errors (\d+)\s+Warnings (\d+)", report)
-        if not m:
+        counts = re.findall(r"ERC messages: (\d+)\s+Errors (\d+)\s+Warnings (\d+)", report)
+        if not counts:
             raise SystemExit("could not read the ERC report:\n" + report)
-        errors, warnings = int(m.group(2)), int(m.group(3))
-        print(f"ERC: {errors} errors, {warnings} warnings")
+        errors, warnings = sum(int(c[1]) for c in counts), sum(int(c[2]) for c in counts)
+        print(f"ERC: {errors} errors, {warnings} warnings over {len(re.findall(r'^\*\*\*\*\* Sheet', report, re.M))} sheets")
         if errors or warnings:
             ok = False
             print("".join("    " + line + "\n" for line in report.splitlines() if line.strip()))
@@ -64,23 +65,30 @@ def main() -> None:
         tree = ET.parse(net)
         kicad_parts = {c.get("ref") for c in tree.iter("comp")}
         kicad_nets = {frozenset((n.get("ref"), n.get("pin")) for n in e.iter("node")) for e in tree.iter("net")}
-        kicad_nets = {s for s in kicad_nets if len(s) > 1}
 
-    want_parts = {p.ref for p in gen.sch.parts if not p.ref.startswith("#")}
-    want_nets = {frozenset(pins) for pins in gen.sch.netlist().values()}
-    want_nets = {frozenset(pin for pin in s if not pin[0].startswith("#")) for s in want_nets}
+    hidden = lambda ref: ref.startswith("#")  # noqa: E731  power symbols and flags
+    kicad_parts = {r for r in kicad_parts if not hidden(r)}
+    kicad_nets = {frozenset(p for p in s if not hidden(p[0])) for s in kicad_nets}
+    kicad_nets = {s for s in kicad_nets if len(s) > 1}
+    want_parts = set(gen.project.references())
+    want_nets = {frozenset(pins) for pins in gen.project.netlist().values()}
     want_nets = {s for s in want_nets if len(s) > 1}
-    kicad_parts = {r for r in kicad_parts if not r.startswith("#")}
-    parts_ok = kicad_parts == want_parts
-    nets_ok = kicad_nets == want_nets
-    print(f"netlist: {len(kicad_parts)} parts, {len(kicad_nets)} nets in KiCad; {len(want_parts)} parts, {len(want_nets)} nets intended -> {'match' if parts_ok and nets_ok else 'MISMATCH'}")
-    if not parts_ok:
+    match = kicad_parts == want_parts and kicad_nets == want_nets
+    ok &= match
+    print(f"netlist: {len(kicad_parts)} parts, {len(kicad_nets)} nets in KiCad; {len(want_parts)} parts, {len(want_nets)} nets intended -> {'match' if match else 'MISMATCH'}")
+    if kicad_parts != want_parts:
         print("    parts only in KiCad:", sorted(kicad_parts - want_parts), "only intended:", sorted(want_parts - kicad_parts))
-    for s in sorted(want_nets - kicad_nets, key=sorted)[:10]:
+    for s in sorted(want_nets - kicad_nets, key=sorted)[:12]:
         print("    intended net missing in KiCad:", sorted(s))
-    for s in sorted(kicad_nets - want_nets, key=sorted)[:10]:
+    for s in sorted(kicad_nets - want_nets, key=sorted)[:12]:
         print("    KiCad net not intended:", sorted(s))
-    sys.exit(0 if ok and parts_ok and nets_ok else 1)
+
+    problems = gen.project.overlaps()
+    print(f"drawing: {len(problems)} overlaps")
+    for p in problems:
+        print("    " + p)
+    ok &= not problems
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
