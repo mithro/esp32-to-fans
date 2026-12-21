@@ -1,4 +1,4 @@
-"""Minimal KiCad 9 schematic generator used by generate_schematic.py.
+"""Minimal KiCad 10 schematic generator used by generate_schematic.py.
 
 Adapted from scripts/kicadgen.py in mithro/esp32-to-433mhz.  Everything is
 emitted as S-expression / JSON text with UUIDs derived from stable names, so
@@ -23,11 +23,18 @@ import json
 import os
 import pathlib
 import re
+import shutil
+import subprocess
+import sys
 import textwrap
 import uuid
 from dataclasses import dataclass, field
 
 NS = uuid.UUID("5d0c7c1e-6f0a-4b6e-9a53-0e6f1b7d2c41")
+# The KiCad release the files are generated with and checked by.  The symbols
+# are copied from its stock libraries, so another release may regenerate the
+# files differently; scripts/in_kicad.py runs a command inside this release.
+KICAD_VERSION = "10.0.9"
 KICAD_SHARE = pathlib.Path(os.environ.get("KICAD_SHARE") or next(
     (p for p in ("/snap/kicad/current/usr/share/kicad", "/usr/share/kicad") if pathlib.Path(p).is_dir()),
     "/usr/share/kicad",
@@ -36,6 +43,14 @@ KICAD_SHARE = pathlib.Path(os.environ.get("KICAD_SHARE") or next(
 # the schematic is checked or exported, so the committed files never change.
 REV = "${GIT_DESCRIBE}"
 NC = "~NC~"  # net name meaning "leave this pin open, with a no-connect flag"
+
+
+def require_kicad() -> None:
+    """Stop unless the kicad-cli on the path is the pinned release."""
+    cli = shutil.which("kicad-cli")
+    found = subprocess.run([cli, "version"], capture_output=True, text=True).stdout.strip() if cli else "none"
+    if found != KICAD_VERSION:
+        raise SystemExit(f"KiCad {KICAD_VERSION} is needed, found {found}.  Run this through scripts/in_kicad.py, e.g.\n    uv run scripts/in_kicad.py python3 {' '.join(sys.argv)}")
 
 
 def uid(key: str) -> str:
@@ -316,7 +331,7 @@ class Schematic:
                 raise ValueError(f"{part.ref}: pins {missing} have no net and no NC")
         self.netlist()
         return (
-            f'(kicad_sch\n\t(version 20250114)\n\t(generator "kicadsch.py")\n\t(generator_version "9.0")\n'
+            f'(kicad_sch\n\t(version 20260306)\n\t(generator "kicadsch.py")\n\t(generator_version "10.0")\n'
             f'\t(uuid "{sheet_uuid}")\n\t(paper "{self.paper}")\n'
             f'\t(title_block\n\t\t(title "{self.title}")\n\t\t(rev "{REV}")\n\t\t(comment 1 "{self.comment}")\n\t)\n'
             f'\t(lib_symbols\n' + "\n".join(lib_symbols[k] for k in sorted(lib_symbols)) + "\n\t)\n"
