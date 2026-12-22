@@ -129,13 +129,18 @@ def fan_channel_sheet() -> Sheet:
     q1 = s.add(ref("Q", 1), PMOS, "AO3401A", (30, Y + 1), {"G": gate, "S": "+12V", "D": sw}, FP_SOT23, "C15127", rot=90, mirror=True,
                description="Buck switch, P-FET 30 V 4 A", ref_at=(0, -9.0, ""), val_at=(0, -6.9, ""))
     s.wire((20, 9), (20, Y), s.P(q1, "S"))
+    c5 = up(s, ref("C", 5), C, "10uF 50V", (15, Y + 3.5), "+12V", "GND", FP_C1206, C_10U_1206, "Input capacitor: closes the buck's switched current loop next to Q x01 and D x01")
+    s.wire((20, Y), (15, Y), s.P(c5, "1"))
+    s.power("GND", s.P(c5, "2"))
     r1 = up(s, ref("R", 1), R, "470", (24, Y + 3.5), "+12V", gate, FP_R0805, R_470, "Gate turn-off")
     s.wire((24, Y), s.P(r1, "1"))
     s.wire(s.P(r1, "2"), (24, Y + 6), (30, Y + 6))
+    s.label("GATE", (25, Y + 6))
     r2 = up(s, ref("R", 2), R, "470", (30, Y + 8.5), gate, gdrv, FP_R0805, R_470, "Gate drive divider")
     s.wire(s.P(q1, "G"), s.P(r2, "1"))
     q2 = s.add(ref("Q", 2), NMOS, "AO3400A", (29, Y + 13), {"G": buck, "D": gdrv, "S": "GND"}, FP_SOT23, "C20917", description="Gate level shifter", **FET_TEXT)
     s.wire(s.P(r2, "2"), s.P(q2, "D"))
+    s.label("GDRV", s.P(q2, "D"))
     s.power("GND", s.P(q2, "S"))
     s.port("BUCK", (14, Y + 13), "input", rot=180)
     s.wire((14, Y + 13), s.P(q2, "G"))
@@ -148,6 +153,7 @@ def fan_channel_sheet() -> Sheet:
     s.power("GND", s.P(d1, "A"))
     l1 = flat(s, ref("L", 1), L, "68uH 1.2A", (42, Y), sw, vfan, "Inductor_SMD:L_Changjiang_FNR6045S", "C341069", "YNR6045-680M, 6 x 6 mm")
     s.wire(s.P(q1, "D"), s.P(l1, "1"))
+    s.label("SW", (33, Y))
     c1 = up(s, ref("C", 1), CP, "100uF 25V", (49, Y + 3.5), vfan, "GND", "Capacitor_SMD:CP_Elec_6.3x5.8", "C19270705", "Low-ESR output capacitor; ripple rating to be confirmed")
     to_ground(s, c1, (49, Y))
     c2 = up(s, ref("C", 2), C, "10uF 50V", (57, Y + 3.5), vfan, "GND", FP_C1206, C_10U_1206)
@@ -298,12 +304,14 @@ def voltage_controller_sheet() -> Sheet:
     s.wire(s.P(r8, "2"), (40, ry))
     c17 = up(s, "C17", C, "100nF", (35, ry + 2.5), "NRST", "GND", FP_C0603, C_100N, "Reset filter")
     s.wire((rx, ry), (35, ry), s.P(c17, "1"))
+    s.label("NRST", (42, ry))
     s.power("GND", s.P(c17, "2"))
 
     # BOOT0 low: start from user flash.
     bx, by = s.P(u2, "BOOT0")
     r7 = up(s, "R7", R, "10k", (44, by + 2.5), "BOOT0", "GND", FP_R0603, R_10K, "Boot from user flash")
     s.wire((bx, by), (44, by), s.P(r7, "1"))
+    s.label("BOOT0", (45, by))
     s.power("GND", s.P(r7, "2"))
 
     # 12 V input sense.
@@ -315,6 +323,7 @@ def voltage_controller_sheet() -> Sheet:
     s.wire(s.P(r9, "2"), s.P(r10, "1"))
     s.power("GND", s.P(r10, "2"))
     s.wire((28, py), (px, py))
+    s.label("VIN_SENSE", (32, py))
     c18 = up(s, "C18", C, "10nF", (22, py + 3.5), "VIN_SENSE", "GND", FP_C0603, C_10N)
     s.wire((28, py), (22, py), s.P(c18, "1"))
     s.power("GND", s.P(c18, "2"))
@@ -362,9 +371,11 @@ def root_sheet(mcu: Sheet, fan: Sheet) -> Sheet:
     s.wire(drains[0], drains[-1])
     s.wire(sources[0], sources[-1])
     s.wire(s.P(f1, "2"), (drains[0][0], Y))
+    s.label("VIN_FUSED", (27, Y))
     r1 = up(s, "R1", R, "100k", (44, Y + 5.5), "RP_GATE", "GND", FP_R0603, R_100K, "Q1 gate to ground")
     gate = s.P(q1, "G")
     s.wire(gate, (44, gate[1]), s.P(r1, "1"))
+    s.label("RP_GATE", (40.5, gate[1]))
     s.power("GND", s.P(r1, "2"))
     s.wire((sources[0][0], Y), (68, Y))
     s.flag("+12V", (47, Y))
@@ -394,6 +405,7 @@ def root_sheet(mcu: Sheet, fan: Sheet) -> Sheet:
     to_ground(s, c4, (38, Y5))
     d2 = s.add("D2", SCHOTTKY, "SS14", (45, Y5), {"A": "+5V_REG", "K": "+5V"}, FP_SMA, "C2480", rot=180, description="Cathode to the SuperMini's 5V pin")
     s.wire(s.P(u1, "OUT"), s.P(d2, "A"))
+    s.label("+5V_REG", (34, Y5))
     s.wire(s.P(d2, "K"), (62, Y5))
     c5 = up(s, "C5", C, "100nF", (51, Y5 + 3.5), "+5V", "GND", FP_C0603, C_100N)
     to_ground(s, c5, (51, Y5))
@@ -451,7 +463,7 @@ def root_sheet(mcu: Sheet, fan: Sheet) -> Sheet:
     # ---- Mounting holes ----------------------------------------------------
     s.text("Mounting holes", (10, 103), size=2.5, bold=True)
     for i in range(4):
-        s.add(f"H{i + 1}", HOLE, "M3", (13 + 8 * i, 108), {}, "MountingHole:MountingHole_3.2mm_M3", ref_at=(0, -3.8, ""), val_at=(0, 3.8, ""))
+        s.add(f"H{i + 1}", HOLE, "M3", (13 + 8 * i, 108), {}, "MountingHole:MountingHole_3.2mm_M3", ref_at=(0, -3.8, ""), val_at=(0, 3.8, ""), in_bom=False)
 
     # ---- Sub-sheets --------------------------------------------------------
     s.text("Voltage section (optional) and the four fan channels", (10, 68), size=2.5, bold=True)

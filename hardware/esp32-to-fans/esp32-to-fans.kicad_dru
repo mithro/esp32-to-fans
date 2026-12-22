@@ -1,0 +1,8 @@
+(version 1)
+
+# Surface-mount pads join the pours directly; fine-pitch pads are too narrow
+# for thermal spokes.  (The zones themselves also join every pad solidly.)
+(rule "smd_pads_solid_in_zones"
+	(condition "A.Pad_Type == 'SMD'")
+	(constraint zone_connection solid)
+)

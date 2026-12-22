@@ -176,6 +176,7 @@ on they form a divider that puts the gate about 6 V below the source.
 | L1 | 68 uH, 1.2 A, 6 x 6 mm (YNR6045-680M) | C341069, Extended | No Basic or Preferred power inductor exists |
 | D1 | SS14, SMA | C2480, Basic | |
 | C1 | 100 uF 25 V electrolytic plus 10 uF ceramic | builder to pick | The electrolytic's resistance damps the filter; its ripple rating must cover about 0.3 A RMS |
+| Cin | 10 uF 50 V ceramic, 1206, from +12 V to ground beside Q1 and D1 | C13585, Basic | Added at layout: closes the switched current loop locally instead of through the input bulk capacitor |
 | R4, R5 | 30 k, 10 k, with a capacitor across R5 | Basic values | 13.2 V full scale into a 3.3 V ADC |
 | Rs | 0.47 ohm 1 %, 1206 | builder to pick | 0.28 V and 0.17 W at 0.6 A |
 | R6, C2 | 10 k, 1 nF | Basic values | R6 limits the current into the ADC pin when a shorted header dumps C1 through Rs |
