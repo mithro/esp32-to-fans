@@ -39,7 +39,10 @@
 #define FANCTL_OVERLOAD_MA 750         // above this for FANCTL_OVERLOAD_MS: off
 #define FANCTL_OVERLOAD_MS 2000
 #define FANCTL_DUTY_HEADROOM_MV 1000   // the duty may ask for this much more than the output shows
-#define FANCTL_UNDERVOLT_MS 5          // output below half of what the duty asks for this long: shorted
+#define FANCTL_UNDERVOLT_MS 5          // duty at its ceiling and the output under 1 V this long: shorted
+#define FANCTL_PINNED_MS 30            // duty at its ceiling this long, whatever the output: shorted
+#define FANCTL_COLLAPSE_MIN_MV 2000    // an output above this that halves between scans is cut at once
+#define FANCTL_COLLAPSE_SAMPLES 1      // one scan: every 60 us of delay is another 10 A in the inductor
 #define FANCTL_NO_LOAD_MA 8
 #define FANCTL_NO_LOAD_MS 500
 #define FANCTL_VIN_LOW_MV 10500
@@ -91,6 +94,9 @@ typedef struct {
     uint8_t trip_count;
     uint16_t overload_ms;
     uint16_t undervolt_ms;
+    uint16_t pinned_ms;
+    uint16_t node_mv;     // fan + against board ground, at the last tick
+    uint8_t collapse_count;
     uint16_t no_load_ms;
 } fanctl_channel_t;
 
@@ -115,7 +121,9 @@ typedef struct {
 void fanctl_init(fanctl_t *f, bool watchdog_reset);
 
 // Protection.  Returns a bit per channel that must be switched off NOW (its
-// duty set to zero before returning from the caller's interrupt).
+// duty set to zero before returning from the caller's interrupt).  That is
+// not always a fault: a channel whose output has just collapsed is cut until
+// the next tick, which then decides.
 uint8_t fanctl_fast(fanctl_t *f, const fanctl_samples_t *s);
 
 // The millisecond step.  `avg` is the mean of the scans since the last call.

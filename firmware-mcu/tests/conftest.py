@@ -52,6 +52,8 @@ class Channel:
     def __init__(self, load_ohm: float | None):
         self.load = load_ohm  # None: nothing plugged in
         self.short_to_ground = False  # fan + shorted to board ground, past the shunt
+        self.short_ohm = 0.05  # that short's resistance
+        self.peak_i_l = 0.0
         self.i_l = 0.0
         self.v_c = 0.0
         self.i_fan = 0.0
@@ -62,13 +64,14 @@ class Channel:
         # What hangs on the output, in ohms; the shunt sees the current only
         # if it returns through the fan's ground pin.
         if self.short_to_ground:
-            r_out, through_shunt = 0.05, False
+            r_out, through_shunt = self.short_ohm, False
         elif self.load is None:
             r_out, through_shunt = None, False
         else:
             r_out, through_shunt = self.load + SHUNT, True
         di = (min(duty, 1.0) * vin - self.v_node - self.i_l * DCR) / L * STEP
         self.i_l = max(0.0, self.i_l + di)  # the diode: no reverse current
+        self.peak_i_l = max(self.peak_i_l, self.i_l)
         # The output node: the capacitor behind its resistance, feeding r_out.
         if r_out is None:
             self.v_node, i_out = self.v_c + ESR * self.i_l, 0.0

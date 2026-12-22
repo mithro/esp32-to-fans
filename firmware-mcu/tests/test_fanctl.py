@@ -120,28 +120,68 @@ def run_watching_duty(sim: Sim, n: int, ms: int) -> tuple[int, int | None]:
     return peak, fault_at
 
 
-def test_short_to_board_ground_while_regulating_is_caught_at_low_duty():
+def short_a_running_channel(mv: int, ohm: float):
     sim = Sim()
-    sim.set_mv(0, 6000)
+    sim.set_mv(0, mv)
     keep_alive(sim, 1500)
-    sim.ch[0].short_to_ground = True
-    sim.run(1)  # the tick that first sees the collapsed output
-    peak, fault_at = run_watching_duty(sim, 0, 50)
-    assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
-    assert fault_at <= 10
-    assert peak <= 150, "about an eighth of full duty at most, once the collapsed output has been seen"
-    assert sim.duty[0] == 0
+    sim.ch[0].short_to_ground, sim.ch[0].short_ohm, sim.ch[0].peak_i_l = True, ohm, 0.0
+    peak, fault_at = run_watching_duty(sim, 0, 100)  # from the very first tick after the short
+    return sim, peak, fault_at
 
 
-def test_short_to_board_ground_while_full_on_is_caught_at_low_duty():
+def test_short_to_board_ground_on_a_running_channel_is_cut_before_the_next_tick():
+    for mv in (6000, 12000):  # regulating, and with the switch held on
+        sim, peak, fault_at = short_a_running_channel(mv, 0.05)
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"], mv
+        assert fault_at <= 10, (mv, fault_at)
+        assert peak <= 150, (mv, peak)
+        # The duty from before the short lasts one ADC scan, not a
+        # millisecond.  Even so the inductor current climbs at 12 V / 68 uH
+        # until it is cut: the model shows several amps, where a whole
+        # millisecond gave 16 A and 31 A.  Only hardware could do better.
+        print(mv, "mV: peak inductor current", round(sim.ch[0].peak_i_l, 1), "A")
+        assert sim.ch[0].peak_i_l < 8.0, (mv, sim.ch[0].peak_i_l)
+        assert sim.duty[0] == 0
+
+
+def test_dead_short_trips():
+    # An output that reads zero: the check must not depend on rounding.
+    for ohm in (0.001, 0.01):
+        sim = Sim()
+        sim.ch[0].short_to_ground, sim.ch[0].short_ohm = True, ohm
+        peak, fault_at = run_watching_duty(sim, 0, 400)
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"], ohm
+        assert peak <= 100, (ohm, peak)
+
+
+def test_partial_short_past_the_shunt_trips():
+    # Enough resistance to leave some voltage, far too little to be a fan.
+    for ohm in (0.35, 0.5, 1.0):
+        sim = Sim()
+        sim.ch[0].short_to_ground, sim.ch[0].short_ohm = True, ohm
+        run_watching_duty(sim, 0, 1500)
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"], ohm
+        sim, _, fault_at = short_a_running_channel(6000, ohm)
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"], ohm
+        assert fault_at <= 60, (ohm, fault_at)
+
+
+def test_wrong_input_reading_does_not_stop_the_fans():
     sim = Sim()
     keep_alive(sim, 1500)
-    sim.ch[0].short_to_ground = True
-    sim.run(1)
-    peak, fault_at = run_watching_duty(sim, 0, 50)
-    assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
-    assert fault_at <= 10
-    assert peak <= 150
+    real = sim.vin
+    import conftest
+
+    # The converters still see 12 V, but the input's ADC channel reads zero.
+    original = conftest.adc
+    sim.vin_reading = 0.0
+    try:
+        conftest.adc = lambda v: 0 if v == real / 4 else original(v)
+        keep_alive(sim, 500)
+    finally:
+        conftest.adc = original
+    assert all(c.v_fan > 11.0 for c in sim.ch)
+    assert not any(sim.flags(n) & K["FANCTL_FAULT_MASK"] for n in range(4))
 
 
 def test_short_to_board_ground_at_power_up_never_gets_much_duty():

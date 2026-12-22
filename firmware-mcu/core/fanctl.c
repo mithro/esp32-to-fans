@@ -42,6 +42,8 @@ static void channel_off(fanctl_channel_t *c) {
     c->flags &= (uint8_t)~(FANCTL_FLAG_ON | FANCTL_FLAG_SETTLED | FANCTL_FLAG_NO_LOAD | FANCTL_FLAG_FULL_ON);
     c->overload_ms = 0;
     c->undervolt_ms = 0;
+    c->pinned_ms = 0;
+    c->collapse_count = 0;
     c->no_load_ms = 0;
 }
 
@@ -57,6 +59,21 @@ uint8_t fanctl_fast(fanctl_t *f, const fanctl_samples_t *s) {
             }
         } else {
             c->trip_count = 0;
+        }
+        // The output has halved since the last tick: a short past the shunt
+        // has just landed, or the input has gone.  The duty from the last
+        // tick would drive tens of amps into the first; cut it now and let
+        // the tick start again from what the output shows.
+        if ((c->flags & FANCTL_FLAG_ON) && c->node_mv >= FANCTL_COLLAPSE_MIN_MV && (uint32_t)fanctl_adc_to_mv(s->v[n]) * 2u < c->node_mv) {
+            if (++c->collapse_count >= FANCTL_COLLAPSE_SAMPLES) {
+                c->collapse_count = 0;
+                c->integral = 0;
+                c->duty = 0;
+                c->node_mv = 0; // once only: the tick sets it again
+                off |= (uint8_t)(1u << n);
+            }
+        } else {
+            c->collapse_count = 0;
         }
     }
     return off;
@@ -95,6 +112,7 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         uint16_t shunt_mv = fanctl_adc_to_shunt_mv(avg->i[n]);
         c->voltage_mv = node_mv > shunt_mv ? (uint16_t)(node_mv - shunt_mv) : 0;
         c->current_ma = fanctl_adc_to_ma(avg->i[n]);
+        c->node_mv = node_mv;
         c->target_mv = timed_out ? FANCTL_MAX_SETPOINT_MV : limit_setpoint(c->request_mv);
 
         if (c->flags & FANCTL_FAULT_MASK) {
@@ -156,16 +174,21 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         // board ground, which the shunt does not see, this holds the duty to
         // about a twelfth, and the current to what the inductor's resistance
         // passes at one volt.  Measured against the input voltage, so a
-        // sagging supply is not mistaken for a short.
-        uint32_t ceiling = f->vin_mv ? ((uint32_t)(node_mv + FANCTL_DUTY_HEADROOM_MV) * FANCTL_DUTY_MAX) / f->vin_mv : 0;
-        if (ceiling > FANCTL_DUTY_MAX) {
+        // sagging supply is not mistaken for a short.  (The output cannot be
+        // above the input: if the input reads lower, the reading is wrong,
+        // and the output's is used.)
+        uint32_t vin_mv = f->vin_mv > node_mv ? f->vin_mv : node_mv;
+        uint32_t ceiling = vin_mv ? ((uint32_t)(node_mv + FANCTL_DUTY_HEADROOM_MV) * FANCTL_DUTY_MAX) / vin_mv : FANCTL_DUTY_MAX;
+        bool pinned = false;
+        if (ceiling >= FANCTL_DUTY_MAX) {
             ceiling = FANCTL_DUTY_MAX;
+        } else if (c->integral >= (int32_t)ceiling * 256) {
+            pinned = true; // the loop wants more than the output justifies
         }
         if (c->integral > (int32_t)ceiling * 256) {
             c->integral = (int32_t)ceiling * 256;
         }
         c->duty = (uint16_t)(c->integral / 256);
-        uint32_t asked_mv = ((uint32_t)c->duty * f->vin_mv) / FANCTL_DUTY_MAX;
 
         // More than the channel's continuous rating.
         if (c->current_ma > FANCTL_OVERLOAD_MA) {
@@ -175,13 +198,18 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         } else {
             c->overload_ms = 0;
         }
-        // The output will not come up: held at the ceiling, and still below
-        // half of what the duty asks for.
-        if (asked_mv >= FANCTL_DUTY_HEADROOM_MV && (uint32_t)node_mv * 2u < asked_mv) {
-            if (++c->undervolt_ms >= FANCTL_UNDERVOLT_MS) {
+        // The output will not come up.  Held at the ceiling with next to
+        // nothing on the output is a dead short; held there for longer with
+        // some voltage is a partial one, which would otherwise sit at about
+        // 3 A for ever.
+        if (pinned) {
+            c->pinned_ms++;
+            c->undervolt_ms = node_mv < FANCTL_DUTY_HEADROOM_MV ? (uint16_t)(c->undervolt_ms + 1) : 0;
+            if (c->undervolt_ms >= FANCTL_UNDERVOLT_MS || c->pinned_ms >= FANCTL_PINNED_MS) {
                 c->flags |= FANCTL_FAULT_SHORT;
             }
         } else {
+            c->pinned_ms = 0;
             c->undervolt_ms = 0;
         }
         // Voltage but no current: nothing is plugged in.
