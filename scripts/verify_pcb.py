@@ -12,7 +12,10 @@ Run it inside the pinned KiCad release:
 2. Run KiCad's design rule check at every severity, with schematic parity.
    Any violation, unconnected pad or parity issue fails.  The checks that the
    project switches off, and why, are listed in generate_pcb.py (DRC_IGNORE).
-3. Check that no track of a power net is narrower than its class allows
+3. Check that the +12 V copper on the top layer is in one piece.  KiCad's
+   check is satisfied if every pad is connected somehow, even through one
+   via; this makes sure the copper itself is continuous.
+4. Check that no track of a power net is narrower than its class allows
    (MIN_WIDTH below).  KiCad's check passes any track that is wider than the
    board's minimum, so a power net routed at signal width would get through.
 """
@@ -34,6 +37,13 @@ import generate_pcb as gen  # noqa: E402
 # Narrowest track allowed in each net class, in mm.  The autorouter may neck
 # a track down at a pad; these are the floors for those necks.
 MIN_WIDTH = {"Input": 1.0, "Power": 0.6, "Supply": 0.24}
+# Nets allowed a narrower neck, and why.
+NECK = {
+    # The CH32V203's analogue supply carries about a milliamp.  The autorouter
+    # keeps the width it leaves the 0.3 mm wide pin with for the whole 4 mm
+    # to the decoupling capacitor.
+    "/Voltage controller/+3V3A": 0.15,
+}
 
 FILES = [gen.PCB, gen.PRO, gen.DSN, gen.OUT / f"{gen.NAME}.kicad_dru", gen.OUT / "fp-lib-table", gen.LIB / "ESP32-C3-SuperMini.kicad_mod"]
 
@@ -61,8 +71,13 @@ def main() -> None:
         ok = False
         print("".join("    " + line + "\n" for line in report.splitlines() if line.strip()))
     board = pcbnew.LoadBoard(str(gen.PCB))
+    bars = [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == "+12V"]
+    pieces = [z.GetFilledPolysList(z.GetLayer()).OutlineCount() for z in bars]
+    areas = [round(z.GetFilledArea() / 1e12) for z in bars]
+    print(f"+12V copper: {pieces} piece(s), {areas} mm2")
+    ok &= pieces == [1]
     narrow = sorted({f"{t.GetNetname()} ({t.GetNetClassName()}): {pcbnew.ToMM(t.GetWidth()):.2f} mm" for t in board.GetTracks()
-                     if t.GetClass() != "PCB_VIA" and pcbnew.ToMM(t.GetWidth()) < MIN_WIDTH.get(t.GetNetClassName(), 0) - 1e-6})
+                     if t.GetClass() != "PCB_VIA" and pcbnew.ToMM(t.GetWidth()) < NECK.get(t.GetNetname(), MIN_WIDTH.get(t.GetNetClassName(), 0)) - 1e-6})
     classes = sorted({t.GetNetClassName() for t in board.GetTracks()})
     print(f"track widths: {len(narrow)} power tracks below their class floor; classes in use: {', '.join(classes)}")
     for line in narrow:
