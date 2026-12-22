@@ -6,14 +6,20 @@ Run it inside the pinned KiCad release:
 
 It writes, for the board as committed:
 
-    dist/esp32-to-fans-gerbers.zip      Gerbers and Excellon drill files
-    dist/esp32-to-fans-bom-jlcpcb.csv   BOM in JLCPCB's layout (LCSC numbers)
-    dist/esp32-to-fans-cpl-jlcpcb.csv   placement in JLCPCB's layout
-    dist/esp32-to-fans-bom.csv          BOM with manufacturer part numbers
-    dist/esp32-to-fans-pos.csv          placement as KiCad writes it
+    dist/esp32-to-fans-gerbers.zip           Gerbers and Excellon drill files
+    dist/esp32-to-fans-full-bom-jlcpcb.csv   BOM in JLCPCB's layout (LCSC numbers)
+    dist/esp32-to-fans-full-cpl-jlcpcb.csv   placement in JLCPCB's layout
+    dist/esp32-to-fans-full-bom.csv          BOM with manufacturer part numbers
+    dist/esp32-to-fans-full-pos.csv          placement as KiCad writes it
 
-The last two are what NextPCB asks for.  dist/ is not committed: the Gerbers
-carry their creation time.
+and the same four files with "base" in place of "full".  The bom and pos
+files are what NextPCB asks for.  dist/ is not committed: the Gerbers carry
+their creation time.
+
+The full build fits everything.  The base build leaves the voltage controller
+off (BASE_OMIT) and fits a link in place of each current sense resistor
+(BASE_SWAP); its four bypass jumpers must then be closed, and the fans get
+12 V directly.
 
 Parts that the assembly house does not fit are listed in HAND_FITTED and left
 out of the BOMs and placement files; the script prints them.
@@ -52,6 +58,15 @@ HAND_FITTED = {
     r"^JP\d+$": "plain 2.54 mm pin headers with jumper caps",
     r"^H\d+$": "mounting holes",
 }
+
+# The base build: parts left off, and parts fitted with something else
+# (value, LCSC number).
+BASE_OMIT = [
+    r"^U2$", r"^C1[0-8]$", r"^R([789]|10)$", r"^FB1$",  # the CH32V203 and everything around it
+    r"^Q\d0[12]$", r"^R\d0[123]$", r"^L\d01$", r"^D\d01$", r"^C\d0[15]$",  # each buck converter
+    r"^R\d0[457]$", r"^C\d0[34]$",  # each channel's voltage and current sensing
+]
+BASE_SWAP = {r"^R\d06$": ("0R link", "C17888")}
 
 # Degrees to add to KiCad's rotation for JLCPCB, by footprint name.  First
 # match wins.
@@ -111,44 +126,57 @@ def main() -> None:
         lcsc = fp.GetFieldText("LCSC") if fp.HasField("LCSC") else ""
         if not lcsc:
             raise SystemExit(f"{ref} ({fp.GetValue()}) has no LCSC number and is not listed as hand-fitted")
-        if lcsc not in sch.MPN:
-            raise SystemExit(f"{ref}: no manufacturer part number is recorded for {lcsc} (MPN in generate_schematic.py)")
-        parts.append((ref, fp.GetValue(), str(fp.GetFPID().GetLibItemName()), lcsc, fp))
+        parts.append((ref, fp.GetValue(), str(fp.GetFPID().GetLibItemName()), lcsc))
 
-    groups: dict[tuple[str, str, str], list[str]] = {}
-    for ref, value, footprint, lcsc, _ in parts:
-        groups.setdefault((value, footprint, lcsc), []).append(ref)
-    with (DIST / f"{name}-bom-jlcpcb.csv").open("w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (value, footprint, lcsc), refs in groups.items():
-            w.writerow([value, ",".join(refs), footprint, lcsc])
-    with (DIST / f"{name}-bom.csv").open("w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Item", "Quantity", "Designator", "Value", "Footprint", "Manufacturer", "Manufacturer Part Number", "LCSC Part #"])
-        for i, ((value, footprint, lcsc), refs) in enumerate(groups.items(), start=1):
-            maker, mpn = sch.MPN[lcsc]
-            w.writerow([i, len(refs), ",".join(refs), value, footprint, maker, mpn, lcsc])
-
-    pos = DIST / f"{name}-pos.csv"
+    pos = DIST / "pos.csv"
     kicad("pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both", "--output", str(pos), str(gen.PCB))
-    rows = list(csv.DictReader(pos.open()))
-    keep = [r for r in rows if not hand_fitted(r["Ref"])]
-    if sorted(r["Ref"] for r in keep) != sorted(p[0] for p in parts):
-        missing = sorted({p[0] for p in parts} ^ {r["Ref"] for r in keep})
-        raise SystemExit(f"the placement file and the BOM disagree about: {missing}")
-    with pos.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
-        w.writeheader()
-        w.writerows(keep)
-    with (DIST / f"{name}-cpl-jlcpcb.csv").open("w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        for r in keep:
-            extra = next((deg for pattern, deg in JLC_ROTATION if re.match(pattern, r["Package"])), 0)
-            w.writerow([r["Ref"], f"{float(r['PosX']):.4f}mm", f"{float(r['PosY']):.4f}mm", r["Side"].capitalize(), f"{(float(r['Rot']) + extra) % 360:g}"])
+    rows = {r["Ref"]: r for r in csv.DictReader(pos.open())}
+    pos.unlink()
+    if missing := sorted({p[0] for p in parts} - set(rows)):
+        raise SystemExit(f"KiCad's placement file lacks: {missing}")
 
-    print(f"{len(parts)} parts in {len(groups)} BOM lines; {len(LAYERS)} Gerber layers and 2 drill files")
+    counts = {}
+    for build in ("full", "base"):
+        fitted = []
+        for ref, value, footprint, lcsc in parts:
+            if build == "base":
+                if any(re.match(pattern, ref) for pattern in BASE_OMIT):
+                    continue
+                value, lcsc = next((swap for pattern, swap in BASE_SWAP.items() if re.match(pattern, ref)), (value, lcsc))
+            if lcsc not in sch.MPN:
+                raise SystemExit(f"{ref}: no manufacturer part number is recorded for {lcsc} (MPN in generate_schematic.py)")
+            fitted.append((ref, value, footprint, lcsc))
+        groups: dict[tuple[str, str, str], list[str]] = {}
+        for ref, value, footprint, lcsc in fitted:
+            groups.setdefault((value, footprint, lcsc), []).append(ref)
+        counts[build] = (len(fitted), len(groups))
+        stem = f"{name}-{build}"
+        with (DIST / f"{stem}-bom-jlcpcb.csv").open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+            for (value, footprint, lcsc), refs in groups.items():
+                w.writerow([value, ",".join(refs), footprint, lcsc])
+        with (DIST / f"{stem}-bom.csv").open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["Item", "Quantity", "Designator", "Value", "Footprint", "Manufacturer", "Manufacturer Part Number", "LCSC Part #"])
+            for i, ((value, footprint, lcsc), refs) in enumerate(groups.items(), start=1):
+                maker, mpn = sch.MPN[lcsc]
+                w.writerow([i, len(refs), ",".join(refs), value, footprint, maker, mpn, lcsc])
+        keep = [dict(rows[ref], Val=value) for ref, value, _, _ in fitted]
+        with (DIST / f"{stem}-pos.csv").open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(keep[0]))
+            w.writeheader()
+            w.writerows(keep)
+        with (DIST / f"{stem}-cpl-jlcpcb.csv").open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+            for r in keep:
+                extra = next((deg for pattern, deg in JLC_ROTATION if re.match(pattern, r["Package"])), 0)
+                w.writerow([r["Ref"], f"{float(r['PosX']):.4f}mm", f"{float(r['PosY']):.4f}mm", r["Side"].capitalize(), f"{(float(r['Rot']) + extra) % 360:g}"])
+
+    for build, (n, lines) in counts.items():
+        print(f"{build} build: {n} parts in {lines} BOM lines")
+    print(f"{len(LAYERS)} Gerber layers and 2 drill files")
     for why, refs in skipped.items():
         print(f"left out ({why}): {' '.join(refs)}")
     for f in sorted(DIST.iterdir()):

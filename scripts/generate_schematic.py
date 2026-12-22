@@ -102,6 +102,7 @@ MPN = {
     "C2480": ("MDD", "SS14"), "C15127": ("Alpha & Omega Semicon", "AO3401A"), "C20917": ("Alpha & Omega Semicon", "AO3400A"),
     "C16072": ("Alpha & Omega Semicon", "AO4407A"), "C58069": ("STMicroelectronics", "L78M05ABDT-TR"), "C3001172": ("WCH", "CH32V203C8T6"),
     "C84007": ("HRO Electronics", "DC-005C-20A"), "C240840": ("MOLEX", "470531000"),
+    "C17888": ("UNI-ROYAL", "1206W4F0000T5E"),  # the link that replaces the sense resistor in the base build
 }
 
 FET_TEXT = dict(ref_at=(5.4, -1.4, "left"), val_at=(5.4, 1.4, "left"))
