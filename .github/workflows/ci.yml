@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  hardware:
+    name: Regenerate and verify the diagram, schematic and board
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Regenerate the block diagram
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run scripts/draw_block_diagram.py
+
+      # The script is deterministic, so the committed drawing must match.
+      - name: Committed block diagram is up to date
+        run: git diff --exit-code
+
+      # in_kicad.py runs the pinned kicad/kicad Docker image.
+      - name: Schematic regenerates identically, ERC is clean, netlist matches
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run scripts/in_kicad.py python3 scripts/verify_schematic.py
+
+      - name: Board regenerates identically, DRC is clean, copper checks pass
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run scripts/in_kicad.py python3 scripts/verify_pcb.py
