@@ -48,11 +48,12 @@ some may need an adapter lead to the standard PC fan header.
   "Reset state".)
 * The voltage controller is optional: the board also works with it left off
   and 12 V linked straight to the fans.
-* Per channel up to 1 A; the whole board up to 3 A.
+* Per channel up to 0.7 A continuous; the whole board up to 2.3 A in a 50 C
+  enclosure (3 A at 25 C). See "Current limits" below.
 
 **Non-goals**
 
-* 5 V or 24 V fans, mains fans, more than 1 A per channel.
+* 5 V or 24 V fans, mains fans, more than 0.7 A per channel.
 * Closed-loop temperature control inside the board's own microcontroller. The
   ESP32 (or Home Assistant) decides the speed; the board carries it out.
 * A case.
@@ -173,14 +174,14 @@ on they form a divider that puts the gate about 6 V below the source.
 | Q2 | AO3400A, SOT-23 | C20917, Basic | Level shifter. Not a 2N7002, whose threshold can be 2.5 V, too close to a 3.3 V drive |
 | R1, R2 | 470 ohm, 0805 | Basic values | About 0.15 W between them while Q1 is on |
 | R3 | 10 k to GND | Basic value | Holds Q1 off while the MCU pin floats |
-| L1 | 68 uH, 1.2 A, 6 x 6 mm (YNR6045-680M) | C341069, Extended | No Basic or Preferred power inductor exists |
+| L1 | 68 uH, 6 x 6 mm (Sunlord SWPA6045S680MT): 1.0 A heat-rated, 1.2 A saturation, 0.29 ohm | C53663, Extended | No Basic or Preferred power inductor exists. No 6045 part with a higher saturation current is stocked by both houses |
 | D1 | SS14, SMA | C2480, Basic | |
-| C1 | 100 uF 25 V electrolytic plus 10 uF ceramic | builder to pick | The electrolytic's resistance damps the filter; its ripple rating must cover about 0.3 A RMS |
+| C1 | 100 uF 35 V electrolytic (Panasonic EEEFT1V101AP: 0.26 ohm, 300 mA ripple at 100 kHz) plus 10 uF ceramic | C128464 and C13585 | The electrolytic's resistance damps the filter. It carries roughly 0.2 A of the 0.25 A RMS ripple, against its 0.3 A rating. A polymer part (0.05 ohm) was rejected: it would leave the filter damped only by the inductor |
 | Cin | 10 uF 50 V ceramic, 1206, from +12 V to ground beside Q1 and D1 | C13585, Basic | Added at layout: closes the switched current loop locally instead of through the input bulk capacitor |
 | R4, R5 | 30 k, 10 k, with a capacitor across R5 | Basic values | 13.2 V full scale into a 3.3 V ADC |
-| Rs | 0.47 ohm 1 %, 1206 | builder to pick | 0.28 V and 0.17 W at 0.6 A |
+| Rs | 0.47 ohm 1 %, 1206, 1/4 W | C28320, Extended | 0.28 V and 0.17 W at 0.6 A; at its 1/4 W rating at 0.73 A |
 | R6, C2 | 10 k, 1 nF | Basic values | R6 limits the current into the ADC pin when a shorted header dumps C1 through Rs |
-| J | 4-pin 2.54 mm fan header with ramp (KF2510-4A) | C722747, Extended | Through-hole; takes 3-pin plugs |
+| J | 4-pin PC fan header, Molex 47053-1000 | C240840, Extended | Through-hole. The header Intel's 4-wire fan specification names; its tab is behind pins 1 to 3, so 3-pin plugs fit. C722747, chosen first, turned out to be a right-angle part |
 
 The 12-bit ADC resolves about 3 mV on the fan voltage and about 2 mA on the
 fan current. The 12 V input is measured through a second 30 k / 10 k divider.
@@ -210,6 +211,20 @@ as a step through 68 uH into 110 uF saturates the inductor, draws many amps on
 four channels at once, and can ring the fan header above 12 V; it would also
 leave a shorted header unprotected except by a slow fuse.
 
+### Current limits
+
+* **Per channel: 0.7 A continuous.** The sense resistor reaches its 1/4 W
+  rating at 0.73 A, and the inductor is heat-rated for 1.0 A and saturates at
+  1.2 A. At 50 kHz the ripple is up to 0.9 A peak to peak, so a 0.6 A fan
+  peaks at about 1.05 A. The firmware's over-current limit enforces this. With
+  the bypass jumper fitted the inductor is out of the path but the sense
+  resistor is not, so the limit is the same.
+* **Whole board:** the fuse holds 3.0 A at 25 C, 2.5 A at 40 C, 2.3 A at 50 C
+  and 2.0 A at 60 C.
+* **5 V regulator:** it turns (12 V - 5 V) x the ESP32's current into heat,
+  about 0.8 W at 0.1 A. The board gives it a ground pour with extra vias;
+  its temperature has not been calculated or measured.
+
 ### Short circuits
 
 * The firmware switches a channel off within 1 ms when its current exceeds a
@@ -218,8 +233,8 @@ leave a shorted header unprotected except by a slow fuse.
 * During that millisecond the current is limited only by the parts' resistance
   to very roughly 10 A. The builder must check Q1, D1 and L1 against that
   pulse, and the bench test must confirm it.
-* The input fuse (3 A hold, about 5 A trip, for example 2920L300/16GR,
-  C19078753, Extended) is the backstop for a firmware failure, not the primary
+* The input fuse (3 A hold, 6 A trip, 30 V: ASMD2920-300-30V, C2982291,
+  Extended) is the backstop for a firmware failure, not the primary
   protection. It is too slow to save Q1, and when it opens every fan stops.
   Per-channel fuses were considered and dropped: they would keep the other
   three fans running in that case, but cost four parts and some voltage.
@@ -342,7 +357,9 @@ no copper under its antenna.
 * **Input:** 5.5 x 2.1 mm barrel jack, centre positive, rated 3 A or more; a
   3 A resettable fuse, a P-FET for reverse-polarity protection (rated for the
   fuse current, with its gate protected if its limit is below the input
-  voltage), a TVS diode and a bulk electrolytic capacitor. The supply must be
+  voltage), a TVS diode and a 220 uF 35 V bulk electrolytic capacitor (Panasonic
+  EEEFK1V221P, C178562). The jack (DC-005C-20A) has a 2.0 mm pin: a 5.5 x 2.5 mm
+  plug will not make reliable contact. The supply must be
   rated for the fans' total current plus 0.3 A.
 * **5 V:** L78M05ABDT (C58069, Basic, DPAK) feeding the SuperMini's 5V pin
   through an SS14. The diode stops USB power from back-feeding the regulator.
@@ -481,6 +498,27 @@ regenerate without differences; fab packages build.
     it. The ESP32 itself boots reliably, and can still be put into download
     mode, with the debug lines on GPIO8 and GPIO9.
 
+## Checked against datasheets (2026-12-22)
+
+* **CH32V203C8T6 pins:** all 48 match WCH's datasheet (CH32V203DS0 V3.0) and
+  reference manual: ADC channels on PA0 to PA7 and PB0, TIM1 channels on PA8
+  to PA11, I2C1 on PB6 and PB7, the debug port on pins 34 and 37, BOOT0 low
+  for flash boot. Firmware must never enable USB (it takes PA11), and should
+  pull or drive the unused pins.
+* **Footprints and pinouts:** every part was compared with its datasheet.
+  Two were wrong and are fixed: the fan header part, and the barrel jack's
+  footprint (KiCad's generic one has the sleeve and switch tabs 0.65 mm and
+  0.45 mm from where this jack has them; the project has its own footprint).
+  The fan header's locating hole is 1.25 mm, as Molex draws it.
+* **Gate limits:** AO3401A is +/-12 V and sees half the input: 6 V at 12 V,
+  12.2 V for the length of a surge clamped by the TVS at 24.4 V. AO4407A is
+  +/-25 V and sees the whole input: 24.4 V in that surge.
+* **Stock:** every part is in stock at JLCPCB and listed by NextPCB's parts
+  store (HQ Online), checked on 2026-12-22. Ten parts are Extended at JLCPCB.
+* **Not from a manufacturer's drawing:** SOT-23 and SO-8 pin numbering (the
+  AOS datasheets do not number the pins; the standard is assumed), and the
+  SuperMini's dimensions.
+
 ## Order of work
 
 1. Schematic, with the "to verify" items below closed.
@@ -499,12 +537,15 @@ regenerate without differences; fab packages build.
   the CH32V203's debug pins (including any internal pull-down on its clock pin)
   leave GPIO8 and GPIO9 high at the ESP32's reset.
 
-* The CH32V203 rows marked "to verify" in the pin plan.
-* AO3401A's gate-source limit (believed to be 12 V, which is why the gate is
-  divided down).
-* NextPCB / HQ Online stock for every part. Only JLCPCB was checked.
 * That 68 uH at 50 kHz keeps the inductor below saturation with the 0.6 A fan;
-  the estimate is a 0.8 A peak against a 1.2 A rating.
+  the estimate is a 1.05 A peak against a 1.2 A rating.
+* Where the SuperMini's antenna really is. The keep-out is placed from a
+  third-party drawing; measure a module. The antenna end of the module points
+  into the board, over a gap in the ground pour, which will cost range.
+* NextPCB's actual quote. Its parts store lists every part by manufacturer
+  number, but the assembly quote needs an account and was not run.
+* JLCPCB's placement preview: the rotation corrections in
+  `scripts/export_manufacturing.py` are from the community table, unchecked.
 * That Q1, D1 and L1 survive a shorted header for the 1 ms before the firmware
   trips.
 * The CH32V203's ADC clock limit, and how its hardware threshold interrupt can
