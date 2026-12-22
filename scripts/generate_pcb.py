@@ -100,6 +100,16 @@ for n, x0 in enumerate(CHANNEL_X0, start=1):
     for ref, (dx, dy, rot) in CHANNEL.items():
         PLACE[ref.format(n=n)] = (x0 + dx, CHANNEL_Y0 + dy, rot)
 
+# A box on the silkscreen around each fan channel, numbered, so that it is
+# plain which parts belong to which fan when only some channels are fitted.
+# Neighbouring channels are 0.7 mm apart, so the boxes share their walls.
+CHANNEL_PITCH = CHANNEL_X0[1] - CHANNEL_X0[0]
+FAN_BOX_Y = (CHANNEL_Y0 - 0.5, 64.75)  # top and bottom of the boxes
+FAN_BOX_X = [x0 + 0.07 for x0 in CHANNEL_X0] + [CHANNEL_X0[-1] + CHANNEL_PITCH + 0.07]  # the five walls
+FAN_BOX_LINE = 0.15
+FAN_TITLE = (10.2, 14.7, 7.6, 2.0)  # where "FAN n" goes, in the open ground beside the inductor: left, top, width, height from the box's corner
+FAN_TITLE_TEXT = (1.4, 0.2)  # its height and line width
+
 # The +12 V copper on the top layer: around the input parts and the
 # regulator's input, down a neck, and along the bar over the channels.  The
 # same outline is a keep-out for tracks and vias on that layer, so nothing can
@@ -391,12 +401,22 @@ def place_references(board: pcbnew.BOARD) -> tuple[int, int]:
     for fp in board.GetFootprints():
         box = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
         yards[fp.GetReference()] = (mm(box.GetLeft()) - ox, mm(box.GetTop()) - oy, mm(box.GetRight()) - ox, mm(box.GetBottom()) - oy)
-    taken: list[tuple[float, float, float, float]] = []
+    taken: list[tuple[float, float, float, float]] = [fan_title_box(n) for n in range(1, len(CHANNEL_X0) + 1)]
     shown = hidden = 0
+    top, bottom = FAN_BOX_Y
+    room = FAN_BOX_LINE / 2 + 0.15  # between a label and a wall of a fan's box
 
     def free(box, own):
         x0, y0, x1, y1 = box
         if x0 < 0.6 or y0 < 0.6 or x1 > W - 0.6 or y1 > H - 0.6:
+            return False
+        # A fan's labels stay inside its box, and every other label outside them.
+        fan = re.fullmatch(r"[A-Z]+([1-4])\d\d", own)
+        if fan:
+            n = int(fan.group(1))
+            if x0 < FAN_BOX_X[n - 1] + room or x1 > FAN_BOX_X[n] - room or y0 < top + room or y1 > bottom - room:
+                return False
+        elif x0 < FAN_BOX_X[-1] + room and FAN_BOX_X[0] - room < x1 and y0 < bottom + room and top - room < y1:
             return False
         for ref, (a, b, c, d) in yards.items():
             if ref != own and x0 < c and a < x1 and y0 < d and b < y1:
@@ -417,6 +437,13 @@ def place_references(board: pcbnew.BOARD) -> tuple[int, int]:
             (cx, b - gap - h / 2, 0), (cx, d + gap + h / 2, 0), (c + gap + w / 2, cy, 0), (a - gap - w / 2, cy, 0),
             (c + gap + h / 2, cy, 90), (a - gap - h / 2, cy, 90), (a + w / 2, b - gap - h / 2, 0), (c - w / 2, d + gap + h / 2, 0),
         ]
+        # Then the same four sides with the label slid along the side: its
+        # end level with either end of the part, and half way out past it.
+        for y in (b - gap - h / 2, d + gap + h / 2):
+            options += [(x, y, 0) for x in (c - w / 2, a + w / 2, a, c)]
+        for x, turned in ((c + gap + w / 2, 0), (a - gap - w / 2, 0), (c + gap + h / 2, 90), (a - gap - h / 2, 90)):
+            half = (h if turned == 0 else w) / 2
+            options += [(x, y, turned) for y in (b + half, d - half, b, d)]
         for x, y, angle in options:
             bw, bh = (w, h) if angle == 0 else (h, w)
             box = (x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)
@@ -434,6 +461,36 @@ def place_references(board: pcbnew.BOARD) -> tuple[int, int]:
         text.SetTextSize(pcbnew.VECTOR2I(MM(height), MM(height)))
         text.SetTextThickness(MM(thickness))
     return shown, hidden
+
+
+def fan_title_box(n: int) -> tuple[float, float, float, float]:
+    """The room kept for the "FAN n" title in box n."""
+    dx, dy, w, h = FAN_TITLE
+    x, y = FAN_BOX_X[n - 1] + dx, FAN_BOX_Y[0] + dy
+    return (x, y, x + w, y + h)
+
+
+def add_fan_boxes(board: pcbnew.BOARD) -> None:
+    """The silkscreen boxes around the fan channels and their titles."""
+    top, bottom = FAN_BOX_Y
+    lines = [((FAN_BOX_X[0], y), (FAN_BOX_X[-1], y)) for y in (top, bottom)] + [((x, top), (x, bottom)) for x in FAN_BOX_X]
+    for a, b in lines:
+        line = pcbnew.PCB_SHAPE(board)
+        line.SetShape(pcbnew.SHAPE_T_SEGMENT)
+        line.SetStart(at(*a))
+        line.SetEnd(at(*b))
+        line.SetLayer(pcbnew.F_SilkS)
+        line.SetWidth(MM(FAN_BOX_LINE))
+        board.Add(line)
+    for n in range(1, len(CHANNEL_X0) + 1):
+        x0, y0, x1, y1 = fan_title_box(n)
+        title = pcbnew.PCB_TEXT(board)
+        title.SetText(f"FAN {n}")
+        title.SetLayer(pcbnew.F_SilkS)
+        title.SetPosition(at((x0 + x1) / 2, (y0 + y1) / 2))
+        title.SetTextSize(pcbnew.VECTOR2I(MM(FAN_TITLE_TEXT[0]), MM(FAN_TITLE_TEXT[0])))
+        title.SetTextThickness(MM(FAN_TITLE_TEXT[1]))
+        board.Add(title)
 
 
 def add_ground_pour(board: pcbnew.BOARD) -> None:
@@ -490,7 +547,7 @@ def add_keepouts(board: pcbnew.BOARD) -> None:
         a, b, c, d = (x0 + SWITCH_NODE[0], CHANNEL_Y0 + SWITCH_NODE[1], x0 + SWITCH_NODE[2], CHANNEL_Y0 + SWITCH_NODE[3])
         rule_area(board, f"Fan {n} switch node: no tracks underneath", pcbnew.B_Cu, ((a, b), (c, b), (c, d), (a, d)), vias=False)
     # What the board is, and which way round the supply goes.
-    for s, (x, y) in (("12V DC, centre +", (13.8, 5.2)), ("esp32-to-fans", (44, 65.0))):
+    for s, (x, y) in (("12V DC, centre +", (13.8, 5.2)), ("esp32-to-fans", (30.5, 21.5))):
         label = pcbnew.PCB_TEXT(board)
         label.SetText(s)
         label.SetLayer(pcbnew.F_SilkS)
@@ -799,6 +856,7 @@ def main() -> None:
     board = build()
     shown, hidden = place_references(board)
     print(f"reference labels: {shown} on the silkscreen, {hidden} hidden for lack of room")
+    add_fan_boxes(board)
     add_keepouts(board)
     check_keepouts(board)
     # Give every net its class now.  Without this the classes are only
