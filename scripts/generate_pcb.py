@@ -107,6 +107,14 @@ CHANNEL_PITCH = CHANNEL_X0[1] - CHANNEL_X0[0]
 FAN_BOX_Y = (CHANNEL_Y0 - 0.5, 64.75)  # top and bottom of the boxes
 FAN_BOX_X = [x0 + 0.07 for x0 in CHANNEL_X0] + [CHANNEL_X0[-1] + CHANNEL_PITCH + 0.07]  # the five walls
 FAN_BOX_LINE = 0.15
+# The board's name and, under it, the revision: the GIT_DESCRIBE text variable,
+# which export_manufacturing.py defines from `git describe` when it plots the
+# Gerbers.  (text, centre x, centre y, text height, characters to keep room for)
+BOARD_TEXT = [
+    ("12V DC, centre +", 13.8, 5.2, 1.0, 16),
+    ("esp32-to-fans", 30.5, 20.3, 1.0, 13),
+    ("${GIT_DESCRIBE}", 30.5, 22.3, 0.8, 26),
+]
 FAN_TITLE = (10.2, 14.7, 7.6, 2.0)  # where "FAN n" goes, in the open ground beside the inductor: left, top, width, height from the box's corner
 FAN_TITLE_TEXT = (1.4, 0.2)  # its height and line width
 
@@ -402,6 +410,7 @@ def place_references(board: pcbnew.BOARD) -> tuple[int, int]:
         box = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
         yards[fp.GetReference()] = (mm(box.GetLeft()) - ox, mm(box.GetTop()) - oy, mm(box.GetRight()) - ox, mm(box.GetBottom()) - oy)
     taken: list[tuple[float, float, float, float]] = [fan_title_box(n) for n in range(1, len(CHANNEL_X0) + 1)]
+    taken += [(x - n * size * 0.45, y - size * 0.7, x + n * size * 0.45, y + size * 0.7) for _, x, y, size, n in BOARD_TEXT]
     shown = hidden = 0
     top, bottom = FAN_BOX_Y
     room = FAN_BOX_LINE / 2 + 0.15  # between a label and a wall of a fan's box
@@ -547,12 +556,12 @@ def add_keepouts(board: pcbnew.BOARD) -> None:
         a, b, c, d = (x0 + SWITCH_NODE[0], CHANNEL_Y0 + SWITCH_NODE[1], x0 + SWITCH_NODE[2], CHANNEL_Y0 + SWITCH_NODE[3])
         rule_area(board, f"Fan {n} switch node: no tracks underneath", pcbnew.B_Cu, ((a, b), (c, b), (c, d), (a, d)), vias=False)
     # What the board is, and which way round the supply goes.
-    for s, (x, y) in (("12V DC, centre +", (13.8, 5.2)), ("esp32-to-fans", (30.5, 21.5))):
+    for s, x, y, size, _ in BOARD_TEXT:
         label = pcbnew.PCB_TEXT(board)
         label.SetText(s)
         label.SetLayer(pcbnew.F_SilkS)
         label.SetPosition(at(x, y))
-        label.SetTextSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0)))
+        label.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
         label.SetTextThickness(MM(0.15))
         board.Add(label)
 

@@ -33,6 +33,7 @@ check the preview, part by part, before paying for an order.
 from __future__ import annotations
 
 import csv
+import os
 import pathlib
 import re
 import shutil
@@ -102,8 +103,13 @@ def main() -> None:
     gerbers = DIST / "gerbers"
     gerbers.mkdir(parents=True)
     name = gen.NAME
+    # The silkscreen carries the revision as the GIT_DESCRIBE text variable.
+    describe = os.environ.get("GIT_DESCRIBE", "")
+    if not re.fullmatch(r"v\d+\.\d+-\d+-g[0-9a-f]+(-dirty)?", describe):
+        raise SystemExit(f"GIT_DESCRIBE is {describe!r}, not the output of `git describe --tags --long`; run this through scripts/in_kicad.py, in a clone that has the tags")
+    print(f"revision on the silkscreen: {describe}")
 
-    kicad("pcb", "export", "gerbers", "--layers", ",".join(LAYERS), "--subtract-soldermask", "--no-x2", "--output", str(gerbers) + "/", str(gen.PCB))
+    kicad("pcb", "export", "gerbers", "--define-var", f"GIT_DESCRIBE={describe}", "--layers", ",".join(LAYERS), "--subtract-soldermask", "--no-x2", "--output", str(gerbers) + "/", str(gen.PCB))
     kicad("pcb", "export", "drill", "--format", "excellon", "--excellon-units", "mm", "--excellon-separate-th", "--output", str(gerbers) + "/", str(gen.PCB))
     files = sorted(gerbers.iterdir())
     if sum(f.suffix.startswith(".g") and f.suffix != ".gbrjob" for f in files) != len(LAYERS):

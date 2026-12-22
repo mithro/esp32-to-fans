@@ -10,7 +10,11 @@ jobs:
     name: Regenerate and verify the diagram, schematic and board
     runs-on: ubuntu-latest
     steps:
+      # The whole history and the tags: the revision on the silkscreen is
+      # `git describe`.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh

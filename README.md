@@ -107,6 +107,9 @@ Power runs one way across the board:
 * **The SuperMini** is on the right, its USB-C connector over the right-hand
   edge and no copper under its antenna.
 * **Sensor headers** are on the top edge; the debug header is below the jack.
+* **The revision** is on the silkscreen under the board's name, as
+  `git describe` gave it when the Gerbers were made, for example
+  `v0.0-63-g4dd07af`. The pictures here show `rev0` in its place.
 
 ![The board from above](docs/images/esp32-to-fans-3d-top.png)
 
