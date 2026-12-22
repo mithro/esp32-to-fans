@@ -20,6 +20,7 @@ Positions are in mm from the board's top-left corner.
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 import re
 import subprocess
@@ -145,7 +146,7 @@ CLASSES = {
 }
 DEFAULT_CLASS = (0.25, 0.2)  # track, clearance
 POWER_VIA = (1.0, 0.5)  # diameter, drill, for the Input and Power classes
-MIN_TRACK = 0.13  # just above the 0.127 mm (5 mil) that fabs quote; only the necks at the 0.5 mm pitch pads are this narrow
+MIN_TRACK = 0.13  # just above the 0.127 mm (5 mil) that fabs quote; see widen_tracks() for where tracks stay narrow
 VIA = (0.7, 0.3)  # diameter, drill: a 0.2 mm annular ring, for every class
 ANTENNA = (65.3, 11.3, 69.6, 22.3)  # no copper under the SuperMini's ceramic antenna, between its pin rows
 EDGE_KEEPOUT = 0.6  # no tracks or vias this close to the board edge
@@ -574,6 +575,104 @@ def prune_stitching(board: pcbnew.BOARD, placed: set[tuple[int, int]]) -> int:
     return removed
 
 
+def _seg_seg_dist(a, b, c, d) -> float:
+    """Shortest distance between segments a-b and c-d (points as (x, y))."""
+    def cross(o, p, q):
+        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+
+    def point_seg(p, u, v):
+        dx, dy = v[0] - u[0], v[1] - u[1]
+        n = dx * dx + dy * dy
+        t = 0.0 if n == 0 else max(0.0, min(1.0, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / n))
+        return math.hypot(p[0] - u[0] - t * dx, p[1] - u[1] - t * dy)
+
+    if a != b and c != d and cross(a, b, c) * cross(a, b, d) < 0 and cross(c, d, a) * cross(c, d, b) < 0:
+        return 0.0
+    return min(point_seg(a, c, d), point_seg(b, c, d), point_seg(c, a, b), point_seg(d, a, b))
+
+
+def widen_tracks(board: pcbnew.BOARD) -> tuple[int, float]:
+    """The autorouter leaves a fine-pitch pad at a narrow width and may keep
+    that width for the rest of the track.  Widen every such segment to its
+    class width, or failing that to a width in between, wherever the copper
+    of other nets leaves room.  Pads are treated as their bounding boxes, so
+    this errs towards leaving a segment narrow.  Narrow segments are first
+    cut into pieces of about a millimetre, so that one tight spot does not
+    hold a long run narrow.  Returns the number of pieces widened and the
+    length, in mm, still below class width."""
+    mm = pcbnew.ToMM
+    widths = {name: w for name, (w, _, _, _) in CLASSES.items()}
+    clears = {name: c for name, (_, c, _, _) in CLASSES.items()}
+    for t in list(board.GetTracks()):
+        if t.GetClass() == "PCB_VIA" or mm(t.GetWidth()) >= widths.get(t.GetNetClassName(), DEFAULT_CLASS[0]) - 1e-6:
+            continue
+        n = int(mm(t.GetLength()) / 1.0)
+        if n < 2:
+            continue
+        a, b = t.GetStart(), t.GetEnd()
+        points = [pcbnew.VECTOR2I(a.x + (b.x - a.x) * i // n, a.y + (b.y - a.y) * i // n) for i in range(n + 1)]
+        t.SetEnd(points[1])
+        for i in range(1, n):
+            piece = pcbnew.PCB_TRACK(board)
+            piece.SetStart(points[i])
+            piece.SetEnd(points[i + 1])
+            piece.SetWidth(t.GetWidth())
+            piece.SetLayer(t.GetLayer())
+            piece.SetNet(t.GetNet())
+            board.Add(piece)
+    segs, others = [], []  # (track, a, b) ; (net, layers or None, a, b, half width)
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            c = (mm(t.GetPosition().x), mm(t.GetPosition().y))
+            others.append([t.GetNetCode(), None, c, c, mm(t.GetWidth(pcbnew.F_Cu)) / 2, clears.get(t.GetNetClassName(), DEFAULT_CLASS[1])])
+        else:
+            a, b = (mm(t.GetStart().x), mm(t.GetStart().y)), (mm(t.GetEnd().x), mm(t.GetEnd().y))
+            entry = [t.GetNetCode(), {t.GetLayer()}, a, b, mm(t.GetWidth()) / 2, clears.get(t.GetNetClassName(), DEFAULT_CLASS[1])]
+            others.append(entry)
+            segs.append((t, entry))
+    boxes = []  # pads, as rectangles
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            box = pad.GetBoundingBox()
+            layers = {layer for layer in (pcbnew.F_Cu, pcbnew.B_Cu) if pad.IsOnLayer(layer)} or {pcbnew.F_Cu, pcbnew.B_Cu}
+            if pad.GetDrillSize().x:
+                layers = {pcbnew.F_Cu, pcbnew.B_Cu}
+            boxes.append((pad.GetNetCode(), layers, mm(box.GetLeft()), mm(box.GetTop()), mm(box.GetRight()), mm(box.GetBottom()),
+                          clears.get(pad.GetNetClassName(), DEFAULT_CLASS[1])))
+
+    def fits(entry, half: float) -> bool:
+        net, layers, a, b, _, clear = entry
+        for o in others:
+            if o is entry or o[0] == net or (o[1] is not None and not (o[1] & layers)):
+                continue
+            if _seg_seg_dist(a, b, o[2], o[3]) < half + o[4] + max(clear, o[5]) + 0.005:
+                return False
+        for onet, olayers, x0, y0, x1, y1, oclear in boxes:
+            if onet == net or not (olayers & layers):
+                continue
+            corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            inside = x0 <= a[0] <= x1 and y0 <= a[1] <= y1
+            if inside or min(_seg_seg_dist(a, b, corners[i], corners[(i + 1) % 4]) for i in range(4)) < half + max(clear, oclear) + 0.005:
+                return False
+        return True
+
+    widened, short = 0, 0.0
+    for t, entry in segs:
+        target = widths.get(t.GetNetClassName(), DEFAULT_CLASS[0])
+        now = mm(t.GetWidth())
+        if now >= target - 1e-6:
+            continue
+        for w in (target, (target + now) / 2 + 0.025, 0.2):
+            if now + 1e-6 < w <= target + 1e-6 and fits(entry, w / 2):
+                t.SetWidth(MM(w))
+                entry[4] = w / 2
+                widened += 1
+                break
+        if mm(t.GetWidth()) < target - 1e-6:
+            short += mm(t.GetLength())
+    return widened, short
+
+
 def add_stitching(board: pcbnew.BOARD) -> set[tuple[int, int]]:
     """Ground vias on a grid, wherever a via clears every pad, track and via
     already there, so that the two ground pours act as one."""
@@ -676,6 +775,9 @@ def main() -> None:
     finish_project()
     # Fill the zones on the board as KiCad loads it, with the project's rules.
     board = pcbnew.LoadBoard(str(PCB))
+    if SES.exists():
+        widened, short = widen_tracks(board)
+        print(f"widened {widened} track segments to their class width; {short:.1f} mm of track is still narrower")
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     while stitched and (removed := prune_stitching(board, stitched)):
         print(f"removed {removed} stitching vias that the pour does not reach")
