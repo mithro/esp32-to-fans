@@ -24,6 +24,12 @@ base build without the voltage controller) in `dist/`:
 uv run scripts/in_kicad.py python3 scripts/export_manufacturing.py
 ```
 
+The silkscreen carries the revision, as `git describe --tags --long --dirty`
+gives it at the time of the export (`v0.0-63-g4dd07af`, with `-dirty` if the
+tree has uncommitted changes). In the board file it is the text variable
+`${GIT_DESCRIBE}`; `in_kicad.py` works it out and the export defines it, so
+order boards only from an export of a clean, committed tree.
+
 The SuperMini, the pin headers and the jumpers are left out of the BOM: they
 are fitted by hand. Check JLCPCB's placement preview part by part before
 ordering; the rotation corrections in the script have not been checked
