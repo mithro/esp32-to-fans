@@ -32,8 +32,8 @@ The design and the reasons for it are in
 - **Before committing a hardware change**, run
   `uv run scripts/in_kicad.py python3 scripts/verify_schematic.py` and
   `uv run scripts/in_kicad.py python3 scripts/verify_pcb.py`; both must exit 0.
-- **After moving a part or changing the netlist**, reroute (see "Regenerating"
-  in the README) and commit the new `routing/*.ses` with the change. The
+- **After moving a part or changing the netlist**, reroute (see
+  `docs/regenerating.md`) and commit the new `routing/*.ses` with the change. The
   autorouter is not deterministic; its result is committed, not rerun.
 - **Freerouting's keep-outs:** it ignores a keep-out with a concave outline,
   and silently drops a rectangular one that a pad of a routed net reaches
