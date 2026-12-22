@@ -44,3 +44,30 @@ jobs:
             firmware-mcu/dist/fanctl.bin
             firmware-mcu/dist/fanctl.elf
             firmware-mcu/dist/fanctl.map
+
+  tasmota-build:
+    name: Build tasmota32c3-fans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/build.py') }}
+
+      - name: Build (fetches the pinned Tasmota, adds the overlay, runs pioarduino)
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run firmware/build.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tasmota32c3-fans
+          path: |
+            firmware/dist/*.bin
+            firmware/dist/build-info-*.json
