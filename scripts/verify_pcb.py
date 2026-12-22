@@ -38,6 +38,9 @@ import generate_pcb as gen  # noqa: E402
 
 # Narrowest track allowed in each net class, in mm.  The autorouter may neck
 # a track down at a pad; these are the floors for those necks.
+# The design rule check runs with the silkscreen's revision text at its
+# longest, so that it is checked against the parts and labels around it.
+LONGEST_REVISION = "v99.999-999-g0123456-dirty"
 MIN_WIDTH = {"Input": 1.0, "Power": 0.6, "Supply": 0.24}
 # Nets allowed a narrower neck, and why.
 # Most signal track that may be narrower than the default class width, in mm.
@@ -65,7 +68,7 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="kicad-verify-", dir=ROOT) as tmp:
         rpt = pathlib.Path(tmp) / "drc.rpt"
-        r = subprocess.run(["kicad-cli", "pcb", "drc", "--format", "report", "--severity-all", "--schematic-parity", "--define-var", "GIT_DESCRIBE=verify", "--output", str(rpt), str(gen.PCB)], capture_output=True, text=True)
+        r = subprocess.run(["kicad-cli", "pcb", "drc", "--format", "report", "--severity-all", "--schematic-parity", "--define-var", f"GIT_DESCRIBE={LONGEST_REVISION}", "--output", str(rpt), str(gen.PCB)], capture_output=True, text=True)
         if not rpt.exists():
             raise SystemExit(f"kicad-cli pcb drc produced no report:\n{r.stdout}{r.stderr}")
         report = rpt.read_text()
