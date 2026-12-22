@@ -511,10 +511,13 @@ differ from the sections above:
   scans (about 0.13 ms); whether that clears real fans' start-up current is
   not known. A separate limit switches a channel off after 2 s above 0.75 A.
   A short past the shunt (fan + to board ground) is not switched off within
-  1 ms. The duty is cut within one ADC scan (about 60 us, in which the model's
-  inductor current reaches 3 to 6 A), then held to about an eighth (about
-  3 A in a switch rated 4 A continuous) until the channel is switched off 5
-  to 30 ms later. None of this has been tried on hardware, and the inductor
+  1 ms. The duty is cut within one ADC scan (before which the model's
+  inductor current reaches 3 to 10 A), then held to about an eighth (about
+  3 A in a switch rated 4 A continuous) until the channel is switched off: 5
+  to 60 ms later on a running channel, up to 470 ms at power-up. A fault
+  there that draws less than about 2.9 A is not detected at all, because
+  the current sense is in the ground return; `firmware-mcu/README.md` lists
+  this and two other undetected cases. None of this has been tried on hardware, and the inductor
   saturates at 1.2 A, which the model ignores: do not short a header on a
   real board before checking it with a current-limited supply.
 * **Supply dips.** A sagging input is not a fault, but when it steps back

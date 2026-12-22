@@ -43,20 +43,32 @@ tests need only a host C compiler.
   * *Past the shunt* (fan + to board ground), which the current sense does
     not see. Three things, all figures from the host model, none measured:
     * an output that halves between one ADC scan and the last millisecond's
-      average has its duty cut at once. In the roughly 60 us before that, the
-      inductor current climbs unchecked: about 3 A from a channel at 6 V and
-      6 A from one at 12 V;
+      average has its duty cut at once. Before that the inductor current
+      climbs unchecked: 3 to 7 A for a dead short, and up to 10 A for a 1 ohm
+      fault on a channel at 12 V, whose output takes longer to halve;
     * the duty is then never allowed to ask for more than 1 V above what the
       output shows, which holds the current near 3 A;
     * with the duty held there and under 1 V on the output for 5 ms, or held
       there for 30 ms whatever the output (a partial short), the channel
-      goes off.
+      goes off: 5 to 8 ms after a dead short lands on a running channel, 30
+      to 60 ms for a partial one, and 40 to 470 ms for a short already there
+      at power-up, where the duty is not held until the ramp has risen far
+      enough.
+
+    **Not detected at all:** a fault from fan + to board ground that draws
+    less than about 2.9 A, for example 4 ohm at 12 V. The loop simply
+    regulates into it, the shunt reads nothing, and the channel reports "no
+    fan", in an inductor heat-rated for 1 A. Only a current sense on the
+    high side would see it. Two more cases drive a short with no fault: a
+    dead short while the supply itself has folded back below about 1 V, and
+    a dead short while the input-voltage reading is stuck at zero (a double
+    fault; the model shows full duty then).
 
     These compare the output with the duty and the input voltage, so a
     sagging supply is not taken for a short. When the supply comes back
     after a dip, though, the switches are still fully on and the output
     filter rings: the model shows 14 to 16 V at the fan for a fraction of a
-    millisecond.
+    millisecond, and 6 to 11 A in the inductor.
   * *Overload:* more than 0.75 A for 2 s, the channel's continuous rating.
 * **No fan.** Voltage present and under 8 mA for half a second sets a flag.
   It is not a fault.
