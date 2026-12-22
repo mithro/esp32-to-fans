@@ -222,8 +222,9 @@ leave a shorted header unprotected except by a slow fuse.
 * **Whole board:** the fuse holds 3.0 A at 25 C, 2.5 A at 40 C, 2.3 A at 50 C
   and 2.0 A at 60 C.
 * **5 V regulator:** it turns (12 V - 5 V) x the ESP32's current into heat,
-  about 0.8 W at 0.1 A. The board gives it a ground pour with extra vias;
-  its temperature has not been calculated or measured.
+  about 0.8 W at 0.1 A. Its tab sits on the top ground pour, but the pads and
+  tracks around it left room for only a couple of extra vias to the bottom
+  pour. Its temperature has not been calculated or measured.
 
 ### Short circuits
 
@@ -314,7 +315,8 @@ header's pin 2.
   closed. The ESP32 still controls 4-pin fans by PWM and reads every tach.
   3-pin fans run at full speed.
 
-The fab packages should offer both builds: full, and base only.
+`scripts/export_manufacturing.py` writes a BOM and placement file for both
+builds: full, and base only (with a 0 ohm link, C17888, in place of Rs).
 
 ### ESP32-C3 SuperMini
 
@@ -509,6 +511,10 @@ regenerate without differences; fab packages build.
   Two were wrong and are fixed: the fan header part, and the barrel jack's
   footprint (KiCad's generic one has the sleeve and switch tabs 0.65 mm and
   0.45 mm from where this jack has them; the project has its own footprint).
+  The slots are still KiCad's 3.0 x 1.0 mm, looser than the 1.5 x 0.8 mm the
+  jack's drawing recommends. That drawing is ambiguous about which side the
+  switch tab is on; the footprint follows its front view and KiCad. Try a
+  real jack on a printed footprint before ordering.
   The fan header's locating hole is 1.25 mm, as Molex draws it.
 * **Gate limits:** AO3401A is +/-12 V and sees half the input: 6 V at 12 V,
   12.2 V for the length of a surge clamped by the TVS at 24.4 V. AO4407A is

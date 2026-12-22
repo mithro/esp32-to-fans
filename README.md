@@ -23,7 +23,7 @@ layout.
 |---|---|
 | 1. Design | written, [awaiting review](docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md) |
 | 2. Schematic | generated, passes KiCad's rules check, reviewed |
-| 3. PCB layout | placed and autorouted, passes KiCad's design rule check; footprints and pinouts checked against the parts' datasheets |
+| 3. PCB layout | placed and autorouted, passes KiCad's design rule check; footprints and pinouts compared with the parts' datasheets (the jack's slots and handedness need a real part) |
 | 3b. Fab packages | built by `scripts/export_manufacturing.py`; **JLCPCB's placement preview and NextPCB's quote not yet checked** |
 | 4. CH32V203 firmware | not started |
 | 5. Tasmota driver | not started |
@@ -116,7 +116,8 @@ uv run scripts/in_kicad.py python3 scripts/verify_pcb.py
 ```
 
 To build the manufacturing package (Gerbers, drill files, and a BOM and
-placement file for each of JLCPCB and NextPCB) in `dist/`:
+placement file for each of JLCPCB and NextPCB, for the full build and for the
+base build without the voltage controller) in `dist/`:
 
 ```
 uv run scripts/in_kicad.py python3 scripts/export_manufacturing.py

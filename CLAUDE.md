@@ -44,6 +44,8 @@ The design and the reasons for it are in
 
 ## Tooling
 
-- Python via `uv` only (`uv run`, PEP 723 `# /// script` headers on scripts).
+- Python via `uv` only (`uv run`). Scripts that run on the host carry PEP 723
+  `# /// script` headers; the ones that need KiCad's own Python run through
+  `scripts/in_kicad.py` and have none.
 - Scratch files go in the project-local `tmp/` (gitignored), never `/tmp`.
 - Dates are ISO 8601 (YYYY-MM-DD).
