@@ -38,8 +38,9 @@
 #define FANCTL_TRIP_SAMPLES 2
 #define FANCTL_OVERLOAD_MA 750         // above this for FANCTL_OVERLOAD_MS: off
 #define FANCTL_OVERLOAD_MS 2000
-#define FANCTL_UNDERVOLT_MS 20         // output below half its target this long: shorted
-#define FANCTL_NO_LOAD_MA 15
+#define FANCTL_DUTY_HEADROOM_MV 1000   // the duty may ask for this much more than the output shows
+#define FANCTL_UNDERVOLT_MS 5          // output below half of what the duty asks for this long: shorted
+#define FANCTL_NO_LOAD_MA 8
 #define FANCTL_NO_LOAD_MS 500
 #define FANCTL_VIN_LOW_MV 10500
 #define FANCTL_VIN_OK_MV 11000

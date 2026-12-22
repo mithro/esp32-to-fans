@@ -114,7 +114,9 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         if (!(c->flags & FANCTL_FLAG_ON)) {
             c->flags |= FANCTL_FLAG_ON;
             c->ramp_mv = c->voltage_mv < c->target_mv ? c->voltage_mv : c->target_mv;
-            c->integral = 0;
+            // Start the duty at what holds that voltage, not at zero.
+            uint32_t start = f->vin_mv ? ((uint32_t)c->ramp_mv * FANCTL_DUTY_MAX) / f->vin_mv : 0;
+            c->integral = (int32_t)(start > FANCTL_DUTY_MAX ? FANCTL_DUTY_MAX : start) * 256;
         }
         if (c->ramp_mv < c->target_mv) {
             uint16_t step = (uint16_t)(c->target_mv - c->ramp_mv);
@@ -149,7 +151,21 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
                 c->integral = (int32_t)FANCTL_DUTY_MAX * 256;
             }
         }
+        // Never ask for much more than the output shows.  A healthy output
+        // follows the duty within a millisecond; into a short from fan + to
+        // board ground, which the shunt does not see, this holds the duty to
+        // about a twelfth, and the current to what the inductor's resistance
+        // passes at one volt.  Measured against the input voltage, so a
+        // sagging supply is not mistaken for a short.
+        uint32_t ceiling = f->vin_mv ? ((uint32_t)(node_mv + FANCTL_DUTY_HEADROOM_MV) * FANCTL_DUTY_MAX) / f->vin_mv : 0;
+        if (ceiling > FANCTL_DUTY_MAX) {
+            ceiling = FANCTL_DUTY_MAX;
+        }
+        if (c->integral > (int32_t)ceiling * 256) {
+            c->integral = (int32_t)ceiling * 256;
+        }
         c->duty = (uint16_t)(c->integral / 256);
+        uint32_t asked_mv = ((uint32_t)c->duty * f->vin_mv) / FANCTL_DUTY_MAX;
 
         // More than the channel's continuous rating.
         if (c->current_ma > FANCTL_OVERLOAD_MA) {
@@ -159,9 +175,9 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         } else {
             c->overload_ms = 0;
         }
-        // The output will not come up: a short from fan + to board ground,
-        // which the shunt does not see.
-        if (c->ramp_mv >= FANCTL_MIN_SETPOINT_MV && (uint32_t)node_mv * 2u < c->ramp_mv) {
+        // The output will not come up: held at the ceiling, and still below
+        // half of what the duty asks for.
+        if (asked_mv >= FANCTL_DUTY_HEADROOM_MV && (uint32_t)node_mv * 2u < asked_mv) {
             if (++c->undervolt_ms >= FANCTL_UNDERVOLT_MS) {
                 c->flags |= FANCTL_FAULT_SHORT;
             }

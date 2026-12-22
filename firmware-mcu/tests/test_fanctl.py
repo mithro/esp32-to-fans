@@ -109,14 +109,92 @@ def test_shorted_header_trips_within_a_millisecond_and_latches():
     assert sim.ch[0].v_fan > 11.0
 
 
-def test_short_to_board_ground_is_caught_by_the_voltage():
+def run_watching_duty(sim: Sim, n: int, ms: int) -> tuple[int, int | None]:
+    """Run, returning the highest duty channel n was given and the millisecond its fault appeared."""
+    peak, fault_at = 0, None
+    for t in range(ms):
+        sim.run(1)
+        peak = max(peak, sim.duty[n])
+        if fault_at is None and sim.flags(n) & K["FANCTL_FAULT_MASK"]:
+            fault_at = t + 1
+    return peak, fault_at
+
+
+def test_short_to_board_ground_while_regulating_is_caught_at_low_duty():
     sim = Sim()
     sim.set_mv(0, 6000)
     keep_alive(sim, 1500)
     sim.ch[0].short_to_ground = True
-    sim.run(100)
+    sim.run(1)  # the tick that first sees the collapsed output
+    peak, fault_at = run_watching_duty(sim, 0, 50)
     assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
+    assert fault_at <= 10
+    assert peak <= 150, "about an eighth of full duty at most, once the collapsed output has been seen"
     assert sim.duty[0] == 0
+
+
+def test_short_to_board_ground_while_full_on_is_caught_at_low_duty():
+    sim = Sim()
+    keep_alive(sim, 1500)
+    sim.ch[0].short_to_ground = True
+    sim.run(1)
+    peak, fault_at = run_watching_duty(sim, 0, 50)
+    assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
+    assert fault_at <= 10
+    assert peak <= 150
+
+
+def test_short_to_board_ground_at_power_up_never_gets_much_duty():
+    sim = Sim()
+    sim.ch[0].short_to_ground = True
+    peak, fault_at = run_watching_duty(sim, 0, 400)
+    assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
+    assert peak <= 150
+    assert not sim.flags(1) & K["FANCTL_FAULT_MASK"]
+
+
+def test_input_dip_is_not_a_short():
+    sim = Sim()
+    keep_alive(sim, 1500)
+    for vin, ms in ((5.0, 30), (3.0, 25), (12.0, 1500)):
+        sim.vin = vin
+        sim.run(ms)
+    for n in range(4):
+        assert not sim.flags(n) & K["FANCTL_FAULT_MASK"]
+        assert sim.ch[n].v_fan > 11.0
+
+
+def test_boot_on_a_low_supply_runs_the_fans_on_what_there_is():
+    sim = Sim(vin=6.0)
+    sim.run(2000)
+    assert sim.status() & K["FANCTL_STATUS_VIN_LOW"]
+    for n in range(4):
+        assert not sim.flags(n) & K["FANCTL_FAULT_MASK"]
+        assert sim.ch[n].v_fan > 5.0
+
+
+def test_restart_with_a_charged_output_does_not_let_it_fall():
+    sim = Sim()
+    sim.set_mv(0, 8000)
+    keep_alive(sim, 2000)
+    sim.set_mv(0, 0)
+    sim.run(1)
+    sim.set_mv(0, 8000)
+    low = 99.0
+    for _ in range(200):
+        sim.run(1)
+        low = min(low, sim.ch[0].v_fan)
+    # A millisecond off costs about 3 V into this load (110 uF, 20 ohm); the
+    # restart must not cost more.  Starting the duty from zero took it to 1 V.
+    assert low > 4.5
+    assert not sim.flags(0) & K["FANCTL_FAULT_MASK"]
+
+
+def test_ten_milliamps_at_three_volts_is_still_a_fan():
+    sim = Sim(loads=(300.0,) * 4)
+    sim.set_mv(0, 3000)
+    keep_alive(sim, 3000)
+    assert not sim.flags(0) & K["FANCTL_FLAG_NO_LOAD"]
 
 
 def test_fault_clears_only_when_told_and_restarts_with_a_ramp():
