@@ -91,16 +91,22 @@ static void FansApplyPwm(uint32_t n) {
   analogWrite(kFansPwmPin[n], (Fans.ch[n].pwm * FANS_PWM_RANGE) / 100);
 }
 
+// Tasmota's I2cReadBuffer() and I2cWriteBuffer() return true on FAILURE.
+// These two return true on success.
+static bool FansRead(uint8_t reg, uint8_t *data, uint16_t len) {
+  return !I2cReadBuffer(FANS_I2C_ADDRESS, reg, data, len);
+}
+
 static bool FansWrite16(uint8_t reg, uint16_t value) {
   uint8_t data[2] = { (uint8_t)value, (uint8_t)(value >> 8) };  // little-endian
-  return I2cWriteBuffer(FANS_I2C_ADDRESS, reg, data, 2);
+  return !I2cWriteBuffer(FANS_I2C_ADDRESS, reg, data, 2);
 }
 
 static void FansDetect(void) {
   if (!TasmotaGlobal.i2c_enabled[0]) { return; }
   if (!I2cSetDevice(FANS_I2C_ADDRESS)) { return; }
   uint8_t id[3];
-  if (!I2cReadBuffer(FANS_I2C_ADDRESS, FANS_REG_ID, id, 3) || (id[0] != FANS_ID)) { return; }
+  if (!FansRead(FANS_REG_ID, id, 3) || (id[0] != FANS_ID)) { return; }
   Fans.controller = true;
   Fans.version_major = id[1];
   Fans.version_minor = id[2];
@@ -109,7 +115,7 @@ static void FansDetect(void) {
 
 static void FansPollController(void) {
   uint8_t reg[FANS_REG_COUNT];
-  if (!I2cReadBuffer(FANS_I2C_ADDRESS, 0, reg, sizeof(reg)) || (reg[FANS_REG_ID] != FANS_ID)) {
+  if (!FansRead(0, reg, sizeof(reg)) || (reg[FANS_REG_ID] != FANS_ID)) {
     // Gone: it is being reprogrammed or has lost power.  Keep trying.
     Fans.controller = false;
     I2cResetActive(FANS_I2C_ADDRESS);
@@ -129,6 +135,20 @@ static void FansPollController(void) {
 }
 
 static void FansInit(void) {
+#ifdef USE_USB_CDC_CONSOLE
+  // With no USB host attached, Tasmota moves its console to the UART, whose
+  // pins on an ESP32-C3 are GPIO20 and GPIO21: fan 4's tach and PWM.  Nothing
+  // can be listening there on this board, so give the pins back.  (Until
+  // here, about a second into boot, the UART holds GPIO21 high and fan 4's
+  // PWM input at 0 %.)
+  if (tasconsole_serial) {
+    Serial.end();
+  }
+#endif  // USE_USB_CDC_CONSOLE
+  // All four outputs share LEDC timer 0, which is Tasmota's global PWM
+  // timer: set it to 25 kHz, and the pins attached below use it.  Giving
+  // each pin its own frequency would take a timer each, and there are four.
+  analogWriteFreqRange(FANS_PWM_HZ, FANS_PWM_RANGE);
   for (uint32_t n = 0; n < FANS_CHANNELS; n++) {
     FansChannel *c = &Fans.ch[n];
     c->pwm = 100;
@@ -136,7 +156,6 @@ static void FansInit(void) {
     pinMode(kFansTachPin[n], INPUT);  // the board has the pull-up
     attachInterruptArg(kFansTachPin[n], FansTachIsr, c, FALLING);
     analogAttach(kFansPwmPin[n], true);
-    analogWriteFreqRange(FANS_PWM_HZ, FANS_PWM_RANGE, kFansPwmPin[n]);
     FansApplyPwm(n);
   }
   FansDetect();
@@ -228,7 +247,9 @@ void (* const FansCommand[])(void) PROGMEM = {
   &CmndFanPwm, &CmndFanVoltage, &CmndFanClear };
 
 static bool FansIndexOk(void) {
-  return (XdrvMailbox.index >= 1) && (XdrvMailbox.index <= FANS_CHANNELS);
+  if ((XdrvMailbox.index >= 1) && (XdrvMailbox.index <= FANS_CHANNELS)) { return true; }
+  ResponseCmndError();
+  return false;
 }
 
 void CmndFanPwm(void) {
@@ -249,7 +270,7 @@ void CmndFanVoltage(void) {
     int32_t mv = XdrvMailbox.payload;
     if (!Fans.controller || (mv < 0) || (mv > 12000) || ((mv > 0) && (mv < 3000))) { ResponseCmndError(); return; }
     Fans.ch[n].set_mv = mv;
-    FansWrite16(FANS_REG_CHANNEL0 + FANS_REG_CHANNEL_SIZE * n, Fans.ch[n].set_mv);
+    if (!FansWrite16(FANS_REG_CHANNEL0 + FANS_REG_CHANNEL_SIZE * n, Fans.ch[n].set_mv)) { ResponseCmndFailed(); return; }
   }
   ResponseCmndIdxNumber(Fans.ch[n].set_mv);
 }
