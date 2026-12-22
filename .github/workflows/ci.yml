@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # In a pull request, the branch's own head and not GitHub's
+          # temporary merge commit, whose hash is in no branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
