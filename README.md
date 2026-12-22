@@ -3,156 +3,215 @@
 > [!CAUTION]
 > **AI in use, use at own risk.**
 
-A small board that runs four **12 V fans** from one 12 V barrel-jack supply,
-with an **ESP32-C3 SuperMini** running Tasmota for WiFi. Each fan header takes
-a 3-pin or a 4-pin fan and gives it a variable supply voltage, the 25 kHz PWM
-signal and tach sensing. Headers for 1-Wire and I2C temperature sensors let it
-set fan speeds from temperature.
-
-This is a sibling of [esp32-to-433mhz](https://github.com/mithro/esp32-to-433mhz)
-and [esp32-to-gps](https://github.com/mithro/esp32-to-gps) and follows their
-layout.
-
-![Block diagram of the fan controller](docs/images/block-diagram.svg)
-
-## Status
-
-**Design only. Nothing here has been built or tested.**
-
-| Step | State |
-|---|---|
-| 1. Design | written, [awaiting review](docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md) |
-| 2. Schematic | generated, passes KiCad's rules check, reviewed |
-| 3. PCB layout | placed and autorouted, passes KiCad's design rule check; footprints and pinouts compared with the parts' datasheets (the jack's slots and handedness need a real part) |
-| 3b. Fab packages | Gerbers, BOM and placement files for JLCPCB and NextPCB; **JLCPCB's placement preview and NextPCB's quote not yet checked** |
-| 4. CH32V203 firmware | [written](firmware-mcu/README.md): control core passes its host tests, the image builds; **not run on hardware** |
-| 5. Tasmota driver | [written](firmware/README.md): builds against Tasmota v16.1.0; **not run on hardware**; programming the CH32V203 from the ESP32 is not written |
-| 6. Bench confirmation on a rev0 board | not started |
-
-## How it works
-
-The board has two parts.
-
-* **Base, always fitted.** The ESP32-C3 SuperMini drives each fan's PWM pin
-  through a small FET and reads each fan's tach. It also carries the 1-Wire and
-  I2C sensor headers.
-* **Voltage section, optional.** A CH32V203 microcontroller runs one small
-  buck converter per fan, measuring each fan's voltage and current and
-  adjusting until the voltage matches what the ESP32 asked for. It also flags
-  a missing fan, a shorted header and a sagging 12 V supply. The ESP32
-  programs and resets it over its two-wire debug port.
-
-Each fan has a bypass jumper from 12 V to its supply pin. With the voltage
-section left off and the jumpers closed, 4-pin fans are still controlled by
-PWM and 3-pin fans run at full speed.
-
-The [design document](docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md)
-has the circuit of one channel, the parts, the pin assignments, what was
-considered and rejected, and the list of things not yet verified.
-
-## The schematic
-
-The KiCad 10 project is `hardware/esp32-to-fans`. It has three sheets. Each
-part carries its JLCPCB part number in an `LCSC` field.
-
-### Root sheet
-
-Power input (jack, 3 A resettable fuse, reverse-polarity FET, TVS diode), the
-5 V regulator for the SuperMini, the SuperMini with its pull-ups, and the
-sensor headers.
-
-![Root sheet of the schematic](docs/images/schematic-root.svg)
-
-### Voltage controller
-
-The CH32V203 and its support parts. It measures each fan's voltage and
-current and the 12 V input, and drives the four buck converters. The whole
-sheet can be left unfitted.
-
-![Voltage controller sheet of the schematic](docs/images/schematic-voltage-controller.svg)
-
-### Fan channel
-
-One fan's buck converter, voltage and current sensing, tach input, PWM driver
-and header. It is drawn once and used four times, as Fan 1 to Fan 4; this is
-Fan 1.
-
-![Fan channel sheet of the schematic, as Fan 1](docs/images/schematic-fan-channel.svg)
-
-## The board
-
-An 88 x 66 mm two-layer board with a mounting hole in each corner.
+A WiFi controller for four **12 V fans**, built around an **ESP32-C3
+SuperMini** running Tasmota.
 
 ![The board from its front left corner, with its parts](docs/images/esp32-to-fans-3d-iso.png)
 
-The SuperMini plugs into the two rows of holes on the right; it and the
-fuse (F1) are not drawn.
+> [!WARNING]
+> **Design only. No board has been built or tested yet.** See
+> [Status](#status).
 
-Power runs one way across the board:
+## At a glance
 
-* **Top left, in a line:** barrel jack on the left edge, fuse,
-  reverse-polarity FET, TVS diode and bulk capacitor.
-* **One piece of +12 V copper** on the top layer, from the input parts and
-  the regulator down to a bar across the top of the four fan channels.
-* **Each fan channel is a column under the bar:** input capacitor and switch
-  on the bar, then the diode, inductor and output capacitors, and the fan
-  header on the bottom edge. The switched current loop is about 4 mm across.
-  Gate drive, sense, tach and PWM parts are in a second column beside it.
-  A white box on the silkscreen, titled FAN 1 to FAN 4, encloses each
-  channel's parts, so one to four channels can be fitted. Their references
-  share their last two digits: R106, R206, R306 and R406 are the same part
-  of fans 1 to 4.
-* **The CH32V203** is above the channels, with each decoupling capacitor
-  beside the pin it serves.
-* **The SuperMini** is on the right, its USB-C connector over the right-hand
-  edge and no copper under its antenna.
-* **Sensor headers** are on the top edge; the debug header is below the jack.
-* **The revision** is on the silkscreen under the board's name, as
-  `git describe` gave it when the Gerbers were made, for example
-  `v0.0-63-g4dd07af`. The pictures here show `rev0` in its place.
+| | |
+|---|---|
+| Fans | 4, each a 3-pin or 4-pin 12 V PC fan |
+| Speed control | PWM on pin 4 (25 kHz); supply voltage, with the voltage section |
+| Speed sensing | tach on every fan |
+| Fault detection | missing fan, shorted header, sagging 12 V supply, with the voltage section |
+| Temperature sensors | headers for I2C and 1-Wire sensors |
+| Supply | 12 V DC, 5.5 x 2.1 mm barrel jack, centre positive |
+| Current | 0.7 A continuous per fan; 3 A in total at 25 °C, 2.3 A at 50 °C |
+| Protection | resettable fuse, reverse polarity, over-voltage clamp |
+| Size | 88 x 66 mm, two layers, four M3 mounting holes |
+| Network | WiFi, through the SuperMini |
+
+## How it works
+
+![Block diagram of the fan controller](docs/images/block-diagram.svg)
+
+The board has two sections.
+
+| Section | Fitted | What it does |
+|---|---|---|
+| **Base** | always | The SuperMini drives each fan's PWM pin, reads each fan's tach, and reads the temperature sensors. |
+| **Voltage section** | optional | A CH32V203 microcontroller runs one small buck converter per fan. It measures each fan's voltage and current and holds the voltage the SuperMini asks for. |
+
+What each kind of fan gets:
+
+| Fan | Base only | With the voltage section |
+|---|---|---|
+| 4-pin | PWM speed control, tach | PWM and voltage control, tach, fault detection |
+| 3-pin | full speed, tach | voltage speed control, tach, fault detection |
+
+## Connectors
 
 ![The board from above](docs/images/esp32-to-fans-3d-top.png)
 
-Tracks are 1.2 mm for the 12 V input, 0.8 mm for each fan's switching, output
-and ground-return nets, 0.4 mm for the 5 V and 3.3 V supplies and 0.25 mm for
-signals. Both layers carry a ground pour, joined by a grid of vias.
-
-### Connectors
+The SuperMini plugs into the two rows of holes on the right, with its USB-C
+connector over the board edge. It and the fuse (F1) are not drawn.
 
 | Connector | Use | Pins |
 |---|---|---|
-| J1 | 12 V input, 5.5 x 2.1 mm barrel jack | centre positive |
-| J101, J201, J301, J401 | Fans 1 to 4, 4-pin fan header; a 3-pin fan fits pins 1 to 3 | 1 ground, 2 supply, 3 tach, 4 PWM |
+| J1 | 12 V input | centre positive |
+| J101, J201, J301, J401 | fans 1 to 4 | 1 ground, 2 supply, 3 tach, 4 PWM |
 | J2 | I2C sensors | 1 3.3 V, 2 ground, 3 SDA, 4 SCL |
 | J3 | 1-Wire sensors | 1 3.3 V, 2 data, 3 ground |
 | J4 | CH32V203 debug port | 1 3.3 V, 2 ground, 3 SWDIO, 4 SWCLK |
-| JP101, JP201, JP301, JP401 | Bypass: 12 V straight to that fan's supply pin | |
+| JP101, JP201, JP301, JP401 | bypass jumper for fans 1 to 4 | |
+
+* A 3-pin fan plugs onto pins 1 to 3 of a fan header.
+* The fan headers follow Intel's 4-wire fan specification.
+
+### Bypass jumpers
+
+| Jumper | Fan supply |
+|---|---|
+| open | set by the voltage section |
+| closed | 12 V directly |
+
+Closing a jumper is safe with the voltage section fitted.
 
 ### SuperMini pins
 
 | GPIO | Use |
 |---|---|
 | 4, 5, 10, 21 | PWM for fans 1 to 4 |
-| 0, 1, 3, 20 | Tach from fans 1 to 4 |
-| 6, 7 | I2C SDA, SCL: sensors and the CH32V203 |
+| 0, 1, 3, 20 | tach from fans 1 to 4 |
+| 6, 7 | I2C SDA and SCL: sensors and the CH32V203 |
 | 2 | 1-Wire |
 | 8, 9 | CH32V203 debug port, SWDIO and SWCLK |
 
-### Limits
+## Using it
 
-* 12 V input, 3 A in total at 25 °C and 2.3 A at 50 °C, set by the fuse.
-* 0.7 A continuous per fan through the voltage section.
+The SuperMini runs Tasmota with a driver for this board. **The firmware has
+not been run on hardware.**
 
-### Two ways to build it
+| Command | Does |
+|---|---|
+| `FanPwm<x> 0..100` | sets fan x's PWM duty in percent |
+| `FanVoltage<x> <mV>` | sets fan x's supply: 0 for off, or 3000 to 12000; needs the voltage section |
+| `FanClear<x>` | clears fan x's latched fault |
 
-* **Full:** everything fitted, 116 assembled parts.
-* **Base:** without the voltage section, 45 assembled parts. Each current
-  sense resistor is replaced by a 0 Ω link and each bypass jumper is closed.
+* Each fan's rpm, voltage, current and state are in Tasmota's sensor JSON
+  (the `Fans` object) and on its web page.
+* States: `ok`, `off`, `nofan`, `stalled`, `short`, `overload`; without the
+  voltage section `ok`, `stopped`, `notach`.
+* Nothing is stored: after a restart every fan is at 100 % and 12 V.
+* Tie a fan to a temperature with Tasmota's rules.
 
-In both, the SuperMini, the pin headers and the jumpers are fitted by hand.
+### Firmware
 
-The files under `hardware/` and `docs/images/` are generated; see
-[docs/regenerating.md](docs/regenerating.md) before changing them.
+| Chip | Firmware | Programmed |
+|---|---|---|
+| ESP32-C3 SuperMini | [Tasmota with the fan driver](firmware/README.md) | over its USB-C port, then over WiFi |
+| CH32V203 | [voltage controller](firmware-mcu/README.md) | with a WCH-LinkE on J4; programming it from the SuperMini is not written yet |
+
+## Finding parts on the board
+
+* A white box on the silkscreen, titled **FAN 1** to **FAN 4**, encloses each
+  fan's parts.
+* Part numbers are `XYZZ`: `X` is the kind of part, `Y` the fan, `ZZ` the part
+  within the fan. R106, R206, R306 and R406 are the same part of fans 1 to 4.
+* The revision is printed under the board's name, as `git describe` gave it
+  when the board was made, for example `v0.0-63-g4dd07af`. The pictures here
+  show `rev0`.
+
+## Getting one made
+
+The board is designed for assembly by **JLCPCB** or **NextPCB**, from parts
+both stock.
+
+### Choose a build
+
+| Build | Assembled parts | You get |
+|---|---|---|
+| **Full** | 116 | everything in the table above |
+| **Base** | 45 | no voltage section: each current sense resistor is replaced by a 0 Ω link, and all four bypass jumpers must be closed |
+
+### Files
+
+Every run of the [CI workflow](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml)
+attaches them as `esp32-to-fans-manufacturing`. The base build's files have
+`base` in place of `full`.
+
+| File | For |
+|---|---|
+| `esp32-to-fans-gerbers.zip` | the bare board, either house |
+| `esp32-to-fans-full-bom-jlcpcb.csv` | JLCPCB: parts |
+| `esp32-to-fans-full-cpl-jlcpcb.csv` | JLCPCB: placement |
+| `esp32-to-fans-full-bom.csv` | NextPCB: parts, with manufacturer part numbers |
+| `esp32-to-fans-full-pos.csv` | NextPCB: placement |
+
+### Parts to fit by hand
+
+| Part | What |
+|---|---|
+| U3 | ESP32-C3 SuperMini, on its own pin headers |
+| J2, J3, J4 | 2.54 mm pin headers |
+| JP101 to JP401 | 2-pin 2.54 mm headers with jumper caps |
+
+### Before ordering
+
+These have not been checked:
+
+* **JLCPCB's placement preview.** Check every part's rotation in it; the
+  corrections in the placement file come from a community table.
+* **NextPCB's quote.** Its parts were found in its store by part number only.
+* **The barrel jack's fit.** The footprint's slots are looser than the
+  drawing recommends; try a real jack on a printed footprint.
+* **The SuperMini's antenna position**, which comes from a third-party
+  drawing.
+
+## Status
+
+| Step | State |
+|---|---|
+| Design | written, [awaiting review](docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md) |
+| Schematic | passes KiCad's rules check, reviewed |
+| Board | placed and autorouted, passes KiCad's design rule check; footprints compared with the parts' datasheets |
+| Manufacturing files | built; not yet checked with either house |
+| CH32V203 firmware | [written](firmware-mcu/README.md): its control logic passes its host tests and the image builds; **not run on hardware** |
+| Tasmota driver | [written](firmware/README.md): builds against Tasmota v16.1.0; **not run on hardware** |
+| A working board on the bench | not started |
+
+## Schematic
+
+The KiCad 10 project is in `hardware/esp32-to-fans`. Each part carries its
+JLCPCB part number.
+
+| Sheet | Contents |
+|---|---|
+| Root | power input, 5 V regulator, SuperMini, sensor headers |
+| Voltage controller | the CH32V203 and its support parts |
+| Fan channel | buck converter, sensing, tach input, PWM driver and header; used four times |
+
+<details>
+<summary>Root sheet</summary>
+
+![Root sheet of the schematic](docs/images/schematic-root.svg)
+</details>
+
+<details>
+<summary>Voltage controller</summary>
+
+![Voltage controller sheet of the schematic](docs/images/schematic-voltage-controller.svg)
+</details>
+
+<details open>
+<summary>Fan channel (shown as Fan 1)</summary>
+
+![Fan channel sheet of the schematic, as Fan 1](docs/images/schematic-fan-channel.svg)
+</details>
+
+## More
+
+| | |
+|---|---|
+| [Design document](docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md) | the circuit, the parts and why, what was rejected, what is not yet verified |
+| [Regenerating the files](docs/regenerating.md) | the hardware files are generated by scripts; read this before changing them |
+| [esp32-to-433mhz](https://github.com/mithro/esp32-to-433mhz), [esp32-to-gps](https://github.com/mithro/esp32-to-gps) | sibling boards |
 
 ## Licence
 
