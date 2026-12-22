@@ -507,11 +507,18 @@ differ from the sections above:
 
 * **I2C address** of the CH32V203: 0x16. The register map is in
   `firmware-mcu/README.md`.
-* **Short circuits.** The over-current trip is at 1.4 A for two ADC scans
-  (about 0.13 ms), above a fan's start-up current; a separate limit switches
-  a channel off after 2 s above 0.75 A. "Voltage far below the setpoint" takes
-  20 ms, not 1 ms: a charging output capacitor cannot be told from a short in
-  less.
+* **Short circuits.** A short through the shunt trips at 1.4 A for two ADC
+  scans (about 0.13 ms); whether that clears real fans' start-up current is
+  not known. A separate limit switches a channel off after 2 s above 0.75 A.
+  A short past the shunt (fan + to board ground) takes about 5 ms, not 1 ms:
+  the duty is held to about an eighth meanwhile, which the model puts at
+  about 3 A in a switch rated 4 A. This has not been tried on hardware; do
+  not short a header on a real board before checking it with a current-
+  limited supply.
+* **GPIO20 and GPIO21**, fan 4's tach and PWM, are the ESP32-C3's UART pins.
+  Tasmota uses them as its console when no USB host is attached; the driver
+  shuts the UART down when it starts. A different pin for fan 4 would avoid
+  this, but the SuperMini has none left.
 * **Tasmota** is upstream v16.1.0 with the driver carried in this
   repository's overlay, not a branch of the `mithro/Tasmota` fork.
 * **Not written:** programming the CH32V203 from the ESP32 over RVSWD. Use a

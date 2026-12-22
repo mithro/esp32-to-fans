@@ -23,8 +23,9 @@ uv run --with pytest --with cffi --with setuptools pytest firmware-mcu/tests
 uv run firmware-mcu/build.py
 ```
 
-The build needs a bare-metal RISC-V GCC (`gcc-riscv64-unknown-elf` on Debian
-and Ubuntu). The tests need only a host C compiler.
+The build needs a bare-metal RISC-V GCC and newlib's headers
+(`gcc-riscv64-unknown-elf` and `libnewlib-dev` on Debian and Ubuntu). The
+tests need only a host C compiler.
 
 ## What it does
 
@@ -35,12 +36,18 @@ and Ubuntu). The tests need only a host C compiler.
   channel's duty towards its setpoint, measured across the fan (the fan's +
   pin less the drop in its ground-return shunt). Every change of setpoint is
   ramped. Within 0.5 V of the input the switch is simply held on.
-* **Protection.** Every ADC scan (about 16 kHz): more than 1.4 A for two scans
-  switches the channel off at once. Every millisecond: more than 0.75 A for
-  2 s (the channel's continuous rating), or an output that stays below half
-  its target for 20 ms (a short past the shunt), does the same. Faults latch
-  until the host clears them; the other channels keep running.
-* **No fan.** Voltage present and under 15 mA for half a second sets a flag.
+* **Protection.** Faults latch until the host clears them; the other
+  channels keep running.
+  * *Through the shunt* (fan + to fan -): more than 1.4 A for two ADC scans,
+    about 0.13 ms, switches the channel off.
+  * *Past the shunt* (fan + to board ground): the duty is never allowed to
+    ask for more than 1 V above what the output shows, so into such a short
+    it stays near an eighth and the current near 3 A; if the output is still
+    below half of what the duty asks for after 5 ms, the channel goes off.
+    Because this compares the output with the duty and the input voltage, a
+    sagging supply is not taken for a short.
+  * *Overload:* more than 0.75 A for 2 s, the channel's continuous rating.
+* **No fan.** Voltage present and under 8 mA for half a second sets a flag.
   It is not a fault.
 * **Host watchdog.** If the host writes nothing for 10 s (settable, 0 to
   disable), every channel goes to 12 V and a status bit says so.
@@ -49,10 +56,12 @@ and Ubuntu). The tests need only a host C compiler.
 * **Staggering.** Channels 1 and 3 switch on at the start of the 50 kHz
   period, channels 2 and 4 at the end.
 
-Two differences from the design document, both deliberate: the "voltage far
-below setpoint" check takes 20 ms, not 1 ms, because the output capacitor
-cannot be told from a short in less; and the over-current trip is at 1.4 A,
-above a fan's start-up current, with the 0.75 A continuous limit separate.
+Two differences from the design document, both deliberate: a short past the
+shunt takes about 5 ms to switch off, not 1 ms, with the duty held low
+meanwhile; and the over-current trip is at 1.4 A with the 0.75 A continuous
+limit separate. Whether 1.4 A clears real fans' start-up current is not
+known: a fan that draws more when plugged in live at 12 V will trip, and
+needs `FanClear`.
 
 ## I2C registers
 
@@ -77,6 +86,11 @@ values are little-endian; reading the low byte latches the high byte, and a
 
 Any data write counts as the host being alive.
 
+The firmware keeps one latched high byte for reads and one pending low byte
+for writes, for all registers together. Read and write each 16-bit value as
+its two bytes in order, low then high, and do not interleave two of them. A
+high byte written alone takes whatever low byte was written last.
+
 ## Not yet verified
 
 * Anything on hardware: the clock, PWM polarity and stagger, the ADC scan and
@@ -84,6 +98,13 @@ Any data write counts as the host being alive.
 * The loop's gain and the protection thresholds against real fans, which are
   not resistors: start-up current, the 0.06 A fan at low voltage, PWM fans
   with their PWM input driven.
+* The host tests' converter model is averaged: the output never exceeds duty
+  times input. Real converters run discontinuous at these fans' currents,
+  where the output rises well above that and the loop's gain is several times
+  higher. The tests check sequencing and logic, not loop stability, no-load
+  drift, minimum on-time or ripple.
+* What the I2C peripheral does with a byte already loaded when the master
+  ends a read, and recovery if the master stops mid-transfer.
 * Aliasing between the ADC scan and the 50 kHz ripple. The scan is not
   synchronised to the PWM; the inputs' RC filters and the averaging of about
   16 scans a millisecond are relied on.

@@ -56,7 +56,13 @@ to Tasmota's rules.
 | 8, 9 | the CH32V203's debug port; untouched |
 
 GPIO20 and GPIO21 are the UART's pins, so the console must stay on the
-module's own USB port. The build fails if that changes.
+module's own USB port; the build fails if that changes. Even so, when no USB
+host is attached Tasmota moves its console to the UART. The driver then shuts
+the UART down as it starts, about a second into boot. Until that moment
+GPIO21 is held high, which asks fan 4 for 0 % on its PWM pin.
+
+All four PWM outputs share Tasmota's global PWM timer, which the driver sets
+to 25 kHz: any other PWM on this module runs at 25 kHz too.
 
 ## Not done
 
@@ -64,6 +70,8 @@ module's own USB port. The build fails if that changes.
   not written. It means porting a debug-port (RVSWD) flasher into Tasmota,
   which should not be done without a board to try it on. Until then the
   CH32V203 is programmed with a WCH-LinkE on the 4-pin debug header, J4.
+* **Clearing faults by itself.** A latched short or overload stays until
+  `FanClear<x>` is sent.
 * **Home Assistant discovery** beyond what Tasmota's own integration makes of
   the sensor JSON.
 
