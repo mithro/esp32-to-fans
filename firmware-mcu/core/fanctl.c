@@ -172,7 +172,7 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         // Never ask for much more than the output shows.  A healthy output
         // follows the duty within a millisecond; into a short from fan + to
         // board ground, which the shunt does not see, this holds the duty to
-        // about a twelfth, and the current to what the inductor's resistance
+        // between a twelfth and an eighth, and the current to what the inductor's resistance
         // passes at one volt.  Measured against the input voltage, so a
         // sagging supply is not mistaken for a short.  (The output cannot be
         // above the input: if the input reads lower, the reading is wrong,

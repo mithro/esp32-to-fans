@@ -80,5 +80,13 @@ to 25 kHz: any other PWM on this module runs at 25 kHz too.
 * Everything on hardware, including that Tasmota's PWM runs at 25 kHz on an
   ESP32-C3, that the tach inputs count cleanly, and that the module boots
   reliably with the 1-Wire bus on GPIO2 and the debug lines on GPIO8 and 9.
+* `FanVoltage<x>` cannot report a failed write: Tasmota 16.1's
+  `I2cWriteBuffer()` does not look at the bus's answer. If the controller
+  does not acknowledge, the command still replies as if it worked, and the
+  next one-second poll either rewrites the setpoint or marks the controller
+  gone.
+* Whether a later `Baudrate` or `SerialConfig` command, with no USB host
+  attached, restarts the UART on GPIO20 and GPIO21 and takes fan 4's tach
+  and PWM pins back.
 * The pin template: that these twenty-two entries are what Tasmota 16.1
   expects for an ESP32-C3.

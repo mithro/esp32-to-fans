@@ -4,7 +4,7 @@ Runs the four buck converters under closed-loop control and answers the ESP32
 over I2C. It does fan power and nothing else; PWM and tach stay on the ESP32.
 
 **Not yet run on hardware.** The control core passes its host tests against a
-model of the converters, and the whole firmware compiles to a 3.6 kB image.
+model of the converters, and the whole firmware compiles to a 3.8 kB image.
 The hardware layer (`src/main.c`) has never met a chip: its register
 sequences follow WCH's reference manual and ch32fun, and need the bench checks
 in the [design document](../docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md).
@@ -128,6 +128,16 @@ high byte written alone takes whatever low byte was written last.
   drift, minimum on-time or ripple.
 * What the I2C peripheral does with a byte already loaded when the master
   ends a read, and recovery if the master stops mid-transfer.
+* The "no fan" flag's threshold, 8 mA, is 4 ADC counts across the 0.47 ohm
+  sense resistor. A few counts of ADC offset would make an empty header read
+  "ok" or a 10 mA fan read "nofan". It is a status flag, not a fault.
+* The ADC interrupt copies a scan while the next one is being written, and
+  runs late once a millisecond while the tick holds it off, so a copy can mix
+  two scans. Each value is still a reading of its own input.
+* An emergency cut of the duty takes effect at the next PWM period, up to
+  20 us later, because the compare registers are preloaded.
+* Whether calibrating the ADC with its DMA request enabled shifts the scan
+  buffer by one channel.
 * Aliasing between the ADC scan and the 50 kHz ripple. The scan is not
   synchronised to the PWM; the inputs' RC filters and the averaging of about
   16 scans a millisecond are relied on.
