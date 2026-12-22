@@ -1305,7 +1305,7 @@
     (class Tach "/Fan 1/TACH_IN" "/Fan 2/TACH_IN" "/Fan 3/TACH_IN" "/Fan 4/TACH_IN"
       /TACH1 /TACH2 /TACH3 /TACH4
       (circuit
-        (use_via "Via[0-1]_1000:500_um")
+        (use_via "Via[0-1]_700:300_um")
       )
       (rule
         (width 250)

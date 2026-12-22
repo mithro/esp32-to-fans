@@ -304,7 +304,7 @@ def build() -> pcbnew.BOARD:
         nc = pcbnew.NETCLASS(cname)
         nc.SetTrackWidth(MM(width))
         nc.SetClearance(MM(clear))
-        via = VIA if cname == "Supply" else POWER_VIA
+        via = POWER_VIA if cname in ("Input", "Power") else VIA
         nc.SetViaDiameter(MM(via[0]))
         nc.SetViaDrill(MM(via[1]))
         settings.SetNetclass(cname, nc)
