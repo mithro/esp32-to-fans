@@ -23,8 +23,8 @@ layout.
 |---|---|
 | 1. Design | written, [awaiting review](docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md) |
 | 2. Schematic | generated, passes KiCad's rules check, reviewed |
-| 3. PCB layout | placed and autorouted, passes KiCad's design rule check; **footprints not yet checked against datasheets** |
-| 3b. Fab packages | not started |
+| 3. PCB layout | placed and autorouted, passes KiCad's design rule check; footprints and pinouts checked against the parts' datasheets |
+| 3b. Fab packages | built by `scripts/export_manufacturing.py`; **JLCPCB's placement preview and NextPCB's quote not yet checked** |
 | 4. CH32V203 firmware | not started |
 | 5. Tasmota driver | not started |
 | 6. Bench confirmation on a rev0 board | not started |
@@ -114,6 +114,18 @@ uv run scripts/in_kicad.py python3 scripts/verify_schematic.py
 uv run scripts/in_kicad.py python3 scripts/generate_pcb.py
 uv run scripts/in_kicad.py python3 scripts/verify_pcb.py
 ```
+
+To build the manufacturing package (Gerbers, drill files, and a BOM and
+placement file for each of JLCPCB and NextPCB) in `dist/`:
+
+```
+uv run scripts/in_kicad.py python3 scripts/export_manufacturing.py
+```
+
+The SuperMini, the pin headers and the jumpers are left out of the BOM: they
+are fitted by hand. Check JLCPCB's placement preview part by part before
+ordering; the rotation corrections in the script have not been checked
+against it.
 
 After moving a part or changing the netlist, route the board again and commit
 the new routing with the change:
