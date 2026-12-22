@@ -51,7 +51,7 @@ NECK = {
     "/Voltage controller/+3V3A": 0.15,
 }
 
-FILES = [gen.PCB, gen.PRO, gen.DSN, gen.OUT / f"{gen.NAME}.kicad_dru", gen.OUT / "fp-lib-table", gen.LIB / "ESP32-C3-SuperMini.kicad_mod"]
+FILES = [gen.PCB, gen.PRO, gen.DSN, gen.OUT / f"{gen.NAME}.kicad_dru", gen.OUT / "fp-lib-table", gen.LIB / "ESP32-C3-SuperMini.kicad_mod", gen.LIB / "BarrelJack_DC-005C-20A.kicad_mod", gen.LIB / "FanPinHeader_Molex_47053-1000.kicad_mod"]
 
 
 def main() -> None:
