@@ -1,0 +1,201 @@
+"""Host tests of the fan control core against a model of the converters."""
+
+from conftest import K, Sim
+
+
+def keep_alive(sim: Sim, ms: int) -> None:
+    """Run, writing to the device once a second as the ESP32 would."""
+    while ms > 0:
+        sim.write16(K["FANCTL_REG_HOST_TIMEOUT"], sim.read16(K["FANCTL_REG_HOST_TIMEOUT"]))
+        step = min(ms, 1000)
+        sim.run(step)
+        ms -= step
+
+
+def test_boot_ramps_every_fan_to_12v_without_overshoot():
+    sim = Sim()
+    sim.run(50)
+    assert all(c.v_fan < 2.0 for c in sim.ch), "the ramp takes 600 ms; nothing is near 12 V after 50 ms"
+    sim.run(1500)
+    for n, c in enumerate(sim.ch):
+        assert 11.0 < c.v_fan <= 12.0
+        assert c.peak_v <= 12.0
+        assert sim.flags(n) & K["FANCTL_FLAG_FULL_ON"]
+        assert sim.flags(n) & K["FANCTL_FLAG_SETTLED"]
+        assert not sim.flags(n) & K["FANCTL_FAULT_MASK"]
+
+
+def test_reads_back_voltage_and_current():
+    sim = Sim()
+    sim.set_mv(0, 6000)
+    keep_alive(sim, 2000)
+    assert abs(sim.read16(sim.chreg(0, "VOLTAGE")) - sim.ch[0].v_fan * 1000) < 60
+    assert abs(sim.read16(sim.chreg(0, "CURRENT")) - sim.ch[0].i_fan * 1000) < 10
+    assert abs(sim.read16(K["FANCTL_REG_VIN"]) - 12000) < 60
+    assert sim.read8(K["FANCTL_REG_ID"]) == K["FANCTL_ID"]
+
+
+def test_regulates_each_setpoint_across_the_fan():
+    for mv in (4000, 6000, 9000, 11000):
+        for load in (200.0, 20.0):  # the 0.06 A fan and the 0.6 A fan
+            sim = Sim(loads=(load,) * 4)
+            sim.set_mv(1, mv)
+            keep_alive(sim, 2500)
+            assert abs(sim.ch[1].v_fan * 1000 - mv) < 100, (mv, load, sim.ch[1].v_fan)
+            assert sim.flags(1) & K["FANCTL_FLAG_SETTLED"]
+
+
+def test_setpoint_steps_do_not_overshoot():
+    sim = Sim()
+    sim.set_mv(2, 5000)
+    keep_alive(sim, 2000)
+    sim.ch[2].peak_v = 0.0
+    sim.set_mv(2, 9000)
+    keep_alive(sim, 2000)
+    assert abs(sim.ch[2].v_fan - 9.0) < 0.1
+    assert sim.ch[2].peak_v < 9.0 * 1.03
+    sim.set_mv(2, 5000)
+    keep_alive(sim, 2000)
+    assert abs(sim.ch[2].v_fan - 5.0) < 0.1
+
+
+def test_load_step_is_held():
+    sim = Sim(loads=(40.0,) * 4)
+    sim.set_mv(0, 6000)
+    keep_alive(sim, 2000)
+    sim.ch[0].load = 20.0
+    keep_alive(sim, 500)
+    assert abs(sim.ch[0].v_fan - 6.0) < 0.1
+
+
+def test_setpoint_below_the_minimum_means_off():
+    sim = Sim()
+    sim.set_mv(3, 1000)
+    keep_alive(sim, 1500)
+    assert sim.duty[3] == 0
+    assert sim.ch[3].v_fan < 0.5
+    assert not sim.flags(3) & K["FANCTL_FLAG_ON"]
+
+
+def test_missing_fan_is_flagged_and_not_a_fault():
+    sim = Sim(loads=(None, 20.0, 20.0, 20.0))
+    sim.set_mv(0, 6000)
+    keep_alive(sim, 3000)
+    assert sim.flags(0) & K["FANCTL_FLAG_NO_LOAD"]
+    assert not sim.flags(0) & K["FANCTL_FAULT_MASK"]
+    assert not sim.flags(1) & K["FANCTL_FLAG_NO_LOAD"]
+
+
+def test_smallest_fan_at_low_voltage_is_not_called_missing():
+    sim = Sim(loads=(200.0,) * 4)  # 0.06 A at 12 V
+    sim.set_mv(0, 4000)  # 20 mA
+    keep_alive(sim, 3000)
+    assert not sim.flags(0) & K["FANCTL_FLAG_NO_LOAD"]
+
+
+def test_shorted_header_trips_within_a_millisecond_and_latches():
+    sim = Sim()
+    keep_alive(sim, 1500)
+    sim.ch[1].load = 0.05
+    t0 = sim.ms * 1000
+    sim.run(2)
+    assert sim.flags(1) & K["FANCTL_FAULT_SHORT"]
+    assert sim.off_at_us - t0 <= 1000
+    assert sim.duty[1] == 0
+    keep_alive(sim, 500)
+    assert sim.duty[1] == 0, "the fault latches"
+    assert sim.status() & K["FANCTL_STATUS_ANY_FAULT"]
+    assert not sim.flags(0) & K["FANCTL_FAULT_MASK"], "the other channels keep running"
+    assert sim.ch[0].v_fan > 11.0
+
+
+def test_short_to_board_ground_is_caught_by_the_voltage():
+    sim = Sim()
+    sim.set_mv(0, 6000)
+    keep_alive(sim, 1500)
+    sim.ch[0].short_to_ground = True
+    sim.run(100)
+    assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
+    assert sim.duty[0] == 0
+
+
+def test_fault_clears_only_when_told_and_restarts_with_a_ramp():
+    sim = Sim()
+    keep_alive(sim, 1500)
+    sim.ch[2].load = 0.05
+    sim.run(5)
+    sim.ch[2].load = 20.0
+    keep_alive(sim, 1000)
+    assert sim.flags(2) & K["FANCTL_FAULT_SHORT"]
+    sim.write8(K["FANCTL_REG_CLEAR"], 1 << 2)
+    sim.run(50)
+    assert sim.ch[2].v_fan < 3.0, "it ramps again"
+    keep_alive(sim, 1500)
+    assert sim.ch[2].v_fan > 11.0
+    assert not sim.status() & K["FANCTL_STATUS_ANY_FAULT"]
+
+
+def test_sustained_overload_switches_the_channel_off():
+    sim = Sim(loads=(13.0, 20.0, 20.0, 20.0))  # about 0.9 A at 12 V
+    keep_alive(sim, 1500)
+    assert not sim.flags(0) & K["FANCTL_FAULT_MASK"], "not yet: the limit is for a sustained overload"
+    keep_alive(sim, 3000)
+    assert sim.flags(0) & K["FANCTL_FAULT_OVERLOAD"]
+    assert sim.duty[0] == 0
+
+
+def test_low_input_is_flagged():
+    sim = Sim(vin=9.5)
+    sim.run(100)
+    assert sim.status() & K["FANCTL_STATUS_VIN_LOW"]
+    sim.vin = 12.0
+    sim.run(100)
+    assert not sim.status() & K["FANCTL_STATUS_VIN_LOW"]
+
+
+def test_silent_host_sends_every_fan_to_12v():
+    sim = Sim()
+    for n in range(4):
+        sim.set_mv(n, 5000)
+    sim.run(3000)
+    assert all(abs(c.v_fan - 5.0) < 0.1 for c in sim.ch)
+    sim.run(9000)  # more than ten seconds since the last write
+    assert sim.status() & K["FANCTL_STATUS_HOST_TIMEOUT"]
+    assert all(c.v_fan > 11.0 for c in sim.ch)
+    sim.set_mv(0, 5000)  # the host is back
+    assert not sim.status() & K["FANCTL_STATUS_HOST_TIMEOUT"]
+    keep_alive(sim, 2000)
+    assert all(abs(c.v_fan - 5.0) < 0.1 for c in sim.ch)
+
+
+def test_host_timeout_can_be_disabled():
+    sim = Sim()
+    sim.write16(K["FANCTL_REG_HOST_TIMEOUT"], 0)
+    sim.set_mv(0, 5000)
+    sim.run(15000)
+    assert not sim.status() & K["FANCTL_STATUS_HOST_TIMEOUT"]
+    assert abs(sim.ch[0].v_fan - 5.0) < 0.1
+
+
+def test_watchdog_reset_is_reported():
+    assert Sim(watchdog_reset=True).status() & K["FANCTL_STATUS_WATCHDOG_RESET"]
+    assert not Sim().status() & K["FANCTL_STATUS_WATCHDOG_RESET"]
+
+
+def test_sixteen_bit_registers_read_consistently():
+    sim = Sim()
+    sim.set_mv(0, 0x1234)
+    assert sim.read16(sim.chreg(0, "SETPOINT")) == 0x1234
+    lo = sim.read8(sim.chreg(0, "SETPOINT"))
+    sim.set_mv(0, 0x2B00)  # changes between the two byte reads
+    assert lo | (sim.read8(sim.chreg(0, "SETPOINT") + 1) << 8) == 0x1234
+    assert sim.read8(0xF0) == 0, "unknown registers read as zero"
+    sim.write8(0xF0, 0xFF)  # and ignore writes
+
+
+def test_conversions_hold_at_full_scale():
+    from conftest import LIB
+
+    assert LIB.fanctl_adc_to_ma(4095) == 4095 * 3300 * 1000 // (4096 * 470)  # 7019 mA: no 32-bit overflow
+    assert LIB.fanctl_adc_to_mv(4095) == 4095 * 3300 * 4 // 4096
+    assert LIB.fanctl_adc_to_ma(0) == 0
