@@ -25,8 +25,8 @@ layout.
 | 2. Schematic | generated, passes KiCad's rules check, reviewed |
 | 3. PCB layout | placed and autorouted, passes KiCad's design rule check; footprints and pinouts compared with the parts' datasheets (the jack's slots and handedness need a real part) |
 | 3b. Fab packages | built by `scripts/export_manufacturing.py`; **JLCPCB's placement preview and NextPCB's quote not yet checked** |
-| 4. CH32V203 firmware | not started |
-| 5. Tasmota driver | not started |
+| 4. CH32V203 firmware | [written](firmware-mcu/README.md): control core passes its host tests, the image builds; **not run on hardware** |
+| 5. Tasmota driver | [written](firmware/README.md): builds against Tasmota v16.1.0; **not run on hardware**; programming the CH32V203 from the ESP32 is not written |
 | 6. Bench confirmation on a rev0 board | not started |
 
 ## How it works

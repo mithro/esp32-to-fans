@@ -500,6 +500,25 @@ regenerate without differences; fab packages build.
     it. The ESP32 itself boots reliably, and can still be put into download
     mode, with the debug lines on GPIO8 and GPIO9.
 
+## Firmware as written (2026-12-22)
+
+Both firmwares exist and build; neither has run on hardware. Where they
+differ from the sections above:
+
+* **I2C address** of the CH32V203: 0x16. The register map is in
+  `firmware-mcu/README.md`.
+* **Short circuits.** The over-current trip is at 1.4 A for two ADC scans
+  (about 0.13 ms), above a fan's start-up current; a separate limit switches
+  a channel off after 2 s above 0.75 A. "Voltage far below the setpoint" takes
+  20 ms, not 1 ms: a charging output capacitor cannot be told from a short in
+  less.
+* **Tasmota** is upstream v16.1.0 with the driver carried in this
+  repository's overlay, not a branch of the `mithro/Tasmota` fork.
+* **Not written:** programming the CH32V203 from the ESP32 over RVSWD. Use a
+  WCH-LinkE on J4 until it is. Also not written: stored setpoints, the
+  optional temperature rule (Tasmota's own rules can do both), and Home
+  Assistant discovery beyond Tasmota's own.
+
 ## Checked against datasheets (2026-12-22)
 
 * **CH32V203C8T6 pins:** all 48 match WCH's datasheet (CH32V203DS0 V3.0) and
