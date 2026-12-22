@@ -510,11 +510,15 @@ differ from the sections above:
 * **Short circuits.** A short through the shunt trips at 1.4 A for two ADC
   scans (about 0.13 ms); whether that clears real fans' start-up current is
   not known. A separate limit switches a channel off after 2 s above 0.75 A.
-  A short past the shunt (fan + to board ground) takes about 5 ms, not 1 ms:
-  the duty is held to about an eighth meanwhile, which the model puts at
-  about 3 A in a switch rated 4 A. This has not been tried on hardware; do
-  not short a header on a real board before checking it with a current-
-  limited supply.
+  A short past the shunt (fan + to board ground) is not switched off within
+  1 ms. The duty is cut within one ADC scan (about 60 us, in which the model's
+  inductor current reaches 3 to 6 A), then held to about an eighth (about
+  3 A in a switch rated 4 A continuous) until the channel is switched off 5
+  to 30 ms later. None of this has been tried on hardware, and the inductor
+  saturates at 1.2 A, which the model ignores: do not short a header on a
+  real board before checking it with a current-limited supply.
+* **Supply dips.** A sagging input is not a fault, but when it steps back
+  the output filter rings; the model shows 14 to 16 V at the fan briefly.
 * **GPIO20 and GPIO21**, fan 4's tach and PWM, are the ESP32-C3's UART pins.
   Tasmota uses them as its console when no USB host is attached; the driver
   shuts the UART down when it starts. A different pin for fan 4 would avoid

@@ -40,12 +40,23 @@ tests need only a host C compiler.
   channels keep running.
   * *Through the shunt* (fan + to fan -): more than 1.4 A for two ADC scans,
     about 0.13 ms, switches the channel off.
-  * *Past the shunt* (fan + to board ground): the duty is never allowed to
-    ask for more than 1 V above what the output shows, so into such a short
-    it stays near an eighth and the current near 3 A; if the output is still
-    below half of what the duty asks for after 5 ms, the channel goes off.
-    Because this compares the output with the duty and the input voltage, a
-    sagging supply is not taken for a short.
+  * *Past the shunt* (fan + to board ground), which the current sense does
+    not see. Three things, all figures from the host model, none measured:
+    * an output that halves between one ADC scan and the last millisecond's
+      average has its duty cut at once. In the roughly 60 us before that, the
+      inductor current climbs unchecked: about 3 A from a channel at 6 V and
+      6 A from one at 12 V;
+    * the duty is then never allowed to ask for more than 1 V above what the
+      output shows, which holds the current near 3 A;
+    * with the duty held there and under 1 V on the output for 5 ms, or held
+      there for 30 ms whatever the output (a partial short), the channel
+      goes off.
+
+    These compare the output with the duty and the input voltage, so a
+    sagging supply is not taken for a short. When the supply comes back
+    after a dip, though, the switches are still fully on and the output
+    filter rings: the model shows 14 to 16 V at the fan for a fraction of a
+    millisecond.
   * *Overload:* more than 0.75 A for 2 s, the channel's continuous rating.
 * **No fan.** Voltage present and under 8 mA for half a second sets a flag.
   It is not a fault.
@@ -57,7 +68,7 @@ tests need only a host C compiler.
   period, channels 2 and 4 at the end.
 
 Two differences from the design document, both deliberate: a short past the
-shunt takes about 5 ms to switch off, not 1 ms, with the duty held low
+shunt takes 5 to 30 ms to switch off, not 1 ms, with the duty held low
 meanwhile; and the over-current trip is at 1.4 A with the 0.75 A continuous
 limit separate. Whether 1.4 A clears real fans' start-up current is not
 known: a fan that draws more when plugged in live at 12 V will trip, and
