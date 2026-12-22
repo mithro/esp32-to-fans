@@ -18,6 +18,8 @@ Run it inside the pinned KiCad release:
 4. Check that no track of a power net is narrower than its class allows
    (MIN_WIDTH below).  KiCad's check passes any track that is wider than the
    board's minimum, so a power net routed at signal width would get through.
+5. Check that little signal track is narrower than the default class width
+   (MAX_NARROW_SIGNAL below), for the same reason.
 """
 
 from __future__ import annotations
@@ -38,10 +40,14 @@ import generate_pcb as gen  # noqa: E402
 # a track down at a pad; these are the floors for those necks.
 MIN_WIDTH = {"Input": 1.0, "Power": 0.6, "Supply": 0.24}
 # Nets allowed a narrower neck, and why.
+# Most signal track that may be narrower than the default class width, in mm.
+# The autorouter leaves fine-pitch pads narrow and sometimes stays narrow;
+# generate_pcb.py widens what it can.  This catches a routing where it cannot.
+MAX_NARROW_SIGNAL = 150.0
 NECK = {
     # The CH32V203's analogue supply carries about a milliamp.  The autorouter
-    # keeps the width it leaves the 0.3 mm wide pin with for the whole 4 mm
-    # to the decoupling capacitor.
+    # leaves the 0.3 mm wide pin at this width, and there is room to widen
+    # only part of the 4 mm to the decoupling capacitor.
     "/Voltage controller/+3V3A": 0.15,
 }
 
@@ -83,6 +89,10 @@ def main() -> None:
     for line in narrow:
         print("    " + line)
     ok &= not narrow and set(MIN_WIDTH) <= set(classes)
+    thin = sum(pcbnew.ToMM(t.GetLength()) for t in board.GetTracks() if t.GetClass() != "PCB_VIA"
+               and t.GetNetClassName() == "Default" and pcbnew.ToMM(t.GetWidth()) < gen.DEFAULT_CLASS[0] - 1e-6)
+    print(f"signal tracks: {thin:.0f} mm narrower than {gen.DEFAULT_CLASS[0]} mm (limit {MAX_NARROW_SIGNAL:.0f} mm)")
+    ok &= thin <= MAX_NARROW_SIGNAL
     sys.exit(0 if ok else 1)
 
 
