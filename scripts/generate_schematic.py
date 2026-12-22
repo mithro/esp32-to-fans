@@ -89,6 +89,22 @@ FP_HDR = "Connector_PinHeader_2.54mm:PinHeader_1x{n:02d}_P2.54mm_Vertical"
 R_10K, R_4K7, R_30K, R_100K, R_470 = "C25804", "C23162", "C22984", "C25803", "C17710"
 C_100N, C_10N, C_1N, C_1U, C_4U7, C_10U_0805, C_10U_1206 = "C14663", "C57112", "C1588", "C15849", "C1779", "C15850", "C13585"
 
+# Manufacturer and part number behind each LCSC number, as JLCPCB lists them.
+# NextPCB matches its BOM on these; scripts/export_manufacturing.py uses them.
+MPN = {
+    "C25804": ("UNI-ROYAL", "0603WAF1002T5E"), "C23162": ("UNI-ROYAL", "0603WAF4701T5E"), "C22984": ("UNI-ROYAL", "0603WAF3002T5E"),
+    "C25803": ("UNI-ROYAL", "0603WAF1003T5E"), "C17710": ("UNI-ROYAL", "0805W8F4700T5E"), "C28320": ("UNI-ROYAL", "1206W4F470LT5E"),
+    "C14663": ("YAGEO", "CC0603KRX7R9BB104"), "C57112": ("FH", "0603B103K500NT"), "C1588": ("Samsung Electro-Mechanics", "CL10B102KB8NNNC"),
+    "C15849": ("Samsung Electro-Mechanics", "CL10A105KB8NNNC"), "C1779": ("Samsung Electro-Mechanics", "CL21A475KAQNNNE"),
+    "C15850": ("Samsung Electro-Mechanics", "CL21A106KAYNNNE"), "C13585": ("Samsung Electro-Mechanics", "CL31A106KBHNNNE"),
+    "C128464": ("PANASONIC", "EEEFT1V101AP"), "C178562": ("PANASONIC", "EEEFK1V221P"), "C14709": ("Murata Electronics", "BLM18PG121SN1D"),
+    "C53663": ("Sunlord", "SWPA6045S680MT"), "C2982291": ("Shenzhen JDT Fuse", "ASMD2920-300-30V"), "C113988": ("MDD", "SMBJ15A"),
+    "C2480": ("MDD", "SS14"), "C15127": ("Alpha & Omega Semicon", "AO3401A"), "C20917": ("Alpha & Omega Semicon", "AO3400A"),
+    "C16072": ("Alpha & Omega Semicon", "AO4407A"), "C58069": ("STMicroelectronics", "L78M05ABDT-TR"), "C3001172": ("WCH", "CH32V203C8T6"),
+    "C84007": ("HRO Electronics", "DC-005C-20A"), "C240840": ("MOLEX", "470531000"),
+    "C17888": ("UNI-ROYAL", "1206W4F0000T5E"),  # the link that replaces the sense resistor in the base build
+}
+
 FET_TEXT = dict(ref_at=(5.4, -1.4, "left"), val_at=(5.4, 1.4, "left"))
 HDR_TEXT = dict(ref_at=(0, -5.6, ""), val_at=(0, 8.4, ""))
 
@@ -151,10 +167,10 @@ def fan_channel_sheet() -> Sheet:
     d1 = s.add(ref("D", 1), SCHOTTKY, "SS14", (36, Y + 3.5), {"K": sw, "A": "GND"}, FP_SMA, "C2480", rot=270, description="Freewheel diode")
     s.wire((36, Y), s.P(d1, "K"))
     s.power("GND", s.P(d1, "A"))
-    l1 = flat(s, ref("L", 1), L, "68uH 1.2A", (42, Y), sw, vfan, "Inductor_SMD:L_Changjiang_FNR6045S", "C341069", "YNR6045-680M, 6 x 6 mm")
+    l1 = flat(s, ref("L", 1), L, "68uH 1A", (42, Y), sw, vfan, "Inductor_SMD:L_Changjiang_FNR6045S", "C53663", "SWPA6045S680MT, 6 x 6 mm: 1.0 A heat-rated, saturates at 1.2 A, 0.29 ohm")
     s.wire(s.P(q1, "D"), s.P(l1, "1"))
     s.label("SW", (33, Y))
-    c1 = up(s, ref("C", 1), CP, "100uF 25V", (49, Y + 3.5), vfan, "GND", "Capacitor_SMD:CP_Elec_6.3x5.8", "C19270705", "Low-ESR output capacitor; ripple rating to be confirmed")
+    c1 = up(s, ref("C", 1), CP, "100uF 35V", (49, Y + 3.5), vfan, "GND", "Capacitor_SMD:CP_Elec_6.3x5.8", "C128464", "EEEFT1V101AP output capacitor: 0.26 ohm and 300 mA ripple at 100 kHz")
     to_ground(s, c1, (49, Y))
     c2 = up(s, ref("C", 2), C, "10uF 50V", (57, Y + 3.5), vfan, "GND", FP_C1206, C_10U_1206)
     to_ground(s, c2, (57, Y))
@@ -194,8 +210,8 @@ def fan_channel_sheet() -> Sheet:
 
     # Fan header.
     s.text("Fan header", (93, 17.5), size=2.0, bold=True)
-    j1 = s.add(ref("J", 1), CONN4, "Fan", (100, 23), {"1": fgnd, "2": vfan, "3": tachin, "4": pwmout}, "Connector_Molex:Molex_KK-254_AE-6410-04A_1x04_P2.54mm_Vertical", "C722747",
-               description="KF2510-4A fan header: 1 ground, 2 supply, 3 tach, 4 PWM", **HDR_TEXT)
+    j1 = s.add(ref("J", 1), CONN4, "Fan", (100, 23), {"1": fgnd, "2": vfan, "3": tachin, "4": pwmout}, "fans:FanPinHeader_Molex_47053-1000", "C240840",
+               description="Molex 47053-1000 4-pin fan header: 1 ground, 2 supply, 3 tach, 4 PWM", **HDR_TEXT)
     for pin, name in (("1", "FAN_GND"), ("2", "VFAN"), ("3", "TACH_IN"), ("4", "PWM_OUT")):
         x, y = s.P(j1, pin)
         s.wire((x, y), (x - 3, y))
@@ -353,10 +369,10 @@ def root_sheet(mcu: Sheet, fan: Sheet) -> Sheet:
     # ---- Power input -------------------------------------------------------
     s.text("Power input", (10, 12), size=2.5, bold=True)
     s.text("12 V in, 3 A resettable fuse, reverse-polarity FET, TVS clamp", (10, 13.5))
-    j1 = s.add("J1", JACK, "12V 5.5x2.1mm", (16, 20), {"1": "VIN_JACK", "2": "GND", "3": "GND"}, "Connector_BarrelJack:BarrelJack_Horizontal", "C84007",
+    j1 = s.add("J1", JACK, "12V 5.5x2.1mm", (16, 20), {"1": "VIN_JACK", "2": "GND", "3": "GND"}, "fans:BarrelJack_DC-005C-20A", "C84007",
                description="DC-005C-20A barrel jack, centre positive, 3 A; the switch contact is tied to the sleeve", ref_at=(-7.6, -9.8, "left"), val_at=(-7.6, -7.6, "left"))
     Y = s.P(j1, "1")[1]
-    f1 = flat(s, "F1", FUSE, "3A hold", (25, Y), "VIN_JACK", "VIN_FUSED", "Fuse:Fuse_2920_7451Metric", "C19078753", "2920L300/16GR resettable fuse, 3 A hold, 5 A trip, 16 V")
+    f1 = flat(s, "F1", FUSE, "3A hold", (25, Y), "VIN_JACK", "VIN_FUSED", "Fuse:Fuse_2920_7451Metric", "C2982291", "ASMD2920-300-30V resettable fuse: 3 A hold at 25 C (2.3 A at 50 C), 6 A trip, 30 V")
     s.wire(s.P(j1, "1"), s.P(f1, "1"))
     gx, gy = s.P(j1, "2")
     s.wire(s.P(j1, "3"), (gx, gy), (gx, gy + 3))
@@ -382,7 +398,7 @@ def root_sheet(mcu: Sheet, fan: Sheet) -> Sheet:
     d1 = s.add("D1", TVS, "SMBJ15A", (51, Y + 3.5), {"K": "+12V", "A": "GND"}, "Diode_SMD:D_SMB", "C113988", rot=270, description="TVS, 15 V stand-off; one-directional, cathode to +12 V")
     s.wire((51, Y), s.P(d1, "K"))
     s.power("GND", s.P(d1, "A"))
-    c1 = up(s, "C1", CP, "220uF 25V", (57, Y + 3.5), "+12V", "GND", "Capacitor_SMD:CP_Elec_8x10", "", "Input bulk capacitor; part to be chosen")
+    c1 = up(s, "C1", CP, "220uF 35V", (57, Y + 3.5), "+12V", "GND", "Capacitor_SMD:CP_Elec_8x10.5", "C178562", "EEEFK1V221P input bulk capacitor: 0.16 ohm and 600 mA ripple at 100 kHz")
     to_ground(s, c1, (57, Y))
     c2 = up(s, "C2", C, "100nF", (64, Y + 3.5), "+12V", "GND", FP_C0603, C_100N)
     to_ground(s, c2, (64, Y))

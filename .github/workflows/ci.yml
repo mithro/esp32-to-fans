@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  hardware:
+    name: Regenerate and verify the diagram, schematic and board
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history and the tags: the revision on the silkscreen is
+      # `git describe`.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # In a pull request, the branch's own head and not GitHub's
+          # temporary merge commit, whose hash is in no branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Regenerate the block diagram
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run scripts/draw_block_diagram.py
+
+      # The script is deterministic, so the committed drawing must match.
+      - name: Committed block diagram is up to date
+        run: git diff --exit-code
+
+      # in_kicad.py runs the pinned kicad/kicad Docker image.
+      - name: Schematic regenerates identically, ERC is clean, netlist matches
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run scripts/in_kicad.py python3 scripts/verify_schematic.py
+
+      - name: Board regenerates identically, DRC is clean, copper checks pass
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run scripts/in_kicad.py python3 scripts/verify_pcb.py
+
+      - name: Build the manufacturing package
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run scripts/in_kicad.py python3 scripts/export_manufacturing.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esp32-to-fans-manufacturing
+          path: dist/

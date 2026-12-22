@@ -32,7 +32,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 def main() -> None:
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    cmd = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", str(ROOT), "--env", "HOME=/tmp", "--env", "PYTHONDONTWRITEBYTECODE=1", "--volume", f"{ROOT}:{ROOT}"]
+    # The image has no git, so the revision that goes on the title blocks and
+    # the silkscreen is worked out here and handed in.
+    # Without git or its history it is left empty: only the export needs it,
+    # and it refuses to run without one.
+    try:
+        describe = subprocess.run(["git", "describe", "--tags", "--long", "--dirty", "--always"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    except FileNotFoundError:
+        describe = ""
+    cmd = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", str(ROOT), "--env", "HOME=/tmp", "--env", "PYTHONDONTWRITEBYTECODE=1", "--env", f"GIT_DESCRIBE={describe}", "--volume", f"{ROOT}:{ROOT}"]
     sys.exit(subprocess.run([*cmd, IMAGE, *sys.argv[1:]]).returncode)
 
 

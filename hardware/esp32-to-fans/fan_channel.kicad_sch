@@ -2909,7 +2909,7 @@
 			(at 106.68 45.56 90)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Value" "68uH 1.2A"
+		(property "Value" "68uH 1A"
 			(at 106.68 50.96 90)
 			(effects (font (size 1.27 1.27)))
 		)
@@ -2921,11 +2921,11 @@
 			(at 106.68 48.26 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "YNR6045-680M, 6 x 6 mm"
+		(property "Description" "SWPA6045S680MT, 6 x 6 mm: 1.0 A heat-rated, saturates at 1.2 A, 0.29 ohm"
 			(at 106.68 48.26 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C341069"
+		(property "LCSC" "C53663"
 			(at 106.68 48.26 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -2969,7 +2969,7 @@
 			(at 127.26 55.75 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Value" "100uF 25V"
+		(property "Value" "100uF 35V"
 			(at 127.26 58.55 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
@@ -2981,11 +2981,11 @@
 			(at 124.46 57.15 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Low-ESR output capacitor; ripple rating to be confirmed"
+		(property "Description" "EEEFT1V101AP output capacitor: 0.26 ohm and 300 mA ripple at 100 kHz"
 			(at 124.46 57.15 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C19270705"
+		(property "LCSC" "C128464"
 			(at 124.46 57.15 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -3827,7 +3827,7 @@
 			(at 254 74.44 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Connector_Molex:Molex_KK-254_AE-6410-04A_1x04_P2.54mm_Vertical"
+		(property "Footprint" "fans:FanPinHeader_Molex_47053-1000"
 			(at 254 66.04 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -3835,11 +3835,11 @@
 			(at 254 66.04 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "KF2510-4A fan header: 1 ground, 2 supply, 3 tach, 4 PWM"
+		(property "Description" "Molex 47053-1000 4-pin fan header: 1 ground, 2 supply, 3 tach, 4 PWM"
 			(at 254 66.04 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C722747"
+		(property "LCSC" "C240840"
 			(at 254 66.04 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)

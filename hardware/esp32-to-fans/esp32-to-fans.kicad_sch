@@ -2672,7 +2672,7 @@
 			(at 33.04 43.2 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Footprint" "Connector_BarrelJack:BarrelJack_Horizontal"
+		(property "Footprint" "fans:BarrelJack_DC-005C-20A"
 			(at 40.64 50.8 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -2731,11 +2731,11 @@
 			(at 63.5 48.26 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "2920L300/16GR resettable fuse, 3 A hold, 5 A trip, 16 V"
+		(property "Description" "ASMD2920-300-30V resettable fuse: 3 A hold at 25 C (2.3 A at 50 C), 6 A trip, 30 V"
 			(at 63.5 48.26 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C19078753"
+		(property "LCSC" "C2982291"
 			(at 63.5 48.26 90)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -3134,11 +3134,11 @@
 			(at 147.58 55.75 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Value" "220uF 25V"
+		(property "Value" "220uF 35V"
 			(at 147.58 58.55 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Footprint" "Capacitor_SMD:CP_Elec_8x10"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_8x10.5"
 			(at 144.78 57.15 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -3146,7 +3146,11 @@
 			(at 144.78 57.15 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Input bulk capacitor; part to be chosen"
+		(property "Description" "EEEFK1V221P input bulk capacitor: 0.16 ohm and 600 mA ripple at 100 kHz"
+			(at 144.78 57.15 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "LCSC" "C178562"
 			(at 144.78 57.15 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
