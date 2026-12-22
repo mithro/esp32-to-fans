@@ -98,6 +98,10 @@ Power runs one way across the board:
   on the bar, then the diode, inductor and output capacitors, and the fan
   header on the bottom edge. The switched current loop is about 4 mm across.
   Gate drive, sense, tach and PWM parts are in a second column beside it.
+  A white box on the silkscreen, titled FAN 1 to FAN 4, encloses each
+  channel's parts, so one to four channels can be fitted. Their references
+  share their last two digits: R106, R206, R306 and R406 are the same part
+  of fans 1 to 4.
 * **The CH32V203** is above the channels, with each decoupling capacitor
   beside the pin it serves.
 * **The SuperMini** is on the right, its USB-C connector over the right-hand
