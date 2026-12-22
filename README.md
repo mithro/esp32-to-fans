@@ -70,7 +70,9 @@ An 88 x 66 mm two-layer board, laid out so that power runs one way:
 
 * **Top left, in a line:** barrel jack on the left edge, fuse,
   reverse-polarity FET, TVS diode and bulk capacitor.
-* **A solid +12 V copper bar** across the top of the four fan channels.
+* **One piece of +12 V copper** on the top layer, from the input parts and
+  the regulator down to a bar across the top of the four fan channels. No
+  track or via of another net is allowed through it.
 * **Each fan channel is a column under the bar:** input capacitor and switch
   on the bar, then the diode, inductor and output capacitors, and the fan
   header on the bottom edge. The switched current loop is about 4 mm across.
@@ -85,14 +87,16 @@ An 88 x 66 mm two-layer board, laid out so that power runs one way:
 
 `scripts/generate_pcb.py` builds the board from the schematic: it takes the
 parts and nets from KiCad's netlist, places each part at a position listed in
-the script, and adds the outline, the +12 V bar, a ground pour on both layers
-joined by a grid of vias, and the design rules. It puts each reference label
+the script, and adds the outline, the +12 V copper, a ground pour on both
+layers joined by a grid of vias, and the design rules. It puts each reference label
 beside its part where there is room and hides the few that have none. Tracks
 are 1.2 mm for the 12 V input nets, 0.8 mm for each fan's switching, output
 and ground-return nets, and 0.4 mm for the 5 V and 3.3 V supplies. They come
 from the [Freerouting](https://github.com/freerouting/freerouting)
 autorouter, whose result is committed in `hardware/esp32-to-fans/routing/`,
-so regenerating the board does not run the autorouter.
+so regenerating the board does not run the autorouter. The +12 V net is not
+given to the autorouter: the script lays its copper, and the autorouter is
+kept out of that area and from under each channel's switch node and inductor.
 
 ## Regenerating
 
@@ -143,8 +147,10 @@ It defines the title block's `GIT_DESCRIBE` variable; a bare
 `verify_pcb.py` checks that the board, its project file and the autorouter's
 input regenerate identically, and that KiCad's design rule check, run at every
 severity with schematic parity, reports no violations, no unconnected pads and
-no differences from the schematic. It also checks that no power net has a
-track narrower than its class allows. Two checks are switched off, with the
+no differences from the schematic. It also checks that the +12 V copper fills
+as a single piece, and that no power net has a track narrower than its class
+allows (one exception, the microcontroller's analogue supply, is listed in
+the script with its reason). Two checks are switched off, with the
 reason, in `generate_pcb.py`: both are about footprint library tables that do
 not exist in the build image.
 
