@@ -72,7 +72,8 @@ An 88 x 66 mm two-layer board, laid out so that power runs one way:
   reverse-polarity FET, TVS diode and bulk capacitor.
 * **One piece of +12 V copper** on the top layer, from the input parts and
   the regulator down to a bar across the top of the four fan channels. No
-  track or via of another net is allowed through it.
+  track or via of another net is allowed through it, except along the bottom
+  1.2 mm of the bar, where the gate pads of the four switches are.
 * **Each fan channel is a column under the bar:** input capacitor and switch
   on the bar, then the diode, inductor and output capacitors, and the fan
   header on the bottom edge. The switched current loop is about 4 mm across.
@@ -91,7 +92,9 @@ the script, and adds the outline, the +12 V copper, a ground pour on both
 layers joined by a grid of vias, and the design rules. It puts each reference label
 beside its part where there is room and hides the few that have none. Tracks
 are 1.2 mm for the 12 V input nets, 0.8 mm for each fan's switching, output
-and ground-return nets, and 0.4 mm for the 5 V and 3.3 V supplies. They come
+and ground-return nets, 0.4 mm for the 5 V and 3.3 V supplies and 0.25 mm for
+signals. Where the autorouter left a track narrower than that, the script
+widens it wherever other copper leaves room. They come
 from the [Freerouting](https://github.com/freerouting/freerouting)
 autorouter, whose result is committed in `hardware/esp32-to-fans/routing/`,
 so regenerating the board does not run the autorouter. The +12 V net is not
@@ -150,7 +153,8 @@ severity with schematic parity, reports no violations, no unconnected pads and
 no differences from the schematic. It also checks that the +12 V copper fills
 as a single piece, and that no power net has a track narrower than its class
 allows (one exception, the microcontroller's analogue supply, is listed in
-the script with its reason). Two checks are switched off, with the
+the script with its reason), and that no more than 150 mm of signal track is
+narrower than 0.25 mm. Two checks are switched off, with the
 reason, in `generate_pcb.py`: both are about footprint library tables that do
 not exist in the build image.
 
