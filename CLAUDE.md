@@ -24,8 +24,9 @@ The design and the reasons for it are in
 
 - **Everything under `hardware/` and `docs/images/` is generated** by the
   scripts in `scripts/`. Edit the scripts, never the generated files, and
-  commit the regenerated files with the change. CI checks that they
-  regenerate byte-identically.
+  commit the regenerated files with the change. CI checks that the block
+  diagram, schematic and board regenerate byte-identically; it does not run
+  `render_images.py`.
 - **KiCad is pinned** (`KICAD_VERSION` in `scripts/kicadsch.py`). Run anything
   that needs KiCad through `uv run scripts/in_kicad.py ...`; the scripts
   refuse to run under another version.

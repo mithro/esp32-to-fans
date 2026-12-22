@@ -114,14 +114,17 @@ not been run on hardware.**
   fan's parts.
 * Part numbers are `XYZZ`: `X` is the kind of part, `Y` the fan, `ZZ` the part
   within the fan. R106, R206, R306 and R406 are the same part of fans 1 to 4.
+* 28 labels are left off the silkscreen for lack of room, among them Q x03,
+  R x02, R x05, R x07 and R x08 of every fan. Find those in the KiCad board
+  file.
 * The revision is printed under the board's name, as `git describe` gave it
   when the board was made, for example `v0.0-63-g4dd07af`. The pictures here
   show `rev0`.
 
 ## Getting one made
 
-The board is designed for assembly by **JLCPCB** or **NextPCB**, from parts
-both stock.
+The board is designed for assembly by **JLCPCB** or **NextPCB**. Every part
+was found in both houses' stores; NextPCB's by part number only.
 
 ### Choose a build
 
@@ -133,7 +136,8 @@ both stock.
 ### Files
 
 Every run of the [CI workflow](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml)
-attaches them as `esp32-to-fans-manufacturing`. The base build's files have
+attaches them as `esp32-to-fans-manufacturing`; take them from a run on
+`main`. The base build's files have
 `base` in place of `full`.
 
 | File | For |
