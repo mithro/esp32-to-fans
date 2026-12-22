@@ -34,3 +34,13 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           uv run scripts/in_kicad.py python3 scripts/verify_pcb.py
+
+      - name: Build the manufacturing package
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run scripts/in_kicad.py python3 scripts/export_manufacturing.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esp32-to-fans-manufacturing
+          path: dist/
