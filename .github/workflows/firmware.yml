@@ -30,7 +30,8 @@ jobs:
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
 
       - name: Install the RISC-V compiler
-        run: sudo apt-get update && sudo apt-get install --yes gcc-riscv64-unknown-elf
+        # ch32fun includes stdio.h and string.h; newlib has them.
+        run: sudo apt-get update && sudo apt-get install --yes gcc-riscv64-unknown-elf libnewlib-dev
 
       - name: Build (fetches the pinned ch32fun)
         run: |

@@ -8,9 +8,10 @@
     uv run firmware-mcu/build.py
 
 It fetches ch32fun at a pinned commit into tmp/ and builds src/ against it
-with a bare-metal RISC-V GCC (riscv64-unknown-elf-gcc and its rv32 libgcc;
-the Debian and Ubuntu package is gcc-riscv64-unknown-elf).  ch32fun brings
-its own start-up code and needs no C library.
+with a bare-metal RISC-V GCC (riscv64-unknown-elf-gcc and its rv32 libgcc)
+and newlib's headers: on Debian and Ubuntu, the packages
+gcc-riscv64-unknown-elf and libnewlib-dev.  ch32fun brings its own start-up
+code and links no C library, but includes stdio.h and string.h.
 """
 
 from __future__ import annotations
