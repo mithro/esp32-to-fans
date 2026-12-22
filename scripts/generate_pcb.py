@@ -67,7 +67,7 @@ PLACE: dict[str, tuple[float, float, float]] = {
     "H1": (4, 4, 0), "H2": (84, 4, 0), "H3": (4, 62, 0), "H4": (84, 62, 0),
     # Power input, left to right.
     "J1": (14.5, 12.8, 0), "F1": (21.3, 12.8, 90), "Q1": (28.6, 12.8, 180), "R1": (28.9, 17.4, 0),
-    "D1": (35.3, 12.8, 90), "C1": (43.2, 12.8, 0), "C2": (36.0, 21.5, 0),
+    "D1": (35.3, 12.8, 90), "C1": (43.2, 12.8, 0), "C2": (33.4, 8.2, 0),
     # Sensor headers on the top edge, debug header below the jack.
     "J2": (22, 3.6, 90), "J3": (35, 3.6, 90), "J4": (10, 23.2, 90),
     # 5 V supply.
@@ -77,10 +77,10 @@ PLACE: dict[str, tuple[float, float, float]] = {
     # VDD_VIO (pin 24), C12 at VDD (pin 36), C10 at VDD (pin 48).
     "U2": (54.0, 20.8, 0),
     "C13": (47.0, 18.3, 0), "R8": (47.0, 20.0, 0), "C16": (47.0, 21.7, 0), "C15": (47.0, 23.4, 0), "FB1": (47.0, 25.1, 0),
-    "C17": (43.6, 20.0, 0), "R9": (43.6, 21.8, 0), "R10": (43.6, 23.6, 0), "C18": (43.6, 25.3, 0),
+    "C17": (43.6, 20.0, 0), "R9": (43.1, 21.8, 0), "R10": (43.6, 23.6, 0), "C18": (43.6, 25.3, 0),
     "C10": (51.5, 14.4, 0), "R7": (55.2, 14.4, 0), "C12": (61.2, 18.0, 0), "C14": (61.4, 20.2, 0), "C11": (61.2, 24.4, 0),
     # ESP32-C3 SuperMini, USB-C over the right-hand edge, and its pull-ups.
-    "U3": (77.87, 16.8, 270),
+    "U3": (77.57, 16.8, 270),
     "R2": (65.2, 4.2, 0), "R3": (68.3, 4.2, 0), "R4": (71.4, 4.2, 0), "R5": (74.5, 4.2, 0), "R6": (77.6, 4.2, 0),
 }
 # One fan channel, relative to its left edge and to CHANNEL_Y0.
@@ -100,20 +100,46 @@ for n, x0 in enumerate(CHANNEL_X0, start=1):
         PLACE[ref.format(n=n)] = (x0 + dx, CHANNEL_Y0 + dy, rot)
 
 # The +12 V copper on the top layer: around the input parts and the
-# regulator's input, down a neck, and along the bar over the channels.
+# regulator's input, down a neck, and along the bar over the channels.  The
+# same outline is a keep-out for tracks and vias on that layer, so nothing can
+# cut the copper, and the +12 V net is left out of the autorouter's job: the
+# copper alone joins its pads.  The outline therefore has to contain every
+# +12 V pad, and every pad of another net has to sit outside it; the notches
+# are there for the FET's gate, the TVS's and the capacitors' ground pads.
 Y0, Y1 = CHANNEL_Y0, CHANNEL_Y0 + BAR
-BUS = [(30, 8), (47.5, 8), (47.5, 2.8), (53, 2.8), (53, 8), (48.8, 8), (48.8, 19.3), (43.2, 19.3), (43.2, Y0),
-       (82, Y0), (82, Y1), (6, Y1), (6, Y0), (33, Y0), (33, 19.3), (30, 19.3)]
-BUS_BOXES = [(30, 2.8, 53, 19.3), (33, 19.3, 43.2, Y0), (6, Y0, 82, Y1)]  # the same area as rectangles
-# Other nets may not run along the bar on the top layer; they cross it underneath.
-BAR_KEEPOUT = (6, Y0 + 0.3, 82, Y0 + 1.9)
+BUS = [
+    (32.4, 7.2), (33.6, 7.2), (33.6, 12.0), (36.9, 12.0), (36.9, 7.2),          # notch: TVS anode, C2 ground pad
+    (44.5, 7.2), (44.5, 2.8), (48.6, 2.8), (48.6, 4.5), (50.2, 4.5), (50.2, 2.8),  # notch: C3 ground pad
+    (53, 2.8), (53, 7.5), (48.8, 7.5), (48.8, 10.9), (44.2, 10.9), (44.2, 14.7), (48.8, 14.7),  # notch: C1 ground pad
+    (48.8, 17.4), (44.2, 17.4), (44.2, 19.3),                                    # step: clear of C13
+    (42.3, 19.3), (42.3, Y0), (82, Y0), (82, Y1), (6, Y1), (6, Y0), (33, Y0), (33, 19.3),
+    (30.3, 19.3), (30.3, 11.7), (32.4, 11.7),                                    # notch: Q1 gate
+]
+# The same area as rectangles, which is how the keep-out is given to the
+# autorouter.  Two things were learnt the hard way: it ignores a notched
+# outline, and it silently drops any keep-out that a pad of a net it has to
+# route reaches into.  So the last rectangle stops short of the bottom of the
+# bar, where the gate pads of the switches are; check_keepouts() makes sure
+# no such pad touches any of them.
+BUS_BOXES = [
+    (30.3, 11.7, 32.4, 19.3), (32.4, 7.2, 33.6, 19.3), (33.6, 12.0, 36.9, 19.3), (36.9, 7.2, 44.2, 19.3),
+    (44.2, 7.2, 48.8, 10.9), (44.2, 14.7, 48.8, 17.4),
+    (44.5, 2.8, 48.6, 7.2), (48.6, 4.5, 50.2, 7.5), (50.2, 2.8, 53, 7.5),
+    (33, 19.3, 42.3, Y0), (6, Y0, 82, Y0 + 2.0),
+]
+BAR_BOX = (6, Y0, 82, Y1)  # the whole bar, for keeping ground vias out of it
+# No tracks on the bottom layer under each channel's switch node and
+# inductor (relative to the channel), so no sense or signal line runs there.
+SWITCH_NODE = (5.2, 4.2, 9.0, 15.8)
 
 # Net classes: name -> (track width, clearance, regular expression, number of
 # nets expected).  The expressions are matched against the net names used in
 # generate_schematic.py, not KiCad's, so a relabelled net cannot slip out of
 # its class unnoticed; the count is checked too.
 CLASSES = {
-    "Input": (1.2, 0.25, r"^(\+12V|VIN_JACK|VIN_FUSED)$", 3),
+    # 0.2 mm, the default: the autorouter does not see the +12 V net (its copper
+    # is laid by this script), so it gives +12 V pads the default clearance.
+    "Input": (1.2, 0.2, r"^(\+12V|VIN_JACK|VIN_FUSED)$", 3),
     "Power": (0.8, 0.25, r"^(SW|VFAN|FANGND)\d$", 12),
     "Supply": (0.4, 0.2, r"^(\+5V|\+5V_REG|\+3V3|\+3V3A)$", 4),
 }
@@ -121,9 +147,9 @@ DEFAULT_CLASS = (0.25, 0.2)  # track, clearance
 POWER_VIA = (1.0, 0.5)  # diameter, drill, for the Input and Power classes
 MIN_TRACK = 0.13  # just above the 0.127 mm (5 mil) that fabs quote; only the necks at the 0.5 mm pitch pads are this narrow
 VIA = (0.7, 0.3)  # diameter, drill: a 0.2 mm annular ring, for every class
-ANTENNA = (65.6, 11.3, 69.9, 22.3)  # no copper under the SuperMini's ceramic antenna, between its pin rows
+ANTENNA = (65.3, 11.3, 69.6, 22.3)  # no copper under the SuperMini's ceramic antenna, between its pin rows
 EDGE_KEEPOUT = 0.6  # no tracks or vias this close to the board edge
-STITCH_PITCH = 2.0  # ground vias joining the two pours, on this grid wherever there is room
+STITCH_PITCH = 2.5  # ground vias joining the two pours, on this grid wherever there is room
 
 # Checks KiCad would otherwise report, and why each is switched off.
 DRC_IGNORE = {
@@ -133,8 +159,8 @@ DRC_IGNORE = {
 SILK_TEXT = (0.8, 0.15)  # height and line width of the reference labels
 RULES = """(version 1)
 
-# Surface-mount pads join the ground pour directly.  Fine-pitch pads are too
-# narrow for thermal spokes; through-hole pads keep theirs for hand soldering.
+# Surface-mount pads join the pours directly; fine-pitch pads are too narrow
+# for thermal spokes.  (The zones themselves also join every pad solidly.)
 (rule "smd_pads_solid_in_zones"
 	(condition "A.Pad_Type == 'SMD'")
 	(constraint zone_connection solid)
@@ -397,9 +423,75 @@ def add_ground_pour(board: pcbnew.BOARD) -> None:
         board.Add(zone)
 
 
+def rule_area(board: pcbnew.BOARD, name: str, layers, points, vias: bool = True) -> None:
+    """An area where tracks (and, unless told otherwise, vias) may not go.
+    Pads, footprints and zone fills are still allowed."""
+    area = pcbnew.ZONE(board)
+    area.SetIsRuleArea(True)
+    area.SetZoneName(name)
+    if isinstance(layers, int):
+        area.SetLayer(layers)
+    else:
+        area.SetLayerSet(layers)
+    area.SetDoNotAllowTracks(True)
+    area.SetDoNotAllowVias(vias)
+    for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowPads", "SetDoNotAllowFootprints"):
+        getattr(area, setter)(False)
+    outline = area.Outline()
+    outline.NewOutline()
+    for x, y in points:
+        outline.Append(at(x, y))
+    board.Add(area)
+
+
+def add_keepouts(board: pcbnew.BOARD) -> None:
+    """The areas the autorouter has to stay out of, and the board's labels."""
+    add_antenna_keepout(board)
+    for i, (a, b, c, d) in enumerate(BUS_BOXES, start=1):
+        rule_area(board, f"+12V copper: no tracks ({i})", pcbnew.F_Cu, ((a, b), (c, b), (c, d), (a, d)))
+    for n, x0 in enumerate(CHANNEL_X0, start=1):
+        a, b, c, d = (x0 + SWITCH_NODE[0], CHANNEL_Y0 + SWITCH_NODE[1], x0 + SWITCH_NODE[2], CHANNEL_Y0 + SWITCH_NODE[3])
+        rule_area(board, f"Fan {n} switch node: no tracks underneath", pcbnew.B_Cu, ((a, b), (c, b), (c, d), (a, d)), vias=False)
+    # What the board is, and which way round the supply goes.
+    for s, (x, y) in (("12V DC, centre +", (13.8, 5.2)), ("esp32-to-fans", (44, 65.0))):
+        label = pcbnew.PCB_TEXT(board)
+        label.SetText(s)
+        label.SetLayer(pcbnew.F_SilkS)
+        label.SetPosition(at(x, y))
+        label.SetTextSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0)))
+        label.SetTextThickness(MM(0.15))
+        board.Add(label)
+
+
+def check_keepouts(board: pcbnew.BOARD) -> None:
+    """Stop if a pad of a net the autorouter has to route reaches into one of
+    the +12 V keep-outs (it would drop that keep-out), or if a +12 V pad is
+    not on the +12 V copper."""
+    mm = pcbnew.ToMM
+    ox, oy = ORIGIN
+    problems = []
+    outline = pcbnew.SHAPE_LINE_CHAIN()
+    for x, y in BUS:
+        outline.Append(at(x, y))
+    outline.SetClosed(True)
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            if not pad.IsOnLayer(pcbnew.F_Cu):
+                continue
+            box = pad.GetBoundingBox()
+            x0, y0, x1, y1 = mm(box.GetLeft()) - ox, mm(box.GetTop()) - oy, mm(box.GetRight()) - ox, mm(box.GetBottom()) - oy
+            name = f"{fp.GetReference()} pad {pad.GetNumber()} [{pad.GetNetname()}]"
+            if pad.GetNetname() == "+12V":
+                if not outline.PointInside(pad.GetPosition()):
+                    problems.append(f"{name} is not on the +12 V copper")
+            elif any(min(x1, c) - max(x0, a) > 0 and min(y1, d) - max(y0, b) > 0 for a, b, c, d in BUS_BOXES):
+                problems.append(f"{name} reaches into a +12 V keep-out")
+    if problems:
+        raise SystemExit("\n".join(problems))
+
+
 def add_bus(board: pcbnew.BOARD) -> None:
-    """The +12 V copper on the top layer, and the strip along the bar where
-    no other net may run."""
+    """The +12 V copper on the top layer."""
     zone = pcbnew.ZONE(board)
     zone.SetLayer(pcbnew.F_Cu)
     zone.SetNet(board.FindNet("+12V"))
@@ -414,20 +506,20 @@ def add_bus(board: pcbnew.BOARD) -> None:
     zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
     zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
     board.Add(zone)
-    strip = pcbnew.ZONE(board)
-    strip.SetIsRuleArea(True)
-    strip.SetZoneName("+12V bar: no other tracks")
-    strip.SetLayer(pcbnew.F_Cu)
-    strip.SetDoNotAllowTracks(True)
-    strip.SetDoNotAllowVias(True)
-    for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowPads", "SetDoNotAllowFootprints"):
-        getattr(strip, setter)(False)
-    outline = strip.Outline()
-    outline.NewOutline()
-    x0, y0, x1, y1 = BAR_KEEPOUT
-    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
-        outline.Append(at(x, y))
-    board.Add(strip)
+
+
+def strip_net(dsn: pathlib.Path, net: str) -> None:
+    """Take a net out of the autorouter's input: its pads stay as obstacles,
+    but the router is not asked to connect them."""
+    text = dsn.read_text()
+    block = re.compile(r"\n    \(net " + re.escape(net) + r"\n(?:      .*\n)*?    \)")
+    text, n = block.subn("", text)
+    if n != 1:
+        raise SystemExit(f"{dsn}: expected one (net {net} ...) block, found {n}")
+    text, n = re.subn(r"(\(class [^\n]*?) " + re.escape(net) + r"(?=[ \n])", r"\1", text)
+    if n != 1:
+        raise SystemExit(f"{dsn}: {net} is in {n} classes")
+    dsn.write_text(text)
 
 
 def add_antenna_keepout(board: pcbnew.BOARD) -> None:
@@ -465,14 +557,18 @@ def add_antenna_keepout(board: pcbnew.BOARD) -> None:
 
 
 def prune_stitching(board: pcbnew.BOARD, placed: set[tuple[int, int]]) -> int:
-    """Remove the stitching vias that did not end up inside the ground pour
-    on both layers: they join nothing.  Returns how many were removed."""
+    """Remove the stitching vias that join nothing: on each layer the ground
+    pour has to reach beyond the via's own pad.  (Inside the +12 V copper the
+    ground zone fills only a dot round the via.)  Returns how many were
+    removed."""
     pours = [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == "GND"]
+    reach = MM(1.0)
     removed = 0
     for t in list(board.GetTracks()):
         pos = t.GetPosition()
         if t.GetClass() == "PCB_VIA" and (pos.x, pos.y) in placed:
-            if not all(z.HitTestFilledArea(z.GetLayer(), pos) for z in pours):
+            around = [pcbnew.VECTOR2I(pos.x + dx, pos.y + dy) for dx, dy in ((reach, 0), (-reach, 0), (0, reach), (0, -reach))]
+            if not all(any(z.HitTestFilledArea(z.GetLayer(), p) for p in around) for z in pours):
                 board.Remove(t)
                 removed += 1
     return removed
@@ -497,9 +593,8 @@ def add_stitching(board: pcbnew.BOARD) -> set[tuple[int, int]]:
             box = pad.GetBoundingBox()
             pads.append((mm(box.GetLeft()), mm(box.GetTop()), mm(box.GetRight()), mm(box.GetBottom())))
     ox, oy = ORIGIN
-    # Not under the antenna, and not through the +12 V bar; the wider +12 V
-    # copper around the input parts can take them.
-    keep = [(x0 - 1, y0 - 1, x1 + 1, y1 + 1) for x0, y0, x1, y1 in (ANTENNA, BUS_BOXES[-1])]
+    # Not under the antenna, and not through the +12 V copper.
+    keep = [(x0 - 1, y0 - 1, x1 + 1, y1 + 1) for x0, y0, x1, y1 in (ANTENNA, BAR_BOX, *BUS_BOXES)]
     placed: set[tuple[int, int]] = set()
     nx, ny = int((W - 4) / STITCH_PITCH), int((H - 4) / STITCH_PITCH)
     for j in range(ny + 1):
@@ -557,11 +652,12 @@ def main() -> None:
     board = build()
     shown, hidden = place_references(board)
     print(f"reference labels: {shown} on the silkscreen, {hidden} hidden for lack of room")
-    add_antenna_keepout(board)
-    add_bus(board)
+    add_keepouts(board)
+    check_keepouts(board)
     ROUTING.mkdir(parents=True, exist_ok=True)
     if "--dsn" in sys.argv:
         pcbnew.ExportSpecctraDSN(board, str(DSN))
+        strip_net(DSN, "+12V")
         print(f"wrote {DSN}")
     if SES.exists():
         pcbnew.ImportSpecctraSES(board, str(SES))
@@ -574,6 +670,7 @@ def main() -> None:
             if t.GetClass() != "PCB_VIA" and t.GetWidth() < MM(MIN_TRACK):
                 t.SetWidth(MM(MIN_TRACK))
         stitched = add_stitching(board)
+    add_bus(board)
     add_ground_pour(board)
     pcbnew.SaveBoard(str(PCB), board)
     finish_project()
