@@ -83,6 +83,31 @@ Closing a jumper is safe with the voltage section fitted.
 | 2 | 1-Wire |
 | 8, 9 | CH32V203 debug port, SWDIO and SWCLK |
 
+## Using it
+
+The SuperMini runs Tasmota with a driver for this board. **The firmware has
+not been run on hardware.**
+
+| Command | Does |
+|---|---|
+| `FanPwm<x> 0..100` | sets fan x's PWM duty in percent |
+| `FanVoltage<x> <mV>` | sets fan x's supply: 0 for off, or 3000 to 12000; needs the voltage section |
+| `FanClear<x>` | clears fan x's latched fault |
+
+* Each fan's rpm, voltage, current and state are in Tasmota's sensor JSON
+  (the `Fans` object) and on its web page.
+* States: `ok`, `off`, `nofan`, `stalled`, `short`, `overload`; without the
+  voltage section `ok`, `stopped`, `notach`.
+* Nothing is stored: after a restart every fan is at 100 % and 12 V.
+* Tie a fan to a temperature with Tasmota's rules.
+
+### Firmware
+
+| Chip | Firmware | Programmed |
+|---|---|---|
+| ESP32-C3 SuperMini | [Tasmota with the fan driver](firmware/README.md) | over its USB-C port, then over WiFi |
+| CH32V203 | [voltage controller](firmware-mcu/README.md) | with a WCH-LinkE on J4; programming it from the SuperMini is not written yet |
+
 ## Finding parts on the board
 
 * A white box on the silkscreen, titled **FAN 1** to **FAN 4**, encloses each
@@ -151,8 +176,8 @@ These have not been checked:
 | Schematic | passes KiCad's rules check, reviewed |
 | Board | placed and autorouted, passes KiCad's design rule check; footprints compared with the parts' datasheets |
 | Manufacturing files | built; not yet checked with either house |
-| CH32V203 firmware | not started |
-| Tasmota driver | not started |
+| CH32V203 firmware | [written](firmware-mcu/README.md): its control logic passes its host tests and the image builds; **not run on hardware** |
+| Tasmota driver | [written](firmware/README.md): builds against Tasmota v16.1.0; **not run on hardware** |
 | A working board on the bench | not started |
 
 ## Schematic

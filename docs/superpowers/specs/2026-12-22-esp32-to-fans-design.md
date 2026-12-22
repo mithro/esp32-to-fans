@@ -500,6 +500,39 @@ regenerate without differences; fab packages build.
     it. The ESP32 itself boots reliably, and can still be put into download
     mode, with the debug lines on GPIO8 and GPIO9.
 
+## Firmware as written (2026-12-22)
+
+Both firmwares exist and build; neither has run on hardware. Where they
+differ from the sections above:
+
+* **I2C address** of the CH32V203: 0x16. The register map is in
+  `firmware-mcu/README.md`.
+* **Short circuits.** A short through the shunt trips at 1.4 A for two ADC
+  scans (about 0.13 ms); whether that clears real fans' start-up current is
+  not known. A separate limit switches a channel off after 2 s above 0.75 A.
+  A short past the shunt (fan + to board ground) is not switched off within
+  1 ms. The duty is cut within one ADC scan (before which the model's
+  inductor current reaches 3 to 10 A), then held to about an eighth (about
+  3 A in a switch rated 4 A continuous) until the channel is switched off: 5
+  to 60 ms later on a running channel, up to 470 ms at power-up. A fault
+  there that draws less than about 2.9 A is not detected at all, because
+  the current sense is in the ground return; `firmware-mcu/README.md` lists
+  this and two other undetected cases. None of this has been tried on hardware, and the inductor
+  saturates at 1.2 A, which the model ignores: do not short a header on a
+  real board before checking it with a current-limited supply.
+* **Supply dips.** A sagging input is not a fault, but when it steps back
+  the output filter rings; the model shows 14 to 16 V at the fan briefly.
+* **GPIO20 and GPIO21**, fan 4's tach and PWM, are the ESP32-C3's UART pins.
+  Tasmota uses them as its console when no USB host is attached; the driver
+  shuts the UART down when it starts. A different pin for fan 4 would avoid
+  this, but the SuperMini has none left.
+* **Tasmota** is upstream v16.1.0 with the driver carried in this
+  repository's overlay, not a branch of the `mithro/Tasmota` fork.
+* **Not written:** programming the CH32V203 from the ESP32 over RVSWD. Use a
+  WCH-LinkE on J4 until it is. Also not written: stored setpoints, the
+  optional temperature rule (Tasmota's own rules can do both), and Home
+  Assistant discovery beyond Tasmota's own.
+
 ## Checked against datasheets (2026-12-22)
 
 * **CH32V203C8T6 pins:** all 48 match WCH's datasheet (CH32V203DS0 V3.0) and

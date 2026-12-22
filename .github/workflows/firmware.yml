@@ -1,0 +1,74 @@
+name: Firmware
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  mcu-tests:
+    name: Host tests of the CH32V203 control core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Run the tests (the core compiled with -Werror, against a model of the converters)
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run --with pytest --with cffi --with setuptools pytest firmware-mcu/tests -v
+
+  mcu-build:
+    name: Build the CH32V203 firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Install the RISC-V compiler
+        # ch32fun includes stdio.h and string.h; newlib has them.
+        run: sudo apt-get update && sudo apt-get install --yes gcc-riscv64-unknown-elf libnewlib-dev
+
+      - name: Build (fetches the pinned ch32fun)
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run firmware-mcu/build.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fanctl-ch32v203
+          path: |
+            firmware-mcu/dist/fanctl.bin
+            firmware-mcu/dist/fanctl.elf
+            firmware-mcu/dist/fanctl.map
+
+  tasmota-build:
+    name: Build tasmota32c3-fans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/build.py') }}
+
+      - name: Build (fetches the pinned Tasmota, adds the overlay, runs pioarduino)
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run firmware/build.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tasmota32c3-fans
+          path: |
+            firmware/dist/*.bin
+            firmware/dist/build-info-*.json
