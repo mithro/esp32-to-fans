@@ -135,18 +135,17 @@ was found in both houses' stores; NextPCB's by part number only.
 
 ### Files
 
-Every run of the [CI workflow](.github/workflows/ci.yml) builds these files and
-attaches them as `esp32-to-fans-manufacturing`. The links go to the list of
-successful runs on `main`: open the newest and download it from there. The
-base build's files have `base` in place of `full`.
+They are on the [latest release](https://github.com/mithro/esp32-to-fans/releases/latest),
+which the [CI workflow](.github/workflows/ci.yml) rebuilds on every push to
+`main`. The base build's files, also there, have `base` in place of `full`.
 
 | File | For |
 |---|---|
-| [`esp32-to-fans-gerbers.zip`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | the bare board, either house |
-| [`esp32-to-fans-full-bom-jlcpcb.csv`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | JLCPCB: parts |
-| [`esp32-to-fans-full-cpl-jlcpcb.csv`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | JLCPCB: placement |
-| [`esp32-to-fans-full-bom.csv`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | NextPCB: parts, with manufacturer part numbers |
-| [`esp32-to-fans-full-pos.csv`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | NextPCB: placement |
+| [`esp32-to-fans-gerbers.zip`](https://github.com/mithro/esp32-to-fans/releases/latest/download/esp32-to-fans-gerbers.zip) | the bare board, either house |
+| [`esp32-to-fans-full-bom-jlcpcb.csv`](https://github.com/mithro/esp32-to-fans/releases/latest/download/esp32-to-fans-full-bom-jlcpcb.csv) | JLCPCB: parts |
+| [`esp32-to-fans-full-cpl-jlcpcb.csv`](https://github.com/mithro/esp32-to-fans/releases/latest/download/esp32-to-fans-full-cpl-jlcpcb.csv) | JLCPCB: placement |
+| [`esp32-to-fans-full-bom.csv`](https://github.com/mithro/esp32-to-fans/releases/latest/download/esp32-to-fans-full-bom.csv) | NextPCB: parts, with manufacturer part numbers |
+| [`esp32-to-fans-full-pos.csv`](https://github.com/mithro/esp32-to-fans/releases/latest/download/esp32-to-fans-full-pos.csv) | NextPCB: placement |
 
 ### Parts to fit by hand
 
@@ -161,7 +160,7 @@ base build's files have `base` in place of `full`.
 These have not been checked:
 
 * **JLCPCB's placement preview.** Check every part's rotation in it; the
-  corrections in the [placement file](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) come from a community table.
+  corrections in the [placement file](https://github.com/mithro/esp32-to-fans/releases/latest/download/esp32-to-fans-full-cpl-jlcpcb.csv) come from a community table.
 * **NextPCB's quote.** Its parts were found in its store by part number only.
 * **The barrel jack's fit.** The [footprint](hardware/esp32-to-fans/fans.pretty/BarrelJack_DC-005C-20A.kicad_mod)'s slots are looser than the
   drawing recommends; try a real jack on a printed footprint.
