@@ -74,15 +74,20 @@ connector over the board edge. It and the fuse (F1) are not drawn.
 
 | Top | Underside |
 |---|---|
-| ![The voltage board from above](docs/images/voltage-board-3d-top.png) | ![The voltage board from below, with its two sockets](docs/images/voltage-board-3d-bottom.png) |
+| ![The voltage board from above](docs/images/voltage-board-3d-top.png) | ![The voltage board from below, with its socket and its pins](docs/images/voltage-board-3d-bottom.png) |
 
-* The board lies flat over its slot, on two sockets. The slot's two headers
-  are at right angles, so it fits only one way round.
+* The board lies flat over its slot. Plug it in with the **arrow pointing at
+  the fan's header**, like the arrow in the slot.
+* It cannot be pushed on back to front: the slot has pins at the 12 V end and a
+  socket at the other, and the board has the opposite. Make sure that both ends
+  are in and no pin is left beside a hole.
 * The base detects each board, so any mix of voltage boards and jumper caps
   works.
 * **Switch the 12 V off** before changing what is in a slot.
 * **A slot with a jumper cap has no short-circuit protection of its own**, only
   the fuse for the whole board. An overload there is reported, not switched off.
+  A shorted fan or lead will probably burn out that fan's current sense
+  resistor (R106, R206, R306 or R406) before the fuse opens.
 
 ### SuperMini pins
 
@@ -150,7 +155,7 @@ was found in both houses' stores; NextPCB's by part number only.
 
 | Board | Order | Assembled parts |
 |---|---|---|
-| **Base** | one | 76 |
+| **Base** | one | 84 |
 | **Voltage board** | one for each fan whose supply voltage you want to control | 10 |
 
 They are separate designs, so they are two orders.
@@ -183,9 +188,11 @@ which the [CI workflow](.github/workflows/ci.yml) rebuilds on every push to
 |---|---|
 | U3 | ESP32-C3 SuperMini, on its own pin headers |
 | J2, J3, J4 | 2.54 mm pin headers |
-| J102 to J402, J103 to J403 | the slots: 2-pin and 4-pin 2.54 mm headers |
+| J102 to J402 | the slots' power ends: 2-pin 2.54 mm pin headers |
+| J103 to J403 | the slots' control ends: 4-pin 2.54 mm **sockets**, 8.5 mm high |
 | jumper caps | one for each slot without a voltage board |
-| J1, J2 of each voltage board | 2-pin and 4-pin 2.54 mm sockets, 8.5 mm high, on the underside |
+| J1 of each voltage board | 2-pin 2.54 mm **socket**, 8.5 mm high, on the underside |
+| J2 of each voltage board | 4-pin 2.54 mm pin header, on the underside |
 
 ### Before ordering
 
@@ -196,8 +203,9 @@ These have not been checked:
 * **NextPCB's quote.** Its parts were found in its store by part number only.
 * **The barrel jack's fit.** The [footprint](hardware/esp32-to-fans/fans.pretty/BarrelJack_DC-005C-20A.kicad_mod)'s slots are looser than the
   drawing recommends; try a real jack on a printed footprint.
-* **The voltage board's fit in its slot.** Its holes are checked against the
-  slot's pins by script, but no pair has been plugged together.
+* **The voltage board's fit in its slot.** A script checks that it meets the slot
+  the right way round and no way back to front, but no pair has been plugged
+  together.
 * **The SuperMini's antenna position**, which comes from a third-party
   drawing.
 
@@ -228,7 +236,7 @@ number.
 | [Base: root](hardware/esp32-to-fans/esp32-to-fans.kicad_sch) | power input, 5 V regulator, SuperMini, sensor headers |
 | [Base: voltage controller](hardware/esp32-to-fans/voltage_controller.kicad_sch) | the CH32V203 and its support parts |
 | [Base: fan channel](hardware/esp32-to-fans/fan_channel.kicad_sch) | fan header, slot, voltage and current sensing, tach input and PWM driver; used four times |
-| [Voltage board](hardware/voltage-board/voltage-board.kicad_sch) | buck converter and sockets |
+| [Voltage board](hardware/voltage-board/voltage-board.kicad_sch) | buck converter and connectors |
 
 <details>
 <summary>Root sheet</summary>

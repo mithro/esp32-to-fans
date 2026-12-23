@@ -94,7 +94,7 @@ Calls made while writing this up, for the owner to check:
 | Call | Choice | Why |
 |---|---|---|
 | Pin-4 PWM drive | One AO3400A per channel, open drain | ESP32-C3 pins are not 5 V-tolerant and the fan pulls pin 4 up to as much as 5.25 V |
-| Slot | A 2-pin power header (12 V, fan supply) and, 24 mm away and at right angles, a 4-pin control header (drive, board detect, two grounds) | The cap goes on the power header; a voltage board fits only one way round |
+| Slot | A 2-pin power header (12 V, fan supply) and, 24 mm away and at right angles, a 4-pin control socket (drive, board detect, two grounds); the voltage board has a socket and pins to match | The cap goes on the power header. Turned round, a voltage board brings socket to socket and pins to pins, so it cannot be pushed on. Two pin headers at right angles, chosen first, did not prevent that (2026-12-24) |
 | Board detect | The voltage board grounds a pin that the CH32V203 pulls up | The firmware must not look for faults in a converter that is not there |
 | Current sensing | One 0.47 ohm resistor per fan, in the ground return | Voltage alone cannot show a missing fan; 0.1 ohm gave too small a signal for the 0.06 A fan |
 | Switching frequency | 50 kHz to start, set in firmware | Keeps the simple two-part gate drive cool enough; see "Gate drive" |
@@ -187,6 +187,7 @@ on they form a divider that puts the gate about 6 V below the source.
 | D1 | SS14, SMA | C2480, Basic | |
 | C1 | 100 uF 35 V electrolytic (Panasonic EEEFT1V101AP: 0.26 ohm, 300 mA ripple at 100 kHz) plus 10 uF ceramic | C128464 and C13585 | The electrolytic's resistance damps the filter. It carries roughly 0.2 A of the 0.25 A RMS ripple, against its 0.3 A rating. A polymer part (0.05 ohm) was rejected: it would leave the filter damped only by the inductor |
 | Cin | 10 uF 50 V ceramic, 1206, from +12 V to ground beside Q1 and D1 | C13585, Basic | Added at layout: closes the switched current loop locally instead of through the input bulk capacitor |
+| Rd, Rp (R111, R112) | 220 ohm in the drive line, 4.7 k in the detect line, on the base | C22962, C23162, Basic | Limit the current from and into the CH32V203's pins if a slot's contacts are shorted |
 | R4, R5 | 30 k, 10 k, with a capacitor across R5 | Basic values | 13.2 V full scale into a 3.3 V ADC |
 | Rs | 0.47 ohm 1 %, 1206, 1/4 W | C28320, Extended | 0.28 V and 0.17 W at 0.6 A; at its 1/4 W rating at 0.73 A |
 | R6, C2 | 10 k, 1 nF | Basic values | R6 limits the current into the ADC pin when a shorted header dumps C1 through Rs |
@@ -287,7 +288,7 @@ single-wire debug protocol.
 | Voltage sense, channels 1-4 | PA0-PA3 (ADC 0-3) | STM32F103-style layout, to verify |
 | Current sense, channels 1-4 | PA4-PA7 (ADC 4-7) | to verify |
 | 12 V input sense | PB0 (ADC 8) | to verify |
-| Voltage board detect, slots 1-4 | PB12-PB15, internal pull-ups | datasheet |
+| Voltage board detect, slots 1-4 | PB12-PB15, internal pull-ups, through 4.7 k | datasheet |
 | Spare ADC | PB1 (ADC 9) | to verify |
 | I2C slave | PB6 (SCL), PB7 (SDA) (I2C1, no remap) | to verify |
 | Debug and flashing | PA13 (SWDIO), PA14 (SWCLK) | to verify |
@@ -314,22 +315,30 @@ ch32fun header.
 
 ### Slots
 
-| Header | Pins |
-|---|---|
-| Power, 1 x 2 | 1 +12 V, 2 fan supply |
-| Control, 1 x 4 | 1 drive, 2 board detect, 3 ground, 4 ground |
+| End | On the base | On the voltage board | Pins |
+|---|---|---|---|
+| Power, 1 x 2 | pins | socket | 1 +12 V, 2 fan supply |
+| Control, 1 x 4 | socket | pins | 1 drive, 2 board detect, 3 ground, 4 ground |
 
 * **Voltage board fitted:** the buck converter sets the fan's voltage.
 * **Jumper cap on the power header:** the fan gets 12 V. The two cannot be
-  fitted together. There is no protection on that channel except the input fuse.
+  fitted together. There is no protection on that channel except the input fuse. A shorted fan
+  puts up to 12 V across Rs, which will probably burn out before the fuse opens.
 * **Nothing fitted:** the fan is off.
 
-The base carries plain pin headers and the voltage board sockets, so that an
-ordinary jumper cap fits the slot. The base's parts under a voltage board are all
-small (0603 and SOT-23) and sit below the sockets' height.
+The base has pins at the power end, so that an ordinary jumper cap fits. Its
+control end is a socket, for keying: with pins at both ends, a voltage board
+turned half round and slid 0.5 mm went on at both ends and put 12 V on the
+CH32V203's drive pin, and one place further along on its detect pin. With one
+of each, 12 V can only reach the voltage board's power end, however it is held.
+A board pushed on one place along the control socket can short the drive to
+ground, which Rd limits to 15 mA. An arrow in the same place on both boards
+points at the fan header. The base's parts under a voltage board are all small
+(0603 and SOT-23) and sit below the sockets' height.
 
-`scripts/generate_pcb.py` checks that the sockets meet every slot's pins, with
-the right signal on each. `scripts/export_manufacturing.py` writes separate
+`scripts/generate_pcb.py` checks that a voltage board meets every slot with the
+right signal on each pin, that it cannot go on at both ends turned round, and
+that 12 V cannot reach its control end. `scripts/export_manufacturing.py` writes separate
 manufacturing files for each board.
 
 ### ESP32-C3 SuperMini
