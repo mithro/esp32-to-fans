@@ -30,17 +30,19 @@ tests need only a host C compiler.
 
 ## What it does
 
-* **At reset** every converter is off: the pins float and the board's
-  pull-downs hold the switches open. Once running, every channel ramps to 12 V
+* **At reset** every converter is off: the pins float and a pull-down
+  on each voltage board holds its switch open. Once running, every channel ramps to 12 V
   at 20 V/s; that is the state until the host writes a setpoint.
 * **Voltage boards.** A board in slot 1 to 4 grounds PB12 to PB15; the chip's
   pull-ups hold the pin high otherwise. A board is driven once it has been seen
   for 20 ms, and starts with the ramp. Pulling it out stops the drive at the
-  next millisecond and clears its faults.
+  next millisecond. Its faults are cleared once it has been gone for 20 ms, so
+  that a poor contact cannot clear a fault and restart the fan.
 * **A slot with no voltage board** (empty, or with a jumper cap feeding the fan
   from 12 V) is still measured, and a missing fan is still flagged. There is no
   switch, so nothing can be turned off: the short-circuit checks do not run, and
-  the overload flag is only a report, which goes when the current does. The
+  the overload flag is only a report, which goes when the current does and which
+  the clear register does not hide for longer than a millisecond. The
   setpoint is kept for a board fitted later.
 * **Voltage loop.** Each millisecond, an integrating controller moves each
   channel's duty towards its setpoint, measured across the fan (the fan's +

@@ -100,7 +100,14 @@ static void check_no_load(fanctl_channel_t *c, bool powered) {
 static void check_overload(fanctl_channel_t *c) {
     if (c->current_ma <= FANCTL_OVERLOAD_MA) {
         c->overload_ms = 0;
-    } else if (c->overload_ms < FANCTL_OVERLOAD_MS && ++c->overload_ms == FANCTL_OVERLOAD_MS) {
+        return;
+    }
+    if (c->overload_ms < FANCTL_OVERLOAD_MS) {
+        c->overload_ms++;
+    }
+    // Not only when the time is reached: with no voltage board the overload
+    // goes on after the host has cleared the flag, and must show again.
+    if (c->overload_ms >= FANCTL_OVERLOAD_MS) {
         c->flags |= FANCTL_FAULT_OVERLOAD;
     }
 }
@@ -142,14 +149,22 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         c->target_mv = timed_out ? FANCTL_MAX_SETPOINT_MV : limit_setpoint(c->request_mv);
 
         if (!(avg->fitted & (1u << n))) {
-            // An empty slot, or one with a jumper cap that feeds the fan
-            // from 12 V: measure and report, control nothing.
+            c->fitted_ms = 0;
             if (c->flags & FANCTL_FLAG_FITTED) {
-                channel_off(c); // just pulled out; its faults go with it
+                // Pulled out, or the detect contact has opened for a moment.
+                // Stop the drive at once, but keep a latched fault until the
+                // board has surely gone: a poor contact must not clear it.
+                channel_off(c);
+                duty[n] = 0;
+                if (++c->absent_ms < FANCTL_FITTED_MS) {
+                    any_fault = any_fault || (c->flags & FANCTL_FAULT_MASK);
+                    continue;
+                }
                 c->flags = 0;
                 c->trip_count = 0;
             }
-            c->fitted_ms = 0;
+            // An empty slot, or one with a jumper cap that feeds the fan
+            // from 12 V: measure and report, control nothing.
             c->duty = 0;
             duty[n] = 0;
             check_no_load(c, node_mv >= FANCTL_POWERED_MV);
@@ -160,12 +175,14 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
             any_fault = any_fault || (c->flags & FANCTL_FAULT_MASK);
             continue;
         }
-        if (!(c->flags & FANCTL_FLAG_FITTED)) {
+        c->absent_ms = 0;
+        if (c->fitted_ms < FANCTL_FITTED_MS && ++c->fitted_ms < FANCTL_FITTED_MS) {
             // Wait for the contacts to settle.
             duty[n] = 0;
-            if (++c->fitted_ms < FANCTL_FITTED_MS) {
-                continue;
-            }
+            any_fault = any_fault || (c->flags & FANCTL_FAULT_MASK);
+            continue;
+        }
+        if (!(c->flags & FANCTL_FLAG_FITTED)) {
             channel_off(c);
             c->flags = FANCTL_FLAG_FITTED;
         }

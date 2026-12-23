@@ -46,7 +46,7 @@
 #define FANCTL_NO_LOAD_MA 8
 #define FANCTL_NO_LOAD_MS 500
 #define FANCTL_POWERED_MV 2000         // with no voltage board: a fan supply above this is on
-#define FANCTL_FITTED_MS 20            // a voltage board has to be seen this long before it is driven
+#define FANCTL_FITTED_MS 20            // a voltage board has to be seen this long before it is driven, and missed this long before it is forgotten
 #define FANCTL_VIN_LOW_MV 10500
 #define FANCTL_VIN_OK_MV 11000
 #define FANCTL_HOST_TIMEOUT_DEFAULT_DS 100 // tenths of a second; 0 disables
@@ -55,7 +55,7 @@
 // Per channel.  The fault bits latch and hold the channel off until cleared.
 // A slot with no voltage board has nothing to control: its voltage and current
 // are still measured, NO_LOAD still works, and FAULT_OVERLOAD is only a
-// report that goes when the current does.
+// report that goes when the current does, not when it is cleared.
 #define FANCTL_FLAG_ON 0x01        // the channel is being driven
 #define FANCTL_FLAG_SETTLED 0x02   // the ramp has finished
 #define FANCTL_FLAG_NO_LOAD 0x04   // voltage present, no current: no fan
@@ -104,7 +104,8 @@ typedef struct {
     uint16_t node_mv;     // fan + against board ground, at the last tick
     uint8_t collapse_count;
     uint16_t no_load_ms;
-    uint8_t fitted_ms;
+    uint8_t fitted_ms;    // how long the board has been seen without a break
+    uint8_t absent_ms;    // how long a fitted board has not been seen
 } fanctl_channel_t;
 
 typedef struct {

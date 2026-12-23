@@ -383,7 +383,92 @@ def test_pulling_a_board_out_stops_its_drive_and_clears_its_fault():
     assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
     sim.fitted[0] = sim.fitted[1] = False
     sim.run(1)
-    assert sim.flags(0) == 0 and sim.duty[:2] == [0, 0]
+    assert sim.duty[:2] == [0, 0], "the drive stops at once"
+    sim.run(K["FANCTL_FITTED_MS"])
+    assert sim.flags(0) == 0, "and the fault goes once the board is surely out"
+    assert not sim.status() & K["FANCTL_STATUS_ANY_FAULT"]
     sim.ch[0].load, sim.fitted[0] = 20.0, True
     keep_alive(sim, 1500)
     assert sim.ch[0].v_fan > 11.0
+
+
+def test_brief_loss_of_the_detect_contact_keeps_a_latched_fault():
+    """Whatever the contact does for less than FANCTL_FITTED_MS, a shorted
+    channel stays off until the host clears it."""
+    for gap in (1, 5, 15, K["FANCTL_FITTED_MS"] - 1):
+        sim = Sim()
+        keep_alive(sim, 1000)
+        sim.ch[0].load = 0.05
+        sim.run(50)
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
+        sim.fitted[0] = False
+        sim.run(gap)
+        assert sim.duty[0] == 0
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
+        assert sim.status() & K["FANCTL_STATUS_ANY_FAULT"]
+        sim.fitted[0], sim.ch[0].load = True, 20.0
+        keep_alive(sim, 1500)
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"], gap
+        assert sim.ch[0].v_fan < 0.5
+        sim.write8(K["FANCTL_REG_CLEAR"], 1)
+        keep_alive(sim, 1500)
+        assert sim.ch[0].v_fan > 11.0
+
+
+def test_bouncing_detect_contact_never_drives():
+    """15 ms of contact, over and over, whether the board is going in or
+    already running: no drive until it has stayed put."""
+    for running in (False, True):
+        sim = Sim()
+        sim.fitted[0] = running
+        sim.run(1000)
+        for _ in range(6):
+            sim.fitted[0] = False
+            sim.run(2)
+            assert sim.duty[0] == 0
+            sim.fitted[0] = True
+            for _ in range(15):
+                sim.run(1)
+                assert sim.duty[0] == 0
+        sim.run(1000)
+        assert sim.ch[0].v_fan > 11.0
+
+
+def test_short_on_a_jumpered_slot_does_not_latch():
+    """Nothing here can switch the fan off, so nothing may claim to have: the
+    overload is reported while it lasts and the short flag stays clear."""
+    sim = Sim()
+    sim.fitted[0], sim.ch[0].jumper = False, True
+    keep_alive(sim, 500)
+    sim.ch[0].load = 0.05
+    keep_alive(sim, 3000)
+    assert not sim.flags(0) & K["FANCTL_FAULT_SHORT"]
+    assert sim.flags(0) & K["FANCTL_FAULT_OVERLOAD"]
+    sim.ch[0].load = 20.0
+    keep_alive(sim, 100)
+    assert not sim.flags(0) & K["FANCTL_FAULT_MASK"]
+    assert not sim.status() & K["FANCTL_STATUS_ANY_FAULT"]
+
+
+def test_clearing_does_not_hide_an_overload_that_goes_on():
+    sim = Sim(loads=(12.0, 20.0, 20.0, 20.0))
+    sim.fitted[0], sim.ch[0].jumper = False, True
+    keep_alive(sim, 3000)
+    assert sim.flags(0) & K["FANCTL_FAULT_OVERLOAD"]
+    sim.write8(K["FANCTL_REG_CLEAR"], 1)
+    keep_alive(sim, 100)
+    assert sim.flags(0) & K["FANCTL_FAULT_OVERLOAD"]
+    assert sim.status() & K["FANCTL_STATUS_ANY_FAULT"]
+
+
+def test_setpoint_is_kept_for_a_board_fitted_later():
+    sim = Sim()
+    sim.fitted[1] = False
+    sim.run(100)
+    sim.set_mv(1, 6000)
+    sim.run(500)
+    assert sim.duty[1] == 0
+    assert sim.read16(sim.chreg(1, "SETPOINT")) == 6000
+    sim.fitted[1] = True
+    sim.run(1500)
+    assert abs(sim.ch[1].v_fan - 6.0) < 0.2

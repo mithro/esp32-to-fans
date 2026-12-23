@@ -81,7 +81,7 @@ static void pwm_init(void) {
     TIM1->CTLR1 = TIM_ARPE | TIM_CEN;
 
     // Only now give the pins to the timer.  Until here they float, and the
-    // 10k pull-downs on the board hold every converter off.
+    // 10k pull-down on each voltage board (R3) holds its converter off.
     funPinMode(PA8, GPIO_CFGLR_OUT_10Mhz_AF_PP);
     funPinMode(PA9, GPIO_CFGLR_OUT_10Mhz_AF_PP);
     funPinMode(PA10, GPIO_CFGLR_OUT_10Mhz_AF_PP);
@@ -258,8 +258,8 @@ int main(void) {
         funPinMode(unused[k], GPIO_CFGLR_IN_PUPD);
         funDigitalWrite(unused[k], FUN_LOW);
     }
-    // PB12 to PB15: a voltage board in slot 1 to 4 grounds its pin; the
-    // pull-ups here hold it high otherwise.
+    // PB12 to PB15: a voltage board in slot 1 to 4 grounds its pin, through
+    // 4.7k on the base; the pull-ups here hold it high otherwise.
     for (int pin = PB12; pin <= PB15; pin++) {
         funPinMode(pin, GPIO_CFGLR_IN_PUPD);
         funDigitalWrite(pin, FUN_HIGH);
