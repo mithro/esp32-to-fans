@@ -117,9 +117,11 @@ not been run on hardware.**
 * 28 labels are left off the silkscreen for lack of room, among them Q x03,
   R x02, R x05, R x07 and R x08 of every fan. Find those in the KiCad board
   file.
-* The revision is printed under the board's name, as `git describe` gave it
-  when the board was made, for example `v0.0-63-g4dd07af`. The pictures here
-  show `rev0`.
+* J2, J3 and J4 are titled **I2C**, **1-WIRE** and **CH32 DEBUG**, with each
+  pin's signal beside it; DQ is 1-Wire data, DIO and CLK are SWDIO and SWCLK.
+* The board's name is printed up both side margins, with the revision beside
+  it, as `git describe` gave it when the board was made, for example
+  `v0.0-63-g4dd07af`. The pictures here show `rev0`.
 
 ## Getting one made
 
