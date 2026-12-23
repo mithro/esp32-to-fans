@@ -9,6 +9,9 @@ jobs:
   hardware:
     name: Regenerate and verify the diagram, schematic and board
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.describe.outputs.tag }}
+      describe: ${{ steps.describe.outputs.describe }}
     steps:
       # The whole history and the tags: the revision on the silkscreen is
       # `git describe`.
@@ -18,6 +21,12 @@ jobs:
           # In a pull request, the branch's own head and not GitHub's
           # temporary merge commit, whose hash is in no branch.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Work out the version
+        id: describe
+        run: |
+          echo "tag=$(git describe --tags --abbrev=0)" >> "$GITHUB_OUTPUT"
+          echo "describe=$(git describe --tags --long)" >> "$GITHUB_OUTPUT"
 
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -51,3 +60,62 @@ jobs:
         with:
           name: esp32-to-fans-manufacturing
           path: dist/
+
+  release:
+    name: Publish the manufacturing package on the release
+    needs: hardware
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # One at a time, so that two pushes close together do not mix their files,
+    # and all of them: the script skips a commit that is no longer the newest,
+    # so a run must not be cancelled in favour of an older one.
+    concurrency:
+      group: release
+      queue: max
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.hardware.outputs.tag }}
+      DESCRIBE: ${{ needs.hardware.outputs.describe }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: esp32-to-fans-manufacturing
+          path: dist
+
+      # Every push to main refreshes the release of the latest version tag:
+      # it is renamed to the full `git describe` of the build, which is also
+      # the revision on the silkscreen, and its files are replaced.  CI
+      # creates no tags.  The files keep the same names from build to build,
+      # because the README links to them under releases/latest/download/.
+      - name: Create or update the release
+        run: |
+          set -o pipefail
+          # An older run that finishes late, or is run again, must not replace
+          # newer files.
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main has moved on to $head, whose own run publishes the release"
+            exit 0
+          fi
+          (cd dist && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .)
+          {
+            echo "Manufacturing files for JLCPCB and NextPCB, for the full and the base build. **Design only: no board has been built or tested yet.**"
+            echo
+            echo "Read [Getting one made](https://github.com/$GITHUB_REPOSITORY#getting-one-made) before ordering."
+            echo
+            echo "The revision on the silkscreen is \`$DESCRIBE\`. Built from commit $GITHUB_SHA on \`main\`."
+          } > notes.md
+          if gh release view "$TAG" > /dev/null; then
+            # Replace the files first, then remove any that are no longer built.
+            gh release upload "$TAG" dist/* --clobber
+            gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r old; do
+              if [ ! -e "dist/$old" ]; then gh release delete-asset "$TAG" "$old" --yes; fi
+            done
+            # --draft=false: a run killed while creating the release leaves a draft.
+            gh release edit "$TAG" --title "$DESCRIBE" --notes-file notes.md --latest --draft=false
+          else
+            gh release create "$TAG" --verify-tag --title "$DESCRIBE" --notes-file notes.md --latest dist/*
+          fi
