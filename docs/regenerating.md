@@ -32,8 +32,9 @@ order boards only from an export of a clean, committed tree.
 
 CI builds the same package and, on every push to `main`, puts it on the release
 of the latest version tag, renamed to the new `git describe`. To start a new
-release, push a tag such as `v0.1` on `main` before the next push to it, or
-re-run CI on the tagged commit.
+release, push a tag such as `v0.1` on the newest commit of `main`. The next
+push to `main` then creates its release; to create it at once, re-run all jobs
+of the latest CI run on `main`.
 
 The SuperMini, the pin headers and the jumpers are left out of the BOM: they
 are fitted by hand. Check JLCPCB's placement preview part by part before

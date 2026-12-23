@@ -66,9 +66,12 @@ jobs:
     needs: hardware
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # One at a time, so that two pushes close together do not mix their files.
+    # One at a time, so that two pushes close together do not mix their files,
+    # and all of them: the script skips a commit that is no longer the newest,
+    # so a run must not be cancelled in favour of an older one.
     concurrency:
       group: release
+      queue: max
     permissions:
       contents: write
     env:
@@ -89,6 +92,14 @@ jobs:
       # because the README links to them under releases/latest/download/.
       - name: Create or update the release
         run: |
+          set -o pipefail
+          # An older run that finishes late, or is run again, must not replace
+          # newer files.
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main has moved on to $head, whose own run publishes the release"
+            exit 0
+          fi
           (cd dist && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .)
           {
             echo "Manufacturing files for JLCPCB and NextPCB, for the full and the base build. **Design only: no board has been built or tested yet.**"
@@ -98,11 +109,13 @@ jobs:
             echo "The revision on the silkscreen is \`$DESCRIBE\`. Built from commit $GITHUB_SHA on \`main\`."
           } > notes.md
           if gh release view "$TAG" > /dev/null; then
+            # Replace the files first, then remove any that are no longer built.
+            gh release upload "$TAG" dist/* --clobber
             gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r old; do
-              gh release delete-asset "$TAG" "$old" --yes
+              if [ ! -e "dist/$old" ]; then gh release delete-asset "$TAG" "$old" --yes; fi
             done
-            gh release upload "$TAG" dist/*
-            gh release edit "$TAG" --title "$DESCRIBE" --notes-file notes.md --latest
+            # --draft=false: a run killed while creating the release leaves a draft.
+            gh release edit "$TAG" --title "$DESCRIBE" --notes-file notes.md --latest --draft=false
           else
             gh release create "$TAG" --verify-tag --title "$DESCRIBE" --notes-file notes.md --latest dist/*
           fi
