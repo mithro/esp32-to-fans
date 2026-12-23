@@ -54,11 +54,11 @@ HAND_FITTED = {
     "esp32-to-fans": {
         r"^U3$": "the SuperMini is a bought module, soldered on its own pin headers",
         r"^J[234]$": "plain 2.54 mm pin headers",
-        r"^J\d0[23]$": "the slots: plain 2.54 mm pin headers, and a jumper cap for each slot left empty",
+        r"^J\d0[23]$": "the slots: a plain 2.54 mm pin header and socket, and a jumper cap for each slot left empty",
         r"^H\d+$": "mounting holes",
     },
     "voltage-board": {
-        r"^J[12]$": "plain 2.54 mm sockets, on the underside",
+        r"^J[12]$": "a plain 2.54 mm socket and pin header, on the underside",
     },
 }
 

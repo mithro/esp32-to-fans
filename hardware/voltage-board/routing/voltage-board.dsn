@@ -64,7 +64,7 @@
     (component Inductor_SMD:L_Changjiang_FNR6045S
       (place L1 105400 -74100 front 180 (PN "68uH 1A"))
     )
-    (component Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical
+    (component Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical
       (place J2 105090 -86500 back 90 (PN Control))
     )
     (component Connector_PinSocket_2.54mm:PinSocket_1x02_P2.54mm_Vertical
@@ -140,18 +140,18 @@
       (pin RoundRect[T]Pad_1700.000000x5700.000000_250.000000_um_0.000000_0 1 -2250 0)
       (pin RoundRect[T]Pad_1700.000000x5700.000000_250.000000_um_0.000000_0 2 2250 0)
     )
-    (image Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical
+    (image Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical
       (outline (polygon signal 0  -1765 -9385  -1765 1765  1765 1765  1765 -9385))
-      (outline (path signal 120  -1330 -1270  -1330 -8950))
-      (outline (path signal 120  -1330 -1270  1330 -1270))
-      (outline (path signal 120  -1330 -8950  1330 -8950))
-      (outline (path signal 120  0 1330  1330 1330))
-      (outline (path signal 120  1330 1330  1330 0))
-      (outline (path signal 120  1330 -1270  1330 -8950))
-      (outline (path signal 100  -1270 1270  635 1270))
-      (outline (path signal 100  -1270 -8890  -1270 1270))
-      (outline (path signal 100  635 1270  1270 635))
-      (outline (path signal 100  1270 635  1270 -8890))
+      (outline (path signal 120  -1380 1380  0 1380))
+      (outline (path signal 120  -1380 0  -1380 1380))
+      (outline (path signal 120  -1380 -1270  -1380 -9000))
+      (outline (path signal 120  -1380 -1270  1380 -1270))
+      (outline (path signal 120  -1380 -9000  1380 -9000))
+      (outline (path signal 120  1380 -1270  1380 -9000))
+      (outline (path signal 100  -1270 635  -635 1270))
+      (outline (path signal 100  -1270 -8890  -1270 635))
+      (outline (path signal 100  -635 1270  1270 1270))
+      (outline (path signal 100  1270 1270  1270 -8890))
       (outline (path signal 100  1270 -8890  -1270 -8890))
       (pin Rect[A]Pad_1700.000000x1700.000000_um 1 0 0)
       (pin Round[A]Pad_1700.000000_um 2 0 -2540)

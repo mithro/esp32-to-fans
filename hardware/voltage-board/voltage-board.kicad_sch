@@ -2645,7 +2645,7 @@
 			(at 53.34 106.56 0)
 			(effects (font (size 1.27 1.27)))
 		)
-		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical"
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
 			(at 53.34 111.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -2653,7 +2653,7 @@
 			(at 53.34 111.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Description" "Socket, control end.  Pin 2 is grounded to show the base that a board is fitted"
+		(property "Description" "Pins, control end.  Pin 2 is grounded to show the base that a board is fitted"
 			(at 53.34 111.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -3429,7 +3429,7 @@
 		(effects (font (size 2 2) (bold yes)) (justify left bottom))
 		(uuid "0753bb67-fb3b-5caa-a191-b1e0fa908388")
 	)
-	(text "Sockets, on the underside"
+	(text "On the underside: socket J1, pins J2"
 		(exclude_from_sim no)
 		(at 48.26 41.91 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))

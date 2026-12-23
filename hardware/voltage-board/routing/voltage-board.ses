@@ -18,7 +18,7 @@
     (component "Inductor_SMD:L_Changjiang_FNR6045S"
       (place L1 1054000 -741000 front 180)
     )
-    (component "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical"
+    (component "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
       (place J2 1050900 -865000 back 90)
     )
     (component "Connector_PinSocket_2.54mm:PinSocket_1x02_P2.54mm_Vertical"

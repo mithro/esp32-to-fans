@@ -11,7 +11,7 @@ Writes to docs/images/:
   * esp32-to-fans-3d-top.png          the base from above
   * esp32-to-fans-3d-iso.png          the base from the front left corner
   * voltage-board-3d-top.png          the voltage board from above
-  * voltage-board-3d-bottom.png       and from below, with its sockets
+  * voltage-board-3d-bottom.png       and from below, with its connectors
 
 The fan channel sheet is used four times; the four differ only in their
 reference numbers and net names, so one is drawn.

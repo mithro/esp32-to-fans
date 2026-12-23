@@ -27,7 +27,7 @@ meant to be on; verify_schematic.py checks that the wires drawn here give
 exactly that netlist.
 
 LCSC part numbers are JLCPCB's, checked against its parts search on
-2026-12-22; "Basic" and "Extended" refer to its assembly library.
+2026-12-22 (C22962 on 2026-12-24); "Basic" and "Extended" refer to its assembly library.
 """
 
 from __future__ import annotations
@@ -91,14 +91,14 @@ FP_SMA = "Diode_SMD:D_SMA"
 FP_HDR = "Connector_PinHeader_2.54mm:PinHeader_1x{n:02d}_P2.54mm_Vertical"
 FP_SOCKET = "Connector_PinSocket_2.54mm:PinSocket_1x{n:02d}_P2.54mm_Vertical"
 
-R_10K, R_4K7, R_30K, R_100K, R_470 = "C25804", "C23162", "C22984", "C25803", "C17710"
+R_10K, R_4K7, R_30K, R_100K, R_470, R_220 = "C25804", "C23162", "C22984", "C25803", "C17710", "C22962"
 C_100N, C_10N, C_1N, C_1U, C_4U7, C_10U_0805, C_10U_1206 = "C14663", "C57112", "C1588", "C15849", "C1779", "C15850", "C13585"
 
 # Manufacturer and part number behind each LCSC number, as JLCPCB lists them.
 # NextPCB matches its BOM on these; scripts/export_manufacturing.py uses them.
 MPN = {
     "C25804": ("UNI-ROYAL", "0603WAF1002T5E"), "C23162": ("UNI-ROYAL", "0603WAF4701T5E"), "C22984": ("UNI-ROYAL", "0603WAF3002T5E"),
-    "C25803": ("UNI-ROYAL", "0603WAF1003T5E"), "C17710": ("UNI-ROYAL", "0805W8F4700T5E"), "C28320": ("UNI-ROYAL", "1206W4F470LT5E"),
+    "C25803": ("UNI-ROYAL", "0603WAF1003T5E"), "C17710": ("UNI-ROYAL", "0805W8F4700T5E"), "C22962": ("UNI-ROYAL", "0603WAF2200T5E"), "C28320": ("UNI-ROYAL", "1206W4F470LT5E"),
     "C14663": ("YAGEO", "CC0603KRX7R9BB104"), "C57112": ("FH", "0603B103K500NT"), "C1588": ("Samsung Electro-Mechanics", "CL10B102KB8NNNC"),
     "C15849": ("Samsung Electro-Mechanics", "CL10A105KB8NNNC"), "C1779": ("Samsung Electro-Mechanics", "CL21A475KAQNNNE"),
     "C15850": ("Samsung Electro-Mechanics", "CL21A106KAYNNNE"), "C13585": ("Samsung Electro-Mechanics", "CL31A106KBHNNNE"),
@@ -140,6 +140,7 @@ def fan_channel_sheet() -> Sheet:
     ref = lambda kind, i: f"{kind}{{n}}{i:02d}"  # noqa: E731
     net = lambda name: name + "{n}"  # noqa: E731
     vfan, fgnd, buck, present, vs, cs = (net(name) for name in ("VFAN", "FANGND", "BUCK", "PRESENT", "VSENSE", "ISENSE"))
+    drv, det = net("DRV"), net("DET")  # BUCK and PRESENT, past their series resistors
     tachin, tach, pwm, pwmout = net("TACHIN"), net("TACH"), net("PWM"), net("PWMOUT")
     PORT = 12  # the column of the sheet's ports
     Y_PWM, Y_TACH, Y_FAN, Y_VSENSE, Y_GND = 14, 25, 37, 51, 56  # the rows
@@ -184,16 +185,22 @@ def fan_channel_sheet() -> Sheet:
     s.power("+12V", (38, y - 2))
     s.wire(s.P(j2, "2"), (inner, Y_FAN))
     s.label("VFAN", (43, Y_FAN))
-    j3 = s.add(ref("J", 3), CONN4, "Control", (32, Y_FAN + 5), {"1": buck, "2": present, "3": "GND", "4": "GND"}, FP_HDR.format(n=4),
-               description="Slot, control end.  A voltage board joins pin 2 to ground, which is how the CH32V203 sees it", ref_at=(3.0, -1.2, "left"), val_at=(3.0, 1.2, "left"))
-    for pin, name, shape in (("1", "BUCK", "input"), ("2", "PRESENT", "output")):
-        x, y = s.P(j3, pin)
+    # A socket here and pins at the power end; the voltage board has the
+    # opposite.  Turned round, it brings socket to socket and pins to pins.
+    j3 = s.add(ref("J", 3), CONN4, "Control", (34, Y_FAN + 5), {"1": drv, "2": det, "3": "GND", "4": "GND"}, FP_SOCKET.format(n=4),
+               description="Slot, control end: a socket.  A voltage board joins pin 2 to ground, which is how the CH32V203 sees it", ref_at=(3.0, -1.2, "left"), val_at=(3.0, 1.2, "left"))
+    r11 = flat(s, ref("R", 11), R, "220", (24, s.P(j3, "1")[1] - 2), buck, drv, FP_R0603, R_220, "Limits the current from the CH32V203 pin if the drive is shorted")
+    r12 = flat(s, ref("R", 12), R, "4.7k", (24, s.P(j3, "2")[1] + 4), present, det, FP_R0603, R_4K7, "Limits the current into the CH32V203 pin; its internal pull-up is 30k or more")
+    for part, pin, name, shape, turn, net_name in ((r11, "1", "BUCK", "input", 28, "DRV"), (r12, "2", "PRESENT", "output", 28, "DET")):
+        x, y = s.P(part, "1")
         s.wire((PORT, y), (x, y))
         s.port(name, (PORT, y), shape, rot=180)
+        s.wire(s.P(part, "2"), (turn, y), (turn, s.P(j3, pin)[1]), s.P(j3, pin))
+        s.label(net_name, (28, s.P(j3, pin)[1]))
     x, y = s.P(j3, "3")
-    s.wire((x, y), (28, y), (28, y + 2.5))
-    s.wire(s.P(j3, "4"), (28, y + 1))
-    s.power("GND", (28, y + 2.5))
+    s.wire((x, y), (30, y), (30, y + 3))
+    s.wire(s.P(j3, "4"), (30, y + 1))
+    s.power("GND", (30, y + 3))
 
     # Voltage sense.
     s.text("Voltage sense", (54, Y_FAN - 1.5), size=2.0, bold=True)
@@ -232,7 +239,7 @@ def voltage_board_sheet() -> Sheet:
     Y, Y_BUCK = 24, 37  # the row the supply runs along, and the control signal's
 
     s.text("Slot", (10, 9), size=2.0, bold=True)
-    s.text("Sockets, on the underside", (10, 10.5))
+    s.text("On the underside: socket J1, pins J2", (10, 10.5))
     s.text("Buck converter", (40, 9), size=2.0, bold=True)
     s.text("The CH32V203 on the base board switches Q1 at 50 kHz and closes the loop.", (40, 10.5))
 
@@ -263,8 +270,8 @@ def voltage_board_sheet() -> Sheet:
     s.power("GND", s.P(q2, "S"))
 
     # Control end of the slot.
-    j2 = s.add("J2", CONN4, "Control", (12, Y_BUCK + 1), {"1": "BUCK", "2": "GND", "3": "GND", "4": "GND"}, FP_SOCKET.format(n=4), mirror=True,
-               description="Socket, control end.  Pin 2 is grounded to show the base that a board is fitted", ref_at=(0, -7.4, ""), val_at=(0, -5.2, ""))
+    j2 = s.add("J2", CONN4, "Control", (12, Y_BUCK + 1), {"1": "BUCK", "2": "GND", "3": "GND", "4": "GND"}, FP_HDR.format(n=4), mirror=True,
+               description="Pins, control end.  Pin 2 is grounded to show the base that a board is fitted", ref_at=(0, -7.4, ""), val_at=(0, -5.2, ""))
     s.wire(s.P(j2, "1"), s.P(q2, "G"))
     s.label("BUCK", (18, Y_BUCK))
     r3 = up(s, "R3", R, "10k", (36, Y_BUCK + 2.5), "BUCK", "GND", FP_R0603, R_10K, "Holds the converter off while the CH32V203 pin floats")

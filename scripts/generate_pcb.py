@@ -75,12 +75,14 @@ PLACE: dict[str, tuple[float, float, float]] = {
 }
 # One fan channel, relative to its left edge and to CHANNEL_Y0.
 CHANNEL: dict[str, tuple[float, float, float]] = {
-    # The slot: power end on the +12 V bar, control end 24 mm below.  The two
-    # rows are at right angles, so a voltage board fits only one way round.
+    # The slot: power end on the +12 V bar, control end 24 mm below.  The
+    # power end has pins and the control end a socket, and the voltage board
+    # the opposite, so a board turned round cannot be pushed on: check_fit().
     "J{n}02": (12.6, 1.7, 0), "J{n}03": (5.44, 26.0, 90),
     # The fan header, with the current sense resistor in its ground return.
     "J{n}01": (4.2, 33.5, 0), "R{n}06": (1.6, 27.5, 90),
     # Under the voltage board: tach input and PWM driver on the right ...
+    "R{n}11": (9.3, 16.4, 180), "R{n}12": (9.3, 12.4, 180),  # in the drive and detect lines
     "R{n}08": (14.6, 8.5, 0), "R{n}09": (14.6, 10.5, 0), "Q{n}03": (14.6, 14.2, 0), "R{n}10": (14.6, 17.6, 0),
     # ... and voltage and current sense on the left.
     "R{n}04": (4.0, 8.5, 0), "R{n}05": (4.0, 10.5, 0), "C{n}03": (4.0, 12.5, 0), "R{n}07": (4.0, 15.5, 0), "C{n}04": (4.0, 17.5, 0),
@@ -132,6 +134,9 @@ SYMBOL_BOXES = [(14.8, 1.3, 17.6, 2.7), (7.8, 4.1, 18.7, 7.4)]  # room kept for 
 SYMBOL_LINE = 0.2
 # In each fan's box: its number, beside the header where a voltage board does
 # not cover it, and what the slot takes.
+# The arrow, in the same place on both boards, points at the fan's header.
+ARROW = (16.6, 22.5)  # the middle of its base line, relative to the channel
+ARROW_SIZE = (1.8, 1.6)  # width and length
 SLOT_END = CHANNEL_Y0 + PLUG_IN[1] + PLUG_IN[3]  # where the voltage board stops
 for n, x0 in enumerate(CHANNEL_X0, start=1):
     y0 = CHANNEL_Y0
@@ -322,7 +327,25 @@ def add_supply_symbols(board: pcbnew.BOARD) -> None:
     line(x + reach, y - 0.5, x + reach, y + 0.5)
 
 
+def add_arrow(board: pcbnew.BOARD, x: float, y: float) -> None:
+    """A solid arrowhead pointing down from the middle of its base line."""
+    w, h = ARROW_SIZE
+    arrow = pcbnew.PCB_SHAPE(board)
+    arrow.SetShape(pcbnew.SHAPE_T_POLY)
+    arrow.SetPolyPoints([at(x - w / 2, y), at(x + w / 2, y), at(x, y + h)])
+    arrow.SetFilled(True)
+    arrow.SetLayer(pcbnew.F_SilkS)
+    arrow.SetWidth(0)
+    board.Add(arrow)
+
+
+def arrow_box(x: float, y: float) -> tuple[float, float, float, float]:
+    return (x - ARROW_SIZE[0] / 2 - 0.2, y - 0.2, x + ARROW_SIZE[0] / 2 + 0.2, y + ARROW_SIZE[1] + 0.2)
+
+
 def draw_base(board: pcbnew.BOARD) -> None:
+    for x0 in CHANNEL_X0:
+        add_arrow(board, x0 + ARROW[0], CHANNEL_Y0 + ARROW[1])
     add_fan_boxes(board)
     add_supply_symbols(board)
 
@@ -352,10 +375,10 @@ def check_pin_names(board: pcbnew.BOARD) -> None:
 # --------------------------------------------------------------------------
 # The voltage board.  12 V comes in at the top; the switch, diode, inductor
 # and output capacitor run down the left, and the output comes back up the
-# right to the other pin of the power socket.  The sockets are underneath.
+# right to the other pin of the power socket.  The connectors are underneath.
 # --------------------------------------------------------------------------
 def plug_in(ref: str) -> tuple[float, float, float]:
-    """Where a voltage board's socket has to be to meet the slot's pins."""
+    """Where a voltage board's connector has to be to meet the slot's."""
     x, y, rot = CHANNEL[ref]
     return (round(x - PLUG_IN[0], 3), round(y - PLUG_IN[1], 3), rot)
 
@@ -371,13 +394,19 @@ VB_CLASSES = {
     "Power": (0.8, 0.2, r"^(SW|VFAN)$", 2),
 }
 VB_TEXT = [
-    ("VOLTAGE", 14.0, 19.2, (1.0, 1.0), 0, 7), ("BOARD", 14.0, 20.8, (1.0, 1.0), 0, 5),
+    ("VOLTAGE", 14.0, 18.4, (1.0, 1.0), 0, 7), ("BOARD", 14.0, 20.0, (1.0, 1.0), 0, 5),
+    ("TO FAN", 14.7, 22.2, (1.0, 0.8), 0, 6),
     ("12V", 15.0, 1.5, PIN_NAME_SIZE, 0, 3), ("FAN", 12.25, 6.6, PIN_NAME_SIZE, 0, 3),
 ]
 
 
+VB_ARROW = (ARROW[0] - PLUG_IN[0], ARROW[1] - PLUG_IN[1])
+
+
 def draw_voltage_board(board: pcbnew.BOARD) -> None:
-    """The project's name and the revision, on the bottom, where there is room."""
+    """The arrow, and the project's name and the revision, on the bottom, where
+    there is room."""
+    add_arrow(board, *VB_ARROW)
     for s, x, size in (("esp32-to-fans", 2.6, 1.2), ("${GIT_DESCRIBE}", 6.0, 1.0)):
         label = pcbnew.PCB_TEXT(board)
         label.SetText(s)
@@ -401,39 +430,76 @@ WIRES = [
 BASE = BoardSpec(
     project=gen.project, out=gen.OUT, width=W, height=H, seed=20261222, place=PLACE, classes=CLASSES, text=BOARD_TEXT,
     footprints={"ESP32-C3-SuperMini": supermini_footprint(), "BarrelJack_DC-005C-20A": jack_footprint(), "FanPinHeader_Molex_47053-1000": fan_header_footprint()},
-    reserved=SYMBOL_BOXES, may_label=may_label_base, draw=draw_base, check=check_pin_names,
+    reserved=SYMBOL_BOXES + [arrow_box(x0 + ARROW[0], CHANNEL_Y0 + ARROW[1]) for x0 in CHANNEL_X0], may_label=may_label_base, draw=draw_base, check=check_pin_names,
     bus=BUS, bus_boxes=BUS_BOXES, wires=WIRES, no_stitching=[BAR_BOX], antenna=ANTENNA, thermal=[THERMAL],
 )
 VOLTAGE_BOARD = BoardSpec(
     project=gen.voltage_board, out=gen.BOARD_OUT, width=PLUG_IN[2], height=PLUG_IN[3], seed=20261223, place=VB_PLACE, classes=VB_CLASSES, text=VB_TEXT,
-    underside={"J1", "J2"}, draw=draw_voltage_board,
-    no_stitching=[(11.9, 19.4, 16.6, 20.6), (9.6, 13.6, 10.4, 14.4), (14.2, 1.4, 15.8, 1.6)],  # the lettering, less the 1 mm that is added
+    underside={"J1", "J2"}, draw=draw_voltage_board, reserved=[arrow_box(*VB_ARROW)],
+    no_stitching=[(11.9, 18.6, 16.6, 19.8), (13.5, 21.8, 16.0, 22.6), (9.6, 13.6, 10.4, 14.4), (14.2, 1.4, 15.8, 1.6)],  # the lettering, less the 1 mm that is added
 )
 BOARDS = [BASE, VOLTAGE_BOARD]
 
 
 def check_fit() -> list[str]:
-    """Whether the voltage board's sockets meet every slot's pins: each hole
-    over a pin, carrying the same signal.  Returns what is wrong."""
-    def pads(board, ref):
+    """Whether a voltage board fits every slot the right way round, each pin
+    in a hole with the same signal, and no other way.  Returns what is wrong."""
+    def pins(board, ref):
+        """Pad number -> x, y, net; and whether the part has pins, not holes."""
+        part = board.FindFootprintByReference(ref)
+        kind = str(part.GetFPID().GetLibItemName())
+        if ("PinHeader" in kind) == ("PinSocket" in kind):
+            raise SystemExit(f"{ref}: cannot tell whether {kind} has pins or holes")
         return {pad.GetNumber(): (round(pcbnew.ToMM(pad.GetPosition().x) - ORIGIN[0], 3), round(pcbnew.ToMM(pad.GetPosition().y) - ORIGIN[1], 3), pad.GetNetname().split("/")[-1])
-                for pad in board.FindFootprintByReference(ref).Pads()}
+                for pad in part.Pads()}, "PinHeader" in kind
 
     base, plug = (pcbnew.LoadBoard(str(spec.pcb)) for spec in BOARDS)
     problems = []
+    board = {socket: pins(plug, socket) for socket in ("J1", "J2")}
+    slots = {}
+    nets = {"DRV": "BUCK", "DET": "GND"}  # past the series resistors; on the voltage board the detect pin is simply ground
     for n, x0 in enumerate(CHANNEL_X0, start=1):
-        # On the voltage board the "fitted" pin is simply ground.
-        nets = {f"VFAN{n}": "VFAN", f"BUCK{n}": "BUCK", f"PRESENT{n}": "GND"}
         for slot, socket in ((f"J{n}02", "J1"), (f"J{n}03", "J2")):
-            theirs = pads(plug, socket)
-            for number, (x, y, net) in pads(base, slot).items():
+            slots[slot], (theirs, male) = pins(base, slot), board[socket]
+            if slots[slot][1] == male:
+                problems.append(f"{slot} and the voltage board's {socket} are both {'pins' if male else 'sockets'}")
+            for number, (x, y, net) in slots[slot][0].items():
                 px, py, pnet = theirs[number]
                 dx, dy = x0 + PLUG_IN[0] + px - x, CHANNEL_Y0 + PLUG_IN[1] + py - y
                 if math.hypot(dx, dy) > 0.02:
-                    problems.append(f"{slot} pin {number}: the voltage board's hole is off by {dx:.2f}, {dy:.2f} mm")
+                    problems.append(f"{slot} pin {number}: the voltage board's is off by {dx:.2f}, {dy:.2f} mm")
                 if nets.get(net, net) != pnet:
                     problems.append(f"{slot} pin {number}: {net} on the base meets {pnet} on the voltage board")
-    return problems
+
+    # However it is held, one pin in one hole: 12 V may reach only the power
+    # end of the voltage board.
+    for slot, (pads, male) in slots.items():
+        for number, (_, _, net) in pads.items():
+            for socket, (theirs, their_male) in board.items():
+                for b, (_, _, pnet) in theirs.items():
+                    if net == "+12V" and male != their_male and pnet not in ("+12V", "VFAN"):
+                        problems.append(f"{slot} pin {number}, 12 V, goes into the voltage board's {socket} pin {b}, {pnet}")
+
+    # Turned round, it must not go on at both ends, over any slots and at any
+    # angle past square.  Two contacts can be had together only if they are as
+    # far apart on the base as on the voltage board.  (Less than square leaves
+    # it lying visibly askew across two slots, where the rule above holds.)
+    PLAY = 0.5  # mm of misfit that pins and sockets might be forced to take
+    seated = [(slot, number, x, y, male) for slot, (pads, male) in slots.items() for number, (x, y, _) in pads.items()]
+    turned = set()
+    for a, (ax, ay, _) in board["J1"][0].items():
+        for b, (bx, by, _) in board["J2"][0].items():
+            for slot_a, pin_a, px, py, male_a in seated:
+                for slot_b, pin_b, qx, qy, male_b in seated:
+                    if male_a == board["J1"][1] or male_b == board["J2"][1] or (slot_a, pin_a) == (slot_b, pin_b):
+                        continue  # pin on pin or hole on hole
+                    if abs(math.hypot(qx - px, qy - py) - math.hypot(bx - ax, by - ay)) > PLAY:
+                        continue
+                    angle = math.degrees(math.atan2(qy - py, qx - px) - math.atan2(by - ay, bx - ax))
+                    angle = abs((angle + 180) % 360 - 180)
+                    if angle > 90:
+                        turned.add(f"the voltage board also goes on turned by {angle:.0f} degrees: J1 pin {a} on {slot_a} pin {pin_a} with J2 pin {b} on {slot_b} pin {pin_b}")
+    return problems + sorted(turned)
 
 
 def main() -> None:
