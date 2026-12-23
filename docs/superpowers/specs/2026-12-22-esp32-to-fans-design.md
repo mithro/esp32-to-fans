@@ -1,6 +1,7 @@
 # Design: esp32-to-fans, a four-channel 12 V fan controller
 
-Date: 2026-12-22. Status: written from the agreed conversation, awaiting review.
+Date: 2026-12-22, revised 2026-12-23: the buck converters moved to plug-in voltage
+boards. Status: written from the agreed conversation, awaiting review.
 
 ## Goal
 
@@ -44,10 +45,11 @@ some may need an adapter lead to the standard PC fan header.
   own stores wherever possible.
 * When the ESP32 resets or stops talking, or the second microcontroller's
   firmware hangs, the fans go to full speed. (A dead or unprogrammed second
-  microcontroller leaves them off unless the bypass jumpers are closed; see
-  "Reset state".)
-* The voltage controller is optional: the board also works with it left off
-  and 12 V linked straight to the fans.
+  microcontroller leaves the fans on voltage boards off; those on a jumper cap
+  run. See "Reset state".)
+* Voltage control is optional for each fan: it is a plug-in board, and a single
+  jumper cap in its place gives the fan 12 V. Voltage sensing, current sensing,
+  tach and pin-4 PWM work either way.
 * Per channel up to 0.7 A continuous; the whole board up to 2.3 A in a 50 C
   enclosure (3 A at 25 C). See "Current limits" below.
 
@@ -78,7 +80,11 @@ Decided by the owner in conversation:
 | Fault detection | Missing fan, shorted header, sagging 12 V supply |
 | Fuses | One resettable fuse at the input only; none per channel |
 | Split of work | Tach and pin-4 PWM stay on the ESP32. The second microcontroller does only fan power: voltage and current sensing and the buck converters |
-| Optional voltage section | The whole voltage controller can be left off, with 12 V linked straight to the fan headers |
+| Voltage boards (2026-12-23) | Each buck converter is its own board; up to four plug into one base |
+| Where the CH32V203 goes (2026-12-23) | One, on the base, always fitted |
+| Empty slot (2026-12-23) | Fan headers on the base; a single jumper cap in the slot gives the fan 12 V |
+| Mounting (2026-12-23) | Flat, stacked on the base |
+| What works without a voltage board (2026-12-23) | Voltage sense, current sense, tach and the PWM driver |
 | Programming the CH32V203 | From the ESP32, over the chip's two-wire debug port on GPIO8 and GPIO9 |
 | Which microcontroller | CH32V203C8T6 (LQFP-48), accepting its higher price over the CH32V003; see "Why the CH32V203" |
 | 1-Wire pin | GPIO2, a boot strap pin, held high by the bus pull-up |
@@ -88,7 +94,8 @@ Calls made while writing this up, for the owner to check:
 | Call | Choice | Why |
 |---|---|---|
 | Pin-4 PWM drive | One AO3400A per channel, open drain | ESP32-C3 pins are not 5 V-tolerant and the fan pulls pin 4 up to as much as 5.25 V |
-| Bypass | A two-pin jumper per channel from 12 V to the fan's supply pin | Lets one board be built with or without the voltage section, or mixed |
+| Slot | A 2-pin power header (12 V, fan supply) and, 24 mm away and at right angles, a 4-pin control header (drive, board detect, two grounds) | The cap goes on the power header; a voltage board fits only one way round |
+| Board detect | The voltage board grounds a pin that the CH32V203 pulls up | The firmware must not look for faults in a converter that is not there |
 | Current sensing | One 0.47 ohm resistor per fan, in the ground return | Voltage alone cannot show a missing fan; 0.1 ohm gave too small a signal for the 0.06 A fan |
 | Switching frequency | 50 kHz to start, set in firmware | Keeps the simple two-part gate drive cool enough; see "Gate drive" |
 | Reset state of a channel | FET off; the firmware then ramps every fan to 12 V until told otherwise | A hard-on reset state would slam 12 V into the output filter with no soft start; see "Reset state" |
@@ -127,21 +134,23 @@ Drawn by `scripts/draw_block_diagram.py`. The same thing as text:
                                                       |
               +---------------------------------------+
               |                                       |
-   [ voltage section, optional ]                      |
-   4 x buck channel <- CH32V203 (PWM out,             |
-              |        voltage and current in)        |
-              |               ^                       |
-              v               | I2C                bypass jumper,
-        fan + (pin 2) <-------|---------------------- one per channel
+   4 x slot, each with a voltage board (buck) or a      |
+   jumper cap  <- CH32V203 (PWM out, board detect in,  |
+              |        voltage and current in)         |
+              v               ^                        |
+        fan + (pin 2)         | I2C                    |
                               |
  SuperMini: I2C, 1-Wire, 4 x pin-4 PWM out, 4 x tach in
         fan header pins 3 and 4, I2C sensor header, 1-Wire sensor header
 ```
 
-The board has two parts. The **base** is the SuperMini, the fan headers, tach
-and pin-4 PWM, the sensor headers and the 5 V supply. The **voltage section**
-is the CH32V203, the four buck converters and their sensing. The base works
-without the voltage section.
+There are two boards. The **base** has the power input, the SuperMini, the
+CH32V203, the sensor headers and, for each fan, the header, tach input, pin-4 PWM
+driver, voltage divider, current sense resistor and slot. A **voltage board** has
+one buck converter: Q1, Q2, D1, L1, C1, Cin and R1 to R3 below. R4, R5, R6, C2 and
+Rs are on the base.
+
+The part numbers below are this drawing's, not those on the boards.
 
 ### One buck channel
 
@@ -217,8 +226,9 @@ leave a shorted header unprotected except by a slow fuse.
   rating at 0.73 A, and the inductor is heat-rated for 1.0 A and saturates at
   1.2 A. At 50 kHz the ripple is up to 0.9 A peak to peak, so a 0.6 A fan
   peaks at about 1.05 A. The firmware's over-current limit enforces this. With
-  the bypass jumper fitted the inductor is out of the path but the sense
-  resistor is not, so the limit is the same.
+  a jumper cap in place of the voltage board the inductor is out of the path but
+  the sense resistor is not, so the limit is the same; the firmware can then only
+  report an overload, not stop it.
 * **Whole board:** the fuse holds 3.0 A at 25 C, 2.5 A at 40 C, 2.3 A at 50 C
   and 2.0 A at 60 C.
 * **5 V regulator:** it turns (12 V - 5 V) x the ESP32's current into heat,
@@ -277,6 +287,7 @@ single-wire debug protocol.
 | Voltage sense, channels 1-4 | PA0-PA3 (ADC 0-3) | STM32F103-style layout, to verify |
 | Current sense, channels 1-4 | PA4-PA7 (ADC 4-7) | to verify |
 | 12 V input sense | PB0 (ADC 8) | to verify |
+| Voltage board detect, slots 1-4 | PB12-PB15, internal pull-ups | datasheet |
 | Spare ADC | PB1 (ADC 9) | to verify |
 | I2C slave | PB6 (SCL), PB7 (SDA) (I2C1, no remap) | to verify |
 | Debug and flashing | PA13 (SWDIO), PA14 (SWCLK) | to verify |
@@ -295,28 +306,31 @@ ch32fun header.
   the firmware allows for.
 * **Pin 3, tach.** Open collector, two pulses per revolution. Pull up to 3V3
   and feed the ESP32 through a series resistor.
-* **Pin 2, supply.** From the buck converter, or from 12 V through the bypass
-  jumper.
+* **Pin 2, supply.** From the voltage board, or from 12 V through the jumper
+  cap.
 * **Pin 1, ground.** Returns through the sense resistor, so the fan's ground
   sits up to 0.28 V above board ground. That is inside the 0.8 V logic-low
   limit for pin 4 and does not disturb the tach.
 
-### Running without the voltage controller
+### Slots
 
-Each channel has a two-pin jumper (JP) from the protected 12 V rail to the fan
-header's pin 2.
+| Header | Pins |
+|---|---|
+| Power, 1 x 2 | 1 +12 V, 2 fan supply |
+| Control, 1 x 4 | 1 drive, 2 board detect, 3 ground, 4 ground |
 
-* **Voltage section fitted, jumper open:** the buck converter sets the fan's
-  voltage.
-* **Jumper closed:** the fan gets 12 V directly. This is safe with the buck
-  fitted as well: the converter's output is simply held at 12 V.
-* **Voltage section not fitted:** the CH32V203, Q1, Q2, L1, D1, C1 and the
-  sense parts are left off, Rs is replaced by a link, and all four jumpers are
-  closed. The ESP32 still controls 4-pin fans by PWM and reads every tach.
-  3-pin fans run at full speed.
+* **Voltage board fitted:** the buck converter sets the fan's voltage.
+* **Jumper cap on the power header:** the fan gets 12 V. The two cannot be
+  fitted together. There is no protection on that channel except the input fuse.
+* **Nothing fitted:** the fan is off.
 
-`scripts/export_manufacturing.py` writes a BOM and placement file for both
-builds: full, and base only (with a 0 ohm link, C17888, in place of Rs).
+The base carries plain pin headers and the voltage board sockets, so that an
+ordinary jumper cap fits the slot. The base's parts under a voltage board are all
+small (0603 and SOT-23) and sit below the sockets' height.
+
+`scripts/generate_pcb.py` checks that the sockets meet every slot's pins, with
+the right signal on each. `scripts/export_manufacturing.py` writes separate
+manufacturing files for each board.
 
 ### ESP32-C3 SuperMini
 
@@ -432,10 +446,10 @@ available, because its pins carry buck PWM.
 As in the siblings: Tasmota provides WiFi, MQTT, settings, web page and OTA,
 and its existing drivers read the DS18B20 and I2C temperature sensors.
 
-* **Base build, no voltage section.** Pin-4 PWM at 25 kHz and tach counting
+* **Without the CH32V203.** Pin-4 PWM at 25 kHz and tach counting
   should be possible with Tasmota's own PWM and counter features and no new
   code. This is to be confirmed; if it is not, the driver below covers them.
-* **Full build.** A new driver in the `mithro/Tasmota` fork, on a branch
+* **With it.** A new driver in the `mithro/Tasmota` fork, on a branch
   `esp32-to-fans`, talks to the CH32V203. It detects at boot whether the chip
   is fitted, programs it if needed (see "Programming" above), and adds:
   * commands to set each channel's voltage and PWM duty;
@@ -456,7 +470,8 @@ overlay, as in esp32-to-gps.
 ```
 README.md  CLAUDE.md  LICENSE           Apache 2.0
 docs/                                   design notes, images
-hardware/esp32-to-fans/                 KiCad 10 project
+hardware/esp32-to-fans/                 KiCad 10 project of the base
+hardware/voltage-board/                 KiCad 10 project of the voltage board
 scripts/                                generators, as in esp32-to-433mhz
 firmware-mcu/                           CH32V203 firmware and its host tests
 firmware/build.py  firmware/overlay/    Tasmota build, as in esp32-to-gps
@@ -494,8 +509,10 @@ regenerate without differences; fab packages build.
 7. Stop the ESP32: fans go to full. Halt the CH32V203 in a debugger: the
    watchdog restarts it and fans go to full.
 8. Heat in the L78M05 with WiFi busy.
-9. A base-only board (no voltage section, jumpers closed) runs 4-pin fans by
-   PWM and reads tach.
+9. A base with no voltage boards and four jumper caps runs 4-pin fans by PWM,
+   and reads tach, voltage and current. Overloading a fan is reported.
+   Voltage boards and jumper caps work side by side; pulling the detect pin of
+   a running board high stops its drive.
 10. The ESP32 programs a blank CH32V203, reprograms a running one and resets
     it. The ESP32 itself boots reliably, and can still be put into download
     mode, with the debug lines on GPIO8 and GPIO9.
@@ -589,5 +606,9 @@ differ from the sections above:
   trips.
 * The CH32V203's ADC clock limit, and how its hardware threshold interrupt can
   cover four current channels.
+* That a voltage board fits its slot, and that switching currents crossing the
+  slot's pins do not disturb the sensing: the high-current loop is closed on the
+  voltage board by its own input capacitor, but its ground returns through two
+  pins.
 * Whether the fans' own connectors fit the standard PC fan header.
 * All loss and temperature figures, which are estimates.

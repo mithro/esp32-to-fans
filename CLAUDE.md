@@ -1,8 +1,11 @@
 # esp32-to-fans
 
-A four-channel 12 V fan controller: an ESP32-C3 SuperMini running Tasmota
-drives each fan's PWM pin and reads its tach, and an optional CH32V203 runs one
-buck converter per fan to set its supply voltage. Modelled on
+A four-channel 12 V fan controller. On the base board
+(`hardware/esp32-to-fans/`) an ESP32-C3 SuperMini running Tasmota drives each
+fan's PWM pin and reads its tach, and a CH32V203 measures each fan's voltage and
+current. Up to four plug-in voltage boards (`hardware/voltage-board/`), one buck
+converter each and controlled by the CH32V203, set the fans' supply voltages; a
+jumper cap in a slot gives its fan 12 V instead. Modelled on
 [mithro/esp32-to-gps](https://github.com/mithro/esp32-to-gps) and
 [mithro/esp32-to-433mhz](https://github.com/mithro/esp32-to-433mhz); follow
 their layout, script style and conventions unless there is a reason not to.
@@ -38,7 +41,7 @@ The design and the reasons for it are in
   autorouter is not deterministic; its result is committed, not rerun.
 - **Freerouting's keep-outs:** it ignores a keep-out with a concave outline,
   and silently drops a rectangular one that a pad of a routed net reaches
-  into. `check_keepouts()` in `generate_pcb.py` guards the second.
+  into. `check_keepouts()` in `kicadpcb.py` guards the second.
 - **Parts** must be stocked for assembly by both JLCPCB and NextPCB, from
   their own stores where possible, with the LCSC number on the symbol.
 - **Open source tools only** (Python, KiCad, Freerouting, Tasmota).
