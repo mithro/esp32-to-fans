@@ -353,8 +353,9 @@ class Sheet:
     def frame(self, a: Point, b: Point) -> None:
         """A dashed box around a group of parts."""
         key = f"{self.name}:frame:{len(self.notes)}"
+        (x0, y0), (x1, y1) = self._mm(a), self._mm(b)
         self.notes.append(
-            f'\t(rectangle\n\t\t(start {fmt(a[0] * G)} {fmt(a[1] * G)})\n\t\t(end {fmt(b[0] * G)} {fmt(b[1] * G)})\n'
+            f'\t(rectangle\n\t\t(start {fmt(x0)} {fmt(y0)})\n\t\t(end {fmt(x1)} {fmt(y1)})\n'
             f'\t\t(stroke (width 0.2) (type dash))\n\t\t(fill (type none))\n\t\t(uuid "{uid(key)}")\n\t)\n'
         )
 

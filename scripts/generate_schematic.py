@@ -3,21 +3,24 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Generate the KiCad schematic of the fan controller in
-hardware/esp32-to-fans/.
+"""Generate the KiCad schematics of the fan controller, in hardware/.
 
 Run it inside the pinned KiCad release:
 
     uv run scripts/in_kicad.py python3 scripts/generate_schematic.py
 
 The design is described in
-docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md.  There are three
-sheets:
+docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md.  There are two
+boards.  The base, hardware/esp32-to-fans/, has three sheets:
 
 * the root: power input, 5 V supply, the ESP32-C3 SuperMini, sensor headers;
 * ``voltage_controller``: the CH32V203 and its support parts;
-* ``fan_channel``: one fan's buck converter, sensing, tach input, PWM driver
-  and header.  It is drawn once and used four times.
+* ``fan_channel``: one fan's header, tach input, PWM driver, voltage and
+  current sensing, and the slot for its voltage board.  It is drawn once and
+  used four times.
+
+The voltage board, hardware/voltage-board/, is one sheet: a buck converter
+that plugs into a fan's slot.
 
 Positions are in units of 2.54 mm.  Each part lists the net every pin is
 meant to be on; verify_schematic.py checks that the wires drawn here give
@@ -36,7 +39,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from kicadsch import Part, Point, Project, Sheet, Symbol, box_symbol, require_kicad, stock  # noqa: E402
 
 require_kicad()
-OUT = pathlib.Path(__file__).resolve().parent.parent / "hardware" / "esp32-to-fans"
+HARDWARE = pathlib.Path(__file__).resolve().parent.parent / "hardware"
+OUT = HARDWARE / "esp32-to-fans"  # the base board
+BOARD_OUT = HARDWARE / "voltage-board"  # the plug-in, one per fan
 CHANNELS = 4
 
 # --------------------------------------------------------------------------
@@ -50,8 +55,7 @@ HOLE = stock("Mechanical:MountingHole")
 PMOS, NMOS = stock("Transistor_FET:Q_PMOS_GSD"), stock("Transistor_FET:Q_NMOS_GSD")
 REG = stock("Regulator_Linear:L7805")
 JACK = stock("Connector:Barrel_Jack_Switch")
-CONN3, CONN4 = stock("Connector_Generic:Conn_01x03"), stock("Connector_Generic:Conn_01x04")
-JUMPER = stock("Jumper:Jumper_2_Open")
+CONN2, CONN3, CONN4 = (stock(f"Connector_Generic:Conn_01x{n:02d}") for n in (2, 3, 4))
 CH32 = stock("MCU_WCH_RiscV:CH32V203CxTx")
 
 # The SuperMini's pads are numbered 1-8 down the left header row (GPIO5 at
@@ -85,6 +89,7 @@ FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
 FP_SOT23 = "Package_TO_SOT_SMD:SOT-23"
 FP_SMA = "Diode_SMD:D_SMA"
 FP_HDR = "Connector_PinHeader_2.54mm:PinHeader_1x{n:02d}_P2.54mm_Vertical"
+FP_SOCKET = "Connector_PinSocket_2.54mm:PinSocket_1x{n:02d}_P2.54mm_Vertical"
 
 R_10K, R_4K7, R_30K, R_100K, R_470 = "C25804", "C23162", "C22984", "C25803", "C17710"
 C_100N, C_10N, C_1N, C_1U, C_4U7, C_10U_0805, C_10U_1206 = "C14663", "C57112", "C1588", "C15849", "C1779", "C15850", "C13585"
@@ -102,7 +107,6 @@ MPN = {
     "C2480": ("MDD", "SS14"), "C15127": ("Alpha & Omega Semicon", "AO3401A"), "C20917": ("Alpha & Omega Semicon", "AO3400A"),
     "C16072": ("Alpha & Omega Semicon", "AO4407A"), "C58069": ("STMicroelectronics", "L78M05ABDT-TR"), "C3001172": ("WCH", "CH32V203C8T6"),
     "C84007": ("HRO Electronics", "DC-005C-20A"), "C240840": ("MOLEX", "470531000"),
-    "C17888": ("UNI-ROYAL", "1206W4F0000T5E"),  # the link that replaces the sense resistor in the base build
 }
 
 FET_TEXT = dict(ref_at=(5.4, -1.4, "left"), val_at=(5.4, 1.4, "left"))
@@ -129,129 +133,171 @@ def to_ground(s: Sheet, part: Part, node: Point) -> None:
 # Fan channel (used four times)
 # --------------------------------------------------------------------------
 def fan_channel_sheet() -> Sheet:
-    s = Sheet("fan_channel", "Fan channel: buck converter, sensing, tach, PWM, header", ref_block="{n}", origin=(0, 3))
+    """One fan's half of the base board.  The fan header is on the right with
+    each circuit wired to its pin, in pin order: PWM, tach, supply, ground.
+    What goes to the two microcontrollers leaves on the left."""
+    s = Sheet("fan_channel", "Fan channel: header, sensing, voltage board slot", ref_block="{n}", origin=(11, 0))
     ref = lambda kind, i: f"{kind}{{n}}{i:02d}"  # noqa: E731
     net = lambda name: name + "{n}"  # noqa: E731
-    gate, gdrv, sw, vfan, fgnd = net("GATE"), net("GDRV"), net("SW"), net("VFAN"), net("FANGND")
-    buck, vs, cs = net("BUCK"), net("VSENSE"), net("ISENSE")
+    vfan, fgnd, buck, present, vs, cs = (net(name) for name in ("VFAN", "FANGND", "BUCK", "PRESENT", "VSENSE", "ISENSE"))
     tachin, tach, pwm, pwmout = net("TACHIN"), net("TACH"), net("PWM"), net("PWMOUT")
-    Y = 16  # the row the supply runs along
+    PORT = 12  # the column of the sheet's ports
+    Y_PWM, Y_TACH, Y_FAN, Y_VSENSE, Y_GND = 14, 25, 37, 51, 56  # the rows
 
-    s.text("Buck converter", (14, 5), size=2.0, bold=True)
-    s.text("The CH32V203 switches Q x01 at 50 kHz.  R x01 and R x02 hold its gate about 6 V below the source.", (14, 6.5))
+    # Fan header, drawn with pin 4 at the top so that ground is at the bottom.
+    j1 = s.add(ref("J", 1), CONN4, "Fan", (86, 31), {"1": fgnd, "2": vfan, "3": tachin, "4": pwmout}, "fans:FanPinHeader_Molex_47053-1000", "C240840",
+               rot=180, mirror=True, description="Molex 47053-1000 4-pin fan header: 1 ground, 2 supply, 3 tach, 4 PWM", ref_at=(0, -7.6, ""), val_at=(0, 6.0, ""))
+    outer, inner = 80, 78  # the two columns the header's wires run up and down in
 
-    # 12 V in, the buck switch and its gate drive.
-    s.power("+12V", (20, 9))
-    q1 = s.add(ref("Q", 1), PMOS, "AO3401A", (30, Y + 1), {"G": gate, "S": "+12V", "D": sw}, FP_SOT23, "C15127", rot=90, mirror=True,
-               description="Buck switch, P-FET 30 V 4 A", ref_at=(0, -9.0, ""), val_at=(0, -6.9, ""))
-    s.wire((20, 9), (20, Y), s.P(q1, "S"))
-    c5 = up(s, ref("C", 5), C, "10uF 50V", (15, Y + 3.5), "+12V", "GND", FP_C1206, C_10U_1206, "Input capacitor: closes the buck's switched current loop next to Q x01 and D x01")
-    s.wire((20, Y), (15, Y), s.P(c5, "1"))
-    s.power("GND", s.P(c5, "2"))
-    r1 = up(s, ref("R", 1), R, "470", (24, Y + 3.5), "+12V", gate, FP_R0805, R_470, "Gate turn-off")
-    s.wire((24, Y), s.P(r1, "1"))
-    s.wire(s.P(r1, "2"), (24, Y + 6), (30, Y + 6))
-    s.label("GATE", (25, Y + 6))
-    r2 = up(s, ref("R", 2), R, "470", (30, Y + 8.5), gate, gdrv, FP_R0805, R_470, "Gate drive divider")
-    s.wire(s.P(q1, "G"), s.P(r2, "1"))
-    q2 = s.add(ref("Q", 2), NMOS, "AO3400A", (29, Y + 13), {"G": buck, "D": gdrv, "S": "GND"}, FP_SOT23, "C20917", description="Gate level shifter", **FET_TEXT)
-    s.wire(s.P(r2, "2"), s.P(q2, "D"))
-    s.label("GDRV", s.P(q2, "D"))
-    s.power("GND", s.P(q2, "S"))
-    s.port("BUCK", (14, Y + 13), "input", rot=180)
-    s.wire((14, Y + 13), s.P(q2, "G"))
-    r3 = up(s, ref("R", 3), R, "10k", (20, Y + 15.5), buck, "GND", FP_R0603, R_10K, "Holds the buck off while the CH32V203 pin floats")
-    to_ground(s, r3, (20, Y + 13))
-
-    # Freewheel diode, inductor, output capacitors.
-    d1 = s.add(ref("D", 1), SCHOTTKY, "SS14", (36, Y + 3.5), {"K": sw, "A": "GND"}, FP_SMA, "C2480", rot=270, description="Freewheel diode")
-    s.wire((36, Y), s.P(d1, "K"))
-    s.power("GND", s.P(d1, "A"))
-    l1 = flat(s, ref("L", 1), L, "68uH 1A", (42, Y), sw, vfan, "Inductor_SMD:L_Changjiang_FNR6045S", "C53663", "SWPA6045S680MT, 6 x 6 mm: 1.0 A heat-rated, saturates at 1.2 A, 0.29 ohm")
-    s.wire(s.P(q1, "D"), s.P(l1, "1"))
-    s.label("SW", (33, Y))
-    c1 = up(s, ref("C", 1), CP, "100uF 35V", (49, Y + 3.5), vfan, "GND", "Capacitor_SMD:CP_Elec_6.3x5.8", "C128464", "EEEFT1V101AP output capacitor: 0.26 ohm and 300 mA ripple at 100 kHz")
-    to_ground(s, c1, (49, Y))
-    c2 = up(s, ref("C", 2), C, "10uF 50V", (57, Y + 3.5), vfan, "GND", FP_C1206, C_10U_1206)
-    to_ground(s, c2, (57, Y))
-
-    # Bypass jumper, straight from 12 V to the fan.
-    jp = s.add(ref("JP", 1), JUMPER, "Bypass", (40, 11), {"1": "+12V", "2": vfan}, FP_HDR.format(n=2), description="Closed: the fan runs from 12 V directly",
-               ref_at=(0, -4.2, ""), val_at=(0, 2.8, ""))
-    s.wire((20, 11), s.P(jp, "1"))
-    s.wire(s.P(jp, "2"), (63, 11), (63, Y))
-
-    # Voltage sense.
-    s.text("Voltage sense", (66, 13.5), size=2.0, bold=True)
-    s.wire(s.P(l1, "2"), (76, Y))
-    s.label("VFAN", (76, Y))
-    r4 = up(s, ref("R", 4), R, "30k", (68, Y + 3.5), vfan, vs, FP_R0603, R_30K, "Fan voltage sense, 13.2 V full scale")
-    s.wire((68, Y), s.P(r4, "1"))
-    r5 = up(s, ref("R", 5), R, "10k", (68, Y + 8.5), vs, "GND", FP_R0603, R_10K)
-    s.wire(s.P(r4, "2"), s.P(r5, "1"))
-    s.power("GND", s.P(r5, "2"))
-    c3 = up(s, ref("C", 3), C, "10nF", (74, Y + 8.5), vs, "GND", FP_C0603, C_10N, "75 us with the divider, well inside the 1 ms short-circuit trip")
-    s.wire((68, Y + 6), (74, Y + 6), s.P(c3, "1"))
-    s.power("GND", s.P(c3, "2"))
-    s.wire((74, Y + 6), (80, Y + 6))
-    s.port("VSENSE", (80, Y + 6), "output")
-
-    # Current sense in the fan's ground return.
-    s.text("Current sense", (62, 35), size=2.0, bold=True)
-    s.label("FAN_GND", (62, 38), rot=180)
-    r7 = flat(s, ref("R", 7), R, "10k", (74, 38), fgnd, cs, FP_R0603, R_10K, "Limits the current into the ADC pin when a short dumps the output capacitor")
-    s.wire((62, 38), s.P(r7, "1"))
-    r6 = up(s, ref("R", 6), R, "0.47 1%", (68, 41.5), fgnd, "GND", FP_R1206, "C28320", "Current sense; a link when the voltage section is not fitted")
-    to_ground(s, r6, (68, 38))
-    c4 = up(s, ref("C", 4), C, "1nF", (80, 41.5), cs, "GND", FP_C0603, C_1N)
-    to_ground(s, c4, (80, 38))
-    s.wire(s.P(r7, "2"), (84, 38))
-    s.port("ISENSE", (84, 38), "output")
-
-    # Fan header.
-    s.text("Fan header", (93, 17.5), size=2.0, bold=True)
-    j1 = s.add(ref("J", 1), CONN4, "Fan", (100, 23), {"1": fgnd, "2": vfan, "3": tachin, "4": pwmout}, "fans:FanPinHeader_Molex_47053-1000", "C240840",
-               description="Molex 47053-1000 4-pin fan header: 1 ground, 2 supply, 3 tach, 4 PWM", **HDR_TEXT)
-    for pin, name in (("1", "FAN_GND"), ("2", "VFAN"), ("3", "TACH_IN"), ("4", "PWM_OUT")):
-        x, y = s.P(j1, pin)
-        s.wire((x, y), (x - 3, y))
-        s.label(name, (x - 3, y), rot=180)
-
-    # Tach input.
-    s.text("Tach input", (86, 28), size=2.0, bold=True)
-    s.label("TACH_IN", (88, 36), rot=180)
-    r9 = flat(s, ref("R", 9), R, "10k", (97, 36), tachin, tach, FP_R0603, R_10K, "Limits the current into the ESP32 pin if a fan pulls its tach line up to 12 V")
-    s.wire((88, 36), s.P(r9, "1"))
-    r8 = up(s, ref("R", 8), R, "10k", (92, 33.5), "+3V3", tachin, FP_R0603, R_10K, "Tach pull-up")
-    s.power("+3V3", s.P(r8, "1"))
-    s.wire(s.P(r8, "2"), (92, 36))
-    s.wire(s.P(r9, "2"), (103, 36))
-    s.port("TACH", (103, 36), "output")
-
-    # Pin-4 PWM driver.
-    s.text("PWM driver", (84, 45), size=2.0, bold=True)
-    q3 = s.add(ref("Q", 3), NMOS, "AO3400A", (97, 51), {"G": pwm, "D": pwmout, "S": "GND"}, FP_SOT23, "C20917",
+    # Pin 4: PWM.
+    s.text("PWM driver", (PORT, Y_PWM - 3), size=2.0, bold=True)
+    s.port("PWM", (PORT, Y_PWM), "input", rot=180)
+    q3 = s.add(ref("Q", 3), NMOS, "AO3400A", (66, Y_PWM), {"G": pwm, "D": pwmout, "S": "GND"}, FP_SOT23, "C20917",
                description="Open-drain PWM driver; fan pin 4 can sit at 5 V.  Not a 2N7002, whose threshold can be 2.5 V", **FET_TEXT)
-    s.port("PWM", (84, 51), "input", rot=180)
-    s.wire((84, 51), s.P(q3, "G"))
-    r10 = up(s, ref("R", 10), R, "10k", (90, 53.5), pwm, "GND", FP_R0603, R_10K, "Fan at full speed while the ESP32 pin floats")
-    to_ground(s, r10, (90, 51))
+    s.wire((PORT, Y_PWM), s.P(q3, "G"))
+    r10 = up(s, ref("R", 10), R, "10k", (52, Y_PWM + 2.5), pwm, "GND", FP_R0603, R_10K, "Fan at full speed while the ESP32 pin floats")
+    to_ground(s, r10, (52, Y_PWM))
     s.power("GND", s.P(q3, "S"))
     dx, dy = s.P(q3, "D")
-    s.wire((dx, dy), (dx, 47), (101, 47))
-    s.label("PWM_OUT", (101, 47))
+    s.wire((dx, dy), (dx, Y_PWM - 4), (outer, Y_PWM - 4), (outer, s.P(j1, "4")[1]), s.P(j1, "4"))
+    s.label("PWM_OUT", (dx + 2, Y_PWM - 4))
 
-    s.text("Voltage section (optional): the buck converter and both sense circuits.", (14, 58))
-    s.text("Without it, fit a link in place of the 0.47 ohm resistor and close the bypass jumper.", (14, 59.5))
-    s.text("Always fitted: the fan header, the tach input, the PWM driver and the bypass jumper.", (14, 61))
+    # Pin 3: tach.
+    s.text("Tach input", (PORT, Y_TACH - 3), size=2.0, bold=True)
+    s.port("TACH", (PORT, Y_TACH), "output", rot=180)
+    r9 = flat(s, ref("R", 9), R, "10k", (52, Y_TACH), tach, tachin, FP_R0603, R_10K, "Limits the current into the ESP32 pin if a fan pulls its tach line up to 12 V")
+    s.wire((PORT, Y_TACH), s.P(r9, "1"))
+    r8 = up(s, ref("R", 8), R, "10k", (60, Y_TACH - 2.5), "+3V3", tachin, FP_R0603, R_10K, "Tach pull-up")
+    s.power("+3V3", s.P(r8, "1"))
+    s.wire(s.P(r8, "2"), (60, Y_TACH))
+    s.wire(s.P(r9, "2"), (inner, Y_TACH), (inner, s.P(j1, "3")[1]), s.P(j1, "3"))
+    s.label("TACH_IN", (67, Y_TACH))
+
+    # Pin 2: the supply, from the slot.
+    s.wire(s.P(j1, "2"), (inner, s.P(j1, "2")[1]), (inner, Y_FAN))
+    s.frame((26, 29.5), (41, 49))
+    s.text("Slot for a voltage board, or one jumper cap", (PORT, 29), size=2.0, bold=True)
+    j2 = s.add(ref("J", 2), CONN2, "Power", (32, Y_FAN - 1), {"1": "+12V", "2": vfan}, FP_HDR.format(n=2), mirror=True,
+               description="Slot, power end.  With no voltage board, a jumper cap here runs the fan from 12 V", ref_at=(0, -5.8, ""), val_at=(0, -3.6, ""))
+    x, y = s.P(j2, "1")
+    s.wire((x, y), (38, y), (38, y - 2))
+    s.power("+12V", (38, y - 2))
+    s.wire(s.P(j2, "2"), (inner, Y_FAN))
+    s.label("VFAN", (43, Y_FAN))
+    j3 = s.add(ref("J", 3), CONN4, "Control", (32, Y_FAN + 5), {"1": buck, "2": present, "3": "GND", "4": "GND"}, FP_HDR.format(n=4),
+               description="Slot, control end.  A voltage board joins pin 2 to ground, which is how the CH32V203 sees it", ref_at=(3.0, -1.2, "left"), val_at=(3.0, 1.2, "left"))
+    for pin, name, shape in (("1", "BUCK", "input"), ("2", "PRESENT", "output")):
+        x, y = s.P(j3, pin)
+        s.wire((PORT, y), (x, y))
+        s.port(name, (PORT, y), shape, rot=180)
+    x, y = s.P(j3, "3")
+    s.wire((x, y), (28, y), (28, y + 2.5))
+    s.wire(s.P(j3, "4"), (28, y + 1))
+    s.power("GND", (28, y + 2.5))
+
+    # Voltage sense.
+    s.text("Voltage sense", (54, Y_FAN - 1.5), size=2.0, bold=True)
+    r4 = up(s, ref("R", 4), R, "30k", (56, Y_FAN + 3.5), vfan, vs, FP_R0603, R_30K, "Fan voltage sense, 13.2 V full scale")
+    s.wire((56, Y_FAN), s.P(r4, "1"))
+    mid = Y_FAN + 6
+    r5 = up(s, ref("R", 5), R, "10k", (56, mid + 2.5), vs, "GND", FP_R0603, R_10K)
+    s.wire(s.P(r4, "2"), s.P(r5, "1"))
+    s.power("GND", s.P(r5, "2"))
+    c3 = up(s, ref("C", 3), C, "10nF", (64, mid + 2.5), vs, "GND", FP_C0603, C_10N, "75 us with the divider, well inside the 1 ms short-circuit trip")
+    s.wire((56, mid), (64, mid), s.P(c3, "1"))
+    s.power("GND", s.P(c3, "2"))
+    s.wire((56, mid), (48, mid), (48, Y_VSENSE), (PORT, Y_VSENSE))
+    s.port("VSENSE", (PORT, Y_VSENSE), "output", rot=180)
+
+    # Pin 1: ground, through the current sense resistor.
+    s.text("Current sense, in the fan's ground return", (PORT, Y_GND - 2), size=2.0, bold=True)
+    s.wire(s.P(j1, "1"), (outer, s.P(j1, "1")[1]), (outer, Y_GND))
+    s.port("ISENSE", (PORT, Y_GND), "output", rot=180)
+    r7 = flat(s, ref("R", 7), R, "10k", (60, Y_GND), cs, fgnd, FP_R0603, R_10K, "Limits the current into the ADC pin when a short dumps the output capacitor")
+    s.wire((PORT, Y_GND), s.P(r7, "1"))
+    s.wire(s.P(r7, "2"), (outer, Y_GND))
+    s.label("FAN_GND", (66, Y_GND))
+    r6 = up(s, ref("R", 6), R, "0.47 1%", (outer, Y_GND + 3.5), fgnd, "GND", FP_R1206, "C28320", "Current sense")
+    to_ground(s, r6, (outer, Y_GND))
+    c4 = up(s, ref("C", 4), C, "1nF", (52, Y_GND + 3.5), cs, "GND", FP_C0603, C_1N)
+    to_ground(s, c4, (52, Y_GND))
     return s
 
 
 # --------------------------------------------------------------------------
-# CH32V203 (the optional voltage controller)
+# The voltage board: one buck converter, plugged into a fan's slot
+# --------------------------------------------------------------------------
+def voltage_board_sheet() -> Sheet:
+    s = Sheet("root", "Voltage board: plug-in buck converter for one fan", ref_block="0", origin=(9, 6))
+    Y, Y_BUCK = 24, 37  # the row the supply runs along, and the control signal's
+
+    s.text("Slot", (10, 9), size=2.0, bold=True)
+    s.text("Sockets, on the underside", (10, 10.5))
+    s.text("Buck converter", (40, 9), size=2.0, bold=True)
+    s.text("The CH32V203 on the base board switches Q1 at 50 kHz and closes the loop.", (40, 10.5))
+
+    # Power end of the slot: 12 V in, and the fan's supply back out.
+    j1 = s.add("J1", CONN2, "Power", (12, Y), {"1": "+12V", "2": "VFAN"}, FP_SOCKET.format(n=2), rot=180, description="Socket, power end", ref_at=(0, -7.4, ""), val_at=(0, -5.2, ""))
+    out = 82
+    s.wire(s.P(j1, "2"), (18, s.P(j1, "2")[1]), (18, 14), (out, 14), (out, Y))
+    s.label("VFAN", (20, 14))
+    s.power("+12V", (28, Y - 3))
+    s.wire((28, Y - 3), (28, Y))
+    s.flag("+12V", (22, Y))
+
+    # The switch, with its input capacitor and gate drive.
+    q1 = s.add("Q1", PMOS, "AO3401A", (46, Y + 1), {"G": "GATE", "S": "+12V", "D": "SW"}, FP_SOT23, "C15127", rot=90, mirror=True,
+               description="Buck switch, P-FET 30 V 4 A", ref_at=(0, -9.0, ""), val_at=(0, -6.9, ""))
+    s.wire(s.P(j1, "1"), s.P(q1, "S"))
+    c3 = up(s, "C3", C, "10uF 50V", (28, Y + 3.5), "+12V", "GND", FP_C1206, C_10U_1206, "Input capacitor: closes the switched current loop next to Q1 and D1")
+    to_ground(s, c3, (28, Y))
+    r1 = up(s, "R1", R, "470", (38, Y + 3.5), "+12V", "GATE", FP_R0805, R_470, "Gate turn-off")
+    s.wire((38, Y), s.P(r1, "1"))
+    s.wire(s.P(r1, "2"), (38, Y + 6), (46, Y + 6))
+    s.label("GATE", (40, Y + 6))
+    r2 = up(s, "R2", R, "470", (46, Y + 8.5), "GATE", "GDRV", FP_R0805, R_470, "Gate drive divider: holds the gate about 6 V below the source")
+    s.wire(s.P(q1, "G"), s.P(r2, "1"))
+    q2 = s.add("Q2", NMOS, "AO3400A", (45, Y_BUCK), {"G": "BUCK", "D": "GDRV", "S": "GND"}, FP_SOT23, "C20917", description="Gate level shifter", **FET_TEXT)
+    s.wire(s.P(r2, "2"), s.P(q2, "D"))
+    s.label("GDRV", s.P(q2, "D"))
+    s.power("GND", s.P(q2, "S"))
+
+    # Control end of the slot.
+    j2 = s.add("J2", CONN4, "Control", (12, Y_BUCK + 1), {"1": "BUCK", "2": "GND", "3": "GND", "4": "GND"}, FP_SOCKET.format(n=4), mirror=True,
+               description="Socket, control end.  Pin 2 is grounded to show the base that a board is fitted", ref_at=(0, -7.4, ""), val_at=(0, -5.2, ""))
+    s.wire(s.P(j2, "1"), s.P(q2, "G"))
+    s.label("BUCK", (18, Y_BUCK))
+    r3 = up(s, "R3", R, "10k", (36, Y_BUCK + 2.5), "BUCK", "GND", FP_R0603, R_10K, "Holds the converter off while the CH32V203 pin floats")
+    to_ground(s, r3, (36, Y_BUCK))
+    for pin in ("2", "3", "4"):
+        x, y = s.P(j2, pin)
+        s.wire((x, y), (18, y))
+    s.wire((18, Y_BUCK + 1), (18, Y_BUCK + 5))
+    s.power("GND", (18, Y_BUCK + 5))
+    s.wire((18, Y_BUCK + 4), (24, Y_BUCK + 4))
+    s.flag("GND", (24, Y_BUCK + 4))
+    s.text("Pin 2 tells the base a board is fitted.", (10, Y_BUCK + 8.5))
+
+    # Freewheel diode, inductor, output capacitors.
+    d1 = s.add("D1", SCHOTTKY, "SS14", (54, Y + 3.5), {"K": "SW", "A": "GND"}, FP_SMA, "C2480", rot=270, description="Freewheel diode")
+    s.wire((54, Y), s.P(d1, "K"))
+    s.power("GND", s.P(d1, "A"))
+    l1 = flat(s, "L1", L, "68uH 1A", (61, Y), "SW", "VFAN", "Inductor_SMD:L_Changjiang_FNR6045S", "C53663", "SWPA6045S680MT, 6 x 6 mm: 1.0 A heat-rated, saturates at 1.2 A, 0.29 ohm")
+    s.wire(s.P(q1, "D"), s.P(l1, "1"))
+    s.label("SW", (50, Y))
+    s.wire(s.P(l1, "2"), (out, Y))
+    c1 = up(s, "C1", CP, "100uF 35V", (68, Y + 3.5), "VFAN", "GND", "Capacitor_SMD:CP_Elec_6.3x5.8", "C128464", "EEEFT1V101AP output capacitor: 0.26 ohm and 300 mA ripple at 100 kHz")
+    to_ground(s, c1, (68, Y))
+    c2 = up(s, "C2", C, "10uF 50V", (out, Y + 3.5), "VFAN", "GND", FP_C1206, C_10U_1206)
+    to_ground(s, c2, (out, Y))
+    return s
+
+
+# --------------------------------------------------------------------------
+# CH32V203 (the voltage controller)
 # --------------------------------------------------------------------------
 def voltage_controller_sheet() -> Sheet:
-    s = Sheet("voltage_controller", "Voltage controller: CH32V203 (optional)", ref_block="5", origin=(4, 4))
+    s = Sheet("voltage_controller", "Voltage controller: CH32V203", ref_block="5", origin=(4, 4))
     nets: dict[str, str | None] = {
         "VBAT": "+3V3", "VDD_VIO": "+3V3", "VDD": "+3V3", "VDDA": "+3V3A", "VSS": "GND", "VSSA": "GND",
         "~{RST}": "NRST", "BOOT0": "BOOT0", "PB0": "VIN_SENSE", "PB6": "SCL", "PB7": "SDA", "SWDIO": "SWDIO", "SWCLK": "SWCLK",
@@ -259,9 +305,10 @@ def voltage_controller_sheet() -> Sheet:
     right: list[tuple[str, str, str]] = []  # pin, net, port shape
     for i in range(CHANNELS):
         nets[f"PA{i}"], nets[f"PA{i + 4}"], nets[f"PA{i + 8}"] = f"VSENSE{i + 1}", f"ISENSE{i + 1}", f"BUCK{i + 1}"
+        nets[f"PB{i + 12}"] = f"PRESENT{i + 1}"
         right += [(f"PA{i}", f"VSENSE{i + 1}", "input"), (f"PA{i + 4}", f"ISENSE{i + 1}", "input"), (f"PA{i + 8}", f"BUCK{i + 1}", "output")]
     right += [("SWDIO", "SWDIO", "bidirectional"), ("SWCLK", "SWCLK", "input")]
-    for unused in ("PC13", "PC14", "PC15", "OSC_IN", "OSC_OUT", "PB1", "PB2", "PB3", "PB4", "PB5", "PB8", "PB9", "PB10", "PB11", "PB12", "PB13", "PB14", "PB15", "PA12", "PA15"):
+    for unused in ("PC13", "PC14", "PC15", "OSC_IN", "OSC_OUT", "PB1", "PB2", "PB3", "PB4", "PB5", "PB8", "PB9", "PB10", "PB11", "PA12", "PA15"):
         nets[unused] = None
     u2 = s.add("U2", CH32, "CH32V203C8T6", (55, 36), nets, "Package_QFP:LQFP-48_7x7mm_P0.5mm", "C3001172", description="RISC-V microcontroller, LQFP-48",
                ref_at=(-12.7, -41.5, "left"), val_at=(6.0, 43.5, "left"))
@@ -271,7 +318,7 @@ def voltage_controller_sheet() -> Sheet:
         x, y = s.P(u2, pin)
         s.wire((x, y), (x + 4, y))
         s.port(name, (x + 4, y), shape)
-    for pin, name, shape in (("PB6", "SCL", "input"), ("PB7", "SDA", "bidirectional")):
+    for pin, name, shape in (("PB6", "SCL", "input"), ("PB7", "SDA", "bidirectional"), *((f"PB{i + 12}", f"PRESENT{i + 1}", "input") for i in range(CHANNELS))):
         x, y = s.P(u2, pin)
         s.wire((x, y), (x - 4, y))
         s.port(name, (x - 4, y), shape, rot=180)
@@ -477,25 +524,25 @@ def root_sheet(mcu: Sheet, fan: Sheet) -> Sheet:
             s.label(j.nets[pin], (x - 4, y), rot=180)
 
     # ---- Mounting holes ----------------------------------------------------
-    s.text("Mounting holes", (10, 103), size=2.5, bold=True)
+    s.text("Mounting holes", (72, 98), size=2.5, bold=True)
     for i in range(4):
-        s.add(f"H{i + 1}", HOLE, "M3", (13 + 8 * i, 108), {}, "MountingHole:MountingHole_3.2mm_M3", ref_at=(0, -3.8, ""), val_at=(0, 3.8, ""), in_bom=False)
+        s.add(f"H{i + 1}", HOLE, "M3", (74 + 8 * i, 103), {}, "MountingHole:MountingHole_3.2mm_M3", ref_at=(0, -3.8, ""), val_at=(0, 3.8, ""), in_bom=False)
 
     # ---- Sub-sheets --------------------------------------------------------
-    s.text("Voltage section (optional) and the four fan channels", (10, 68), size=2.5, bold=True)
+    s.text("Voltage controller and the four fan channels", (10, 68), size=2.5, bold=True)
     s.text("Each fan channel is the same sheet, fan_channel.kicad_sch.", (10, 69.5))
     pins = [("SDA", "bidirectional", "L", 4), ("SCL", "input", "L", 6), ("SWDIO", "bidirectional", "L", 9), ("SWCLK", "input", "L", 11)]
     for i in range(CHANNELS):
-        pins += [(f"BUCK{i + 1}", "output", "R", 3 + i), (f"VSENSE{i + 1}", "input", "R", 9 + i), (f"ISENSE{i + 1}", "input", "R", 15 + i)]
-    use = s.use(mcu, "Voltage controller", None, (22, 76), (24, 21), pins)
+        pins += [(f"BUCK{i + 1}", "output", "R", 3 + i), (f"VSENSE{i + 1}", "input", "R", 9 + i), (f"ISENSE{i + 1}", "input", "R", 15 + i), (f"PRESENT{i + 1}", "input", "R", 21 + i)]
+    use = s.use(mcu, "Voltage controller", None, (22, 76), (24, 27), pins)
     for name, _, side, _ in pins:
         x, y = use.pin_at(name)
         dx = -3 if side == "L" else 3
         s.wire((x, y), (x + dx, y))
         s.label(name, (x + dx, y), rot=180 if side == "L" else 0)
     for n in range(1, CHANNELS + 1):
-        fan_pins = [("BUCK", "input", "L", 2), ("PWM", "input", "L", 4), ("VSENSE", "output", "L", 7), ("ISENSE", "output", "L", 9), ("TACH", "output", "L", 11)]
-        use = s.use(fan, f"Fan {n}", n, (48 + 24 * n, 76), (12, 13), fan_pins)
+        fan_pins = [("PWM", "input", "L", 2), ("TACH", "output", "L", 4), ("BUCK", "input", "L", 7), ("PRESENT", "output", "L", 9), ("VSENSE", "output", "L", 11), ("ISENSE", "output", "L", 13)]
+        use = s.use(fan, f"Fan {n}", n, (48 + 24 * n, 76), (12, 15), fan_pins)
         for name, _, _, _ in fan_pins:
             x, y = use.pin_at(name)
             s.wire((x, y), (x - 3, y))
@@ -505,16 +552,20 @@ def root_sheet(mcu: Sheet, fan: Sheet) -> Sheet:
 
 fan = fan_channel_sheet()
 mcu = voltage_controller_sheet()
-project = Project("esp32-to-fans", root_sheet(mcu, fan), "Generated by scripts/generate_schematic.py; edit the script, not this file.")
+COMMENT = "Generated by scripts/generate_schematic.py; edit the script, not this file."
+project = Project("esp32-to-fans", root_sheet(mcu, fan), COMMENT)
+voltage_board = Project("voltage-board", voltage_board_sheet(), COMMENT)
+PROJECTS = {project.name: (project, OUT), voltage_board.name: (voltage_board, BOARD_OUT)}
 
 
 def main() -> None:
-    nets = project.netlist()
-    single = sorted(n for n, pins in nets.items() if len(pins) < 2)
-    if single:
-        raise SystemExit(f"nets with a single pin: {single}")
-    project.write(OUT)
-    print(f"{OUT}: {len(project.references())} parts, {len(nets)} nets, {len(project.sheets())} sheets")
+    for name, (proj, out) in PROJECTS.items():
+        nets = proj.netlist()
+        single = sorted(n for n, pins in nets.items() if len(pins) < 2)
+        if single:
+            raise SystemExit(f"{name}: nets with a single pin: {single}")
+        proj.write(out)
+        print(f"{out}: {len(proj.references())} parts, {len(nets)} nets, {len(proj.sheets())} sheets")
 
 
 if __name__ == "__main__":

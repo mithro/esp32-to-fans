@@ -4623,7 +4623,7 @@
 	)
 	(symbol
 		(lib_id "Mechanical:MountingHole")
-		(at 33.02 274.32 0)
+		(at 187.96 261.62 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -4631,23 +4631,23 @@
 		(dnp no)
 		(uuid "40a53d40-5d31-54fa-acb4-c993cc3953c2")
 		(property "Reference" "H1"
-			(at 33.02 270.52 0)
+			(at 187.96 257.82 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(property "Value" "M3"
-			(at 33.02 278.12 0)
+			(at 187.96 265.42 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
-			(at 33.02 274.32 0)
+			(at 187.96 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "~"
-			(at 33.02 274.32 0)
+			(at 187.96 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Description" ""
-			(at 33.02 274.32 0)
+			(at 187.96 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(instances
@@ -4661,7 +4661,7 @@
 	)
 	(symbol
 		(lib_id "Mechanical:MountingHole")
-		(at 53.34 274.32 0)
+		(at 208.28 261.62 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -4669,23 +4669,23 @@
 		(dnp no)
 		(uuid "521e5878-4645-51d7-baaa-92f5b5d56504")
 		(property "Reference" "H2"
-			(at 53.34 270.52 0)
+			(at 208.28 257.82 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(property "Value" "M3"
-			(at 53.34 278.12 0)
+			(at 208.28 265.42 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
-			(at 53.34 274.32 0)
+			(at 208.28 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "~"
-			(at 53.34 274.32 0)
+			(at 208.28 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Description" ""
-			(at 53.34 274.32 0)
+			(at 208.28 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(instances
@@ -4699,7 +4699,7 @@
 	)
 	(symbol
 		(lib_id "Mechanical:MountingHole")
-		(at 73.66 274.32 0)
+		(at 228.6 261.62 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -4707,23 +4707,23 @@
 		(dnp no)
 		(uuid "0cc68b5c-7753-56d1-b438-aecbf5c266e8")
 		(property "Reference" "H3"
-			(at 73.66 270.52 0)
+			(at 228.6 257.82 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(property "Value" "M3"
-			(at 73.66 278.12 0)
+			(at 228.6 265.42 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
-			(at 73.66 274.32 0)
+			(at 228.6 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "~"
-			(at 73.66 274.32 0)
+			(at 228.6 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Description" ""
-			(at 73.66 274.32 0)
+			(at 228.6 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(instances
@@ -4737,7 +4737,7 @@
 	)
 	(symbol
 		(lib_id "Mechanical:MountingHole")
-		(at 93.98 274.32 0)
+		(at 248.92 261.62 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
@@ -4745,23 +4745,23 @@
 		(dnp no)
 		(uuid "877f0500-c4dd-5785-a1db-3bcde5484670")
 		(property "Reference" "H4"
-			(at 93.98 270.52 0)
+			(at 248.92 257.82 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(property "Value" "M3"
-			(at 93.98 278.12 0)
+			(at 248.92 265.42 0)
 			(effects (font (size 1.27 1.27)))
 		)
 		(property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
-			(at 93.98 274.32 0)
+			(at 248.92 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "~"
-			(at 93.98 274.32 0)
+			(at 248.92 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Description" ""
-			(at 93.98 274.32 0)
+			(at 248.92 261.62 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(instances
@@ -5304,206 +5304,262 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 203.2) (xy 124.46 203.2)
+			(xy 116.84 246.38) (xy 124.46 246.38)
 		)
 		(stroke (width 0) (type default))
 		(uuid "bb65dcc5-17fa-5a96-893b-745a6aa8b90f")
 	)
 	(wire
 		(pts
-			(xy 116.84 218.44) (xy 124.46 218.44)
+			(xy 116.84 203.2) (xy 124.46 203.2)
 		)
 		(stroke (width 0) (type default))
 		(uuid "0cf7b068-b048-5ab5-85c5-baf71baef570")
 	)
 	(wire
 		(pts
-			(xy 116.84 233.68) (xy 124.46 233.68)
+			(xy 116.84 218.44) (xy 124.46 218.44)
 		)
 		(stroke (width 0) (type default))
 		(uuid "e9b93b97-31e3-5d9e-a6b3-b50b9301d66d")
 	)
 	(wire
 		(pts
-			(xy 116.84 205.74) (xy 124.46 205.74)
+			(xy 116.84 233.68) (xy 124.46 233.68)
 		)
 		(stroke (width 0) (type default))
 		(uuid "edf2fb94-2f2b-51fb-add2-de3e030159d3")
 	)
 	(wire
 		(pts
-			(xy 116.84 220.98) (xy 124.46 220.98)
+			(xy 116.84 248.92) (xy 124.46 248.92)
 		)
 		(stroke (width 0) (type default))
 		(uuid "240bed59-4e92-58c2-b74b-b05ce880789c")
 	)
 	(wire
 		(pts
-			(xy 116.84 236.22) (xy 124.46 236.22)
+			(xy 116.84 205.74) (xy 124.46 205.74)
 		)
 		(stroke (width 0) (type default))
 		(uuid "4b15a5d0-4ecd-59ae-bc17-60a6e43ea5e7")
 	)
 	(wire
 		(pts
-			(xy 116.84 208.28) (xy 124.46 208.28)
+			(xy 116.84 220.98) (xy 124.46 220.98)
 		)
 		(stroke (width 0) (type default))
 		(uuid "bdb8c18f-b6ea-5448-ad5c-d7791a7cd2bd")
 	)
 	(wire
 		(pts
-			(xy 116.84 223.52) (xy 124.46 223.52)
+			(xy 116.84 236.22) (xy 124.46 236.22)
 		)
 		(stroke (width 0) (type default))
 		(uuid "6cc81b21-9d8a-549f-83d7-c89171e4abf9")
 	)
 	(wire
 		(pts
-			(xy 116.84 238.76) (xy 124.46 238.76)
+			(xy 116.84 251.46) (xy 124.46 251.46)
 		)
 		(stroke (width 0) (type default))
 		(uuid "58f8aa70-5ae9-5457-ac7d-7386ea48d37a")
 	)
 	(wire
 		(pts
-			(xy 182.88 198.12) (xy 175.26 198.12)
+			(xy 116.84 208.28) (xy 124.46 208.28)
 		)
 		(stroke (width 0) (type default))
 		(uuid "27ccc0ec-b9de-59a0-8d29-bc82984fb403")
 	)
 	(wire
 		(pts
-			(xy 182.88 203.2) (xy 175.26 203.2)
+			(xy 116.84 223.52) (xy 124.46 223.52)
 		)
 		(stroke (width 0) (type default))
 		(uuid "6ac413ed-a8a6-5e8b-92da-0e1509476d52")
 	)
 	(wire
 		(pts
-			(xy 182.88 210.82) (xy 175.26 210.82)
+			(xy 116.84 238.76) (xy 124.46 238.76)
 		)
 		(stroke (width 0) (type default))
 		(uuid "e5a663c1-8145-5a19-9fe7-ccc3b54bdaef")
 	)
 	(wire
 		(pts
-			(xy 182.88 215.9) (xy 175.26 215.9)
+			(xy 116.84 254) (xy 124.46 254)
 		)
 		(stroke (width 0) (type default))
 		(uuid "84d02aa5-3622-5fdd-a596-5d66cb8ca4a3")
 	)
 	(wire
 		(pts
-			(xy 182.88 220.98) (xy 175.26 220.98)
+			(xy 182.88 198.12) (xy 175.26 198.12)
 		)
 		(stroke (width 0) (type default))
 		(uuid "265bb9ca-a8d1-5939-baf8-9847986fd132")
 	)
 	(wire
 		(pts
-			(xy 243.84 198.12) (xy 236.22 198.12)
+			(xy 182.88 203.2) (xy 175.26 203.2)
 		)
 		(stroke (width 0) (type default))
 		(uuid "be1089a0-c48a-5cb1-83ad-b6c982e806b4")
 	)
 	(wire
 		(pts
-			(xy 243.84 203.2) (xy 236.22 203.2)
+			(xy 182.88 210.82) (xy 175.26 210.82)
 		)
 		(stroke (width 0) (type default))
 		(uuid "8aabd78c-af2b-5f11-8110-85a90eea2103")
 	)
 	(wire
 		(pts
-			(xy 243.84 210.82) (xy 236.22 210.82)
+			(xy 182.88 215.9) (xy 175.26 215.9)
 		)
 		(stroke (width 0) (type default))
 		(uuid "d4bea768-2e08-5f67-af5a-37d704930b4b")
 	)
 	(wire
 		(pts
-			(xy 243.84 215.9) (xy 236.22 215.9)
+			(xy 182.88 220.98) (xy 175.26 220.98)
 		)
 		(stroke (width 0) (type default))
 		(uuid "3c21fec4-72b6-55e1-b9e6-aacfb41b474a")
 	)
 	(wire
 		(pts
-			(xy 243.84 220.98) (xy 236.22 220.98)
+			(xy 182.88 226.06) (xy 175.26 226.06)
 		)
 		(stroke (width 0) (type default))
 		(uuid "5a5e49f4-6a25-5240-9609-3f990fcab5b6")
 	)
 	(wire
 		(pts
-			(xy 304.8 198.12) (xy 297.18 198.12)
+			(xy 243.84 198.12) (xy 236.22 198.12)
 		)
 		(stroke (width 0) (type default))
 		(uuid "4d300864-67fc-58ec-8284-5281135a7de4")
 	)
 	(wire
 		(pts
-			(xy 304.8 203.2) (xy 297.18 203.2)
+			(xy 243.84 203.2) (xy 236.22 203.2)
 		)
 		(stroke (width 0) (type default))
 		(uuid "577d5de7-c462-503e-9069-4abb85901824")
 	)
 	(wire
 		(pts
-			(xy 304.8 210.82) (xy 297.18 210.82)
+			(xy 243.84 210.82) (xy 236.22 210.82)
 		)
 		(stroke (width 0) (type default))
 		(uuid "d77149a4-196d-5d51-b52f-dda9093ffe86")
 	)
 	(wire
 		(pts
-			(xy 304.8 215.9) (xy 297.18 215.9)
+			(xy 243.84 215.9) (xy 236.22 215.9)
 		)
 		(stroke (width 0) (type default))
 		(uuid "d20bdb13-a82b-52f9-88be-bf8e969bc380")
 	)
 	(wire
 		(pts
-			(xy 304.8 220.98) (xy 297.18 220.98)
+			(xy 243.84 220.98) (xy 236.22 220.98)
 		)
 		(stroke (width 0) (type default))
 		(uuid "65902adc-e627-5828-bd26-630fa7937a95")
 	)
 	(wire
 		(pts
-			(xy 365.76 198.12) (xy 358.14 198.12)
+			(xy 243.84 226.06) (xy 236.22 226.06)
 		)
 		(stroke (width 0) (type default))
 		(uuid "b72c0f42-69e2-5e6b-a9c7-5415550251c1")
 	)
 	(wire
 		(pts
-			(xy 365.76 203.2) (xy 358.14 203.2)
+			(xy 304.8 198.12) (xy 297.18 198.12)
 		)
 		(stroke (width 0) (type default))
 		(uuid "1d3de39e-c4b4-5f1f-8482-8ad56f48323b")
 	)
 	(wire
 		(pts
-			(xy 365.76 210.82) (xy 358.14 210.82)
+			(xy 304.8 203.2) (xy 297.18 203.2)
 		)
 		(stroke (width 0) (type default))
 		(uuid "de6bb334-c791-5c7e-9422-4f9069624bb9")
 	)
 	(wire
 		(pts
-			(xy 365.76 215.9) (xy 358.14 215.9)
+			(xy 304.8 210.82) (xy 297.18 210.82)
 		)
 		(stroke (width 0) (type default))
 		(uuid "d5d47976-2186-50b5-b060-0ca274582beb")
 	)
 	(wire
 		(pts
-			(xy 365.76 220.98) (xy 358.14 220.98)
+			(xy 304.8 215.9) (xy 297.18 215.9)
 		)
 		(stroke (width 0) (type default))
 		(uuid "67783ec8-9946-5482-beea-18dd56923a5d")
+	)
+	(wire
+		(pts
+			(xy 304.8 220.98) (xy 297.18 220.98)
+		)
+		(stroke (width 0) (type default))
+		(uuid "bc613797-54aa-5fa9-a10e-f15593dc6f01")
+	)
+	(wire
+		(pts
+			(xy 304.8 226.06) (xy 297.18 226.06)
+		)
+		(stroke (width 0) (type default))
+		(uuid "7de0461a-f0fc-5a89-a3b1-8860cceb5cee")
+	)
+	(wire
+		(pts
+			(xy 365.76 198.12) (xy 358.14 198.12)
+		)
+		(stroke (width 0) (type default))
+		(uuid "ef253470-321c-5ffb-8c42-4c3df83f9ce5")
+	)
+	(wire
+		(pts
+			(xy 365.76 203.2) (xy 358.14 203.2)
+		)
+		(stroke (width 0) (type default))
+		(uuid "1b3ec186-a4b8-57df-b9d3-fd99e75f2686")
+	)
+	(wire
+		(pts
+			(xy 365.76 210.82) (xy 358.14 210.82)
+		)
+		(stroke (width 0) (type default))
+		(uuid "d7079e45-ab08-5dd2-a48d-a76f023da083")
+	)
+	(wire
+		(pts
+			(xy 365.76 215.9) (xy 358.14 215.9)
+		)
+		(stroke (width 0) (type default))
+		(uuid "639c8e02-0dea-55e3-9739-9afc29b3e488")
+	)
+	(wire
+		(pts
+			(xy 365.76 220.98) (xy 358.14 220.98)
+		)
+		(stroke (width 0) (type default))
+		(uuid "47b652d6-3abf-5cb6-8ee4-689f3ee51058")
+	)
+	(wire
+		(pts
+			(xy 365.76 226.06) (xy 358.14 226.06)
+		)
+		(stroke (width 0) (type default))
+		(uuid "847463b8-4eab-53b5-9a2a-ea579b8ada63")
 	)
 	(label "VIN_FUSED"
 		(at 68.58 48.26 0)
@@ -5660,150 +5716,190 @@
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "1c97c53f-583a-5801-950c-e07b0fc9f791")
 	)
+	(label "PRESENT1"
+		(at 124.46 246.38 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "d7be51cf-2105-585c-af87-8d0cb08ebbda")
+	)
 	(label "BUCK2"
 		(at 124.46 203.2 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "d7be51cf-2105-585c-af87-8d0cb08ebbda")
+		(uuid "b02d0f43-38bd-530e-b0bb-62f466cd47b8")
 	)
 	(label "VSENSE2"
 		(at 124.46 218.44 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "b02d0f43-38bd-530e-b0bb-62f466cd47b8")
+		(uuid "a45143a1-12a9-565d-848a-d927c01d9969")
 	)
 	(label "ISENSE2"
 		(at 124.46 233.68 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "a45143a1-12a9-565d-848a-d927c01d9969")
+		(uuid "f5301266-e103-590e-8c84-2d411e995234")
+	)
+	(label "PRESENT2"
+		(at 124.46 248.92 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "73032ed7-e08a-5cae-a146-13e64a96556e")
 	)
 	(label "BUCK3"
 		(at 124.46 205.74 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "f5301266-e103-590e-8c84-2d411e995234")
+		(uuid "c378e314-a9cb-518f-9bb1-754a918916ba")
 	)
 	(label "VSENSE3"
 		(at 124.46 220.98 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "73032ed7-e08a-5cae-a146-13e64a96556e")
+		(uuid "7eea3466-330a-5d58-b333-647f91ddec98")
 	)
 	(label "ISENSE3"
 		(at 124.46 236.22 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "c378e314-a9cb-518f-9bb1-754a918916ba")
+		(uuid "b8bded76-c40a-5130-8d9e-5c92e7f52c31")
+	)
+	(label "PRESENT3"
+		(at 124.46 251.46 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "3f6efd32-701d-52ab-8de6-cf07f98e60ea")
 	)
 	(label "BUCK4"
 		(at 124.46 208.28 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "7eea3466-330a-5d58-b333-647f91ddec98")
+		(uuid "91e85f5e-f313-50e0-a716-21328b4e6475")
 	)
 	(label "VSENSE4"
 		(at 124.46 223.52 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "b8bded76-c40a-5130-8d9e-5c92e7f52c31")
+		(uuid "3300e22d-1df2-59b8-9a34-674a464207e8")
 	)
 	(label "ISENSE4"
 		(at 124.46 238.76 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "3f6efd32-701d-52ab-8de6-cf07f98e60ea")
-	)
-	(label "BUCK1"
-		(at 175.26 198.12 180)
-		(effects (font (size 1.27 1.27)) (justify right bottom))
-		(uuid "91e85f5e-f313-50e0-a716-21328b4e6475")
-	)
-	(label "PWM1"
-		(at 175.26 203.2 180)
-		(effects (font (size 1.27 1.27)) (justify right bottom))
-		(uuid "3300e22d-1df2-59b8-9a34-674a464207e8")
-	)
-	(label "VSENSE1"
-		(at 175.26 210.82 180)
-		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "f3126750-35d6-5714-ac27-465407fc310f")
 	)
-	(label "ISENSE1"
-		(at 175.26 215.9 180)
-		(effects (font (size 1.27 1.27)) (justify right bottom))
+	(label "PRESENT4"
+		(at 124.46 254 0)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "5c0de888-8970-5e25-8852-017f961dd981")
 	)
-	(label "TACH1"
-		(at 175.26 220.98 180)
+	(label "PWM1"
+		(at 175.26 198.12 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "13892c59-f23e-5cbd-a4b5-48039e0eb8c0")
 	)
-	(label "BUCK2"
-		(at 236.22 198.12 180)
+	(label "TACH1"
+		(at 175.26 203.2 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "da1e926f-8730-5768-ac01-144a855ef1ad")
 	)
-	(label "PWM2"
-		(at 236.22 203.2 180)
+	(label "BUCK1"
+		(at 175.26 210.82 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "43aa3d95-4e95-5ba2-a677-b7978d1602e4")
 	)
-	(label "VSENSE2"
-		(at 236.22 210.82 180)
+	(label "PRESENT1"
+		(at 175.26 215.9 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "0ac45f43-ce03-59f0-b3b9-fc3fd96c58b6")
 	)
-	(label "ISENSE2"
-		(at 236.22 215.9 180)
+	(label "VSENSE1"
+		(at 175.26 220.98 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "78cc13b4-deeb-520d-a45f-b9430ea6ed56")
 	)
-	(label "TACH2"
-		(at 236.22 220.98 180)
+	(label "ISENSE1"
+		(at 175.26 226.06 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "c8d0b1da-ab29-5a43-94fe-bccfc9397abf")
 	)
-	(label "BUCK3"
-		(at 297.18 198.12 180)
+	(label "PWM2"
+		(at 236.22 198.12 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "aa01adc6-97c8-5b3f-8882-440a2ecd23b2")
 	)
-	(label "PWM3"
-		(at 297.18 203.2 180)
+	(label "TACH2"
+		(at 236.22 203.2 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "28d3731a-a5cf-5c39-aa69-8f60286c13fa")
 	)
-	(label "VSENSE3"
-		(at 297.18 210.82 180)
+	(label "BUCK2"
+		(at 236.22 210.82 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "45fb9eca-5a5e-588f-95ca-aa99b0116792")
 	)
-	(label "ISENSE3"
-		(at 297.18 215.9 180)
+	(label "PRESENT2"
+		(at 236.22 215.9 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "12f4acc8-0c17-5caf-bdcc-6001d2fbe615")
 	)
-	(label "TACH3"
-		(at 297.18 220.98 180)
+	(label "VSENSE2"
+		(at 236.22 220.98 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "3d419273-9db8-584f-8753-8beadf2f482e")
 	)
-	(label "BUCK4"
-		(at 358.14 198.12 180)
+	(label "ISENSE2"
+		(at 236.22 226.06 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "521099b2-3b9b-5712-a2b0-d2354f241fbf")
 	)
-	(label "PWM4"
-		(at 358.14 203.2 180)
+	(label "PWM3"
+		(at 297.18 198.12 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "dc1e606d-24d3-591f-8abf-f9b5ca014cff")
 	)
-	(label "VSENSE4"
-		(at 358.14 210.82 180)
+	(label "TACH3"
+		(at 297.18 203.2 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "8e1ada3c-7d99-55f7-aa41-6a0fc83634c0")
 	)
-	(label "ISENSE4"
-		(at 358.14 215.9 180)
+	(label "BUCK3"
+		(at 297.18 210.82 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "6c27bcb5-62d6-5182-8e9a-aa6a0917e51b")
 	)
-	(label "TACH4"
-		(at 358.14 220.98 180)
+	(label "PRESENT3"
+		(at 297.18 215.9 180)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "19c9d9e8-0e0c-5818-baf7-fd45599a3f59")
+	)
+	(label "VSENSE3"
+		(at 297.18 220.98 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "f87a8236-9597-594c-9a58-97e6b80c0b2c")
+	)
+	(label "ISENSE3"
+		(at 297.18 226.06 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "643cf076-9ec4-5b36-b600-3e5b68336331")
+	)
+	(label "PWM4"
+		(at 358.14 198.12 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "a0d29560-cdd1-5574-9529-4e5200c908e9")
+	)
+	(label "TACH4"
+		(at 358.14 203.2 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "a7dfa7b9-917b-5947-991b-1b0381bd6e6b")
+	)
+	(label "BUCK4"
+		(at 358.14 210.82 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "122b6e4c-7a5f-5767-9439-47ec2688812d")
+	)
+	(label "PRESENT4"
+		(at 358.14 215.9 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "5cfb1716-44d2-5360-b02b-7d6f516cbba9")
+	)
+	(label "VSENSE4"
+		(at 358.14 220.98 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "7ba55c30-4ced-5d1c-b596-5c66481550fd")
+	)
+	(label "ISENSE4"
+		(at 358.14 226.06 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "e7350e93-8d2e-5a2c-a0f4-868bcd1ddcac")
 	)
 	(text "Power input"
 		(exclude_from_sim no)
@@ -5867,11 +5963,11 @@
 	)
 	(text "Mounting holes"
 		(exclude_from_sim no)
-		(at 25.4 261.62 0)
+		(at 182.88 248.92 0)
 		(effects (font (size 2.5 2.5) (bold yes)) (justify left bottom))
 		(uuid "c7aa1702-9a67-5a20-b8ad-31cc070fb43f")
 	)
-	(text "Voltage section (optional) and the four fan channels"
+	(text "Voltage controller and the four fan channels"
 		(exclude_from_sim no)
 		(at 25.4 172.72 0)
 		(effects (font (size 2.5 2.5) (bold yes)) (justify left bottom))
@@ -5885,7 +5981,7 @@
 	)
 	(sheet
 		(at 55.88 193.04)
-		(size 60.96 53.34)
+		(size 60.96 68.58)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -5898,7 +5994,7 @@
 			(effects (font (size 1.27 1.27)) (justify left bottom))
 		)
 		(property "Sheetfile" "voltage_controller.kicad_sch"
-			(at 55.88 247.08 0)
+			(at 55.88 262.32 0)
 			(effects (font (size 1.27 1.27)) (justify left top))
 		)
 		(pin "SDA" bidirectional
@@ -5936,6 +6032,11 @@
 			(uuid "cd68af20-7a8a-59f9-a66d-b8fc055029bf")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
+		(pin "PRESENT1" input
+			(at 116.84 246.38 0)
+			(uuid "faf440dc-05e2-582b-ad02-a67fcc835bbb")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
 		(pin "BUCK2" output
 			(at 116.84 203.2 0)
 			(uuid "f19e4c8c-c9a9-529a-ba54-51ca3ee7cf91")
@@ -5949,6 +6050,11 @@
 		(pin "ISENSE2" input
 			(at 116.84 233.68 0)
 			(uuid "028c6fa3-9410-5506-888d-8f53ea8128bf")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "PRESENT2" input
+			(at 116.84 248.92 0)
+			(uuid "a74163f0-16bc-597f-a091-cdcbb8e5e062")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(pin "BUCK3" output
@@ -5966,6 +6072,11 @@
 			(uuid "de5664f8-672f-5e13-9b22-dad65bac29cc")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
+		(pin "PRESENT3" input
+			(at 116.84 251.46 0)
+			(uuid "1e73e510-0d24-5a33-9fff-5f2bb20bf499")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
 		(pin "BUCK4" output
 			(at 116.84 208.28 0)
 			(uuid "b35b0fae-1a11-5c7a-98d9-27dce1b816a4")
@@ -5981,6 +6092,11 @@
 			(uuid "e3726e07-d80f-53da-83b5-61ff8d3776c3")
 			(effects (font (size 1.27 1.27)) (justify right))
 		)
+		(pin "PRESENT4" input
+			(at 116.84 254 0)
+			(uuid "3bbcef00-f931-50da-a944-c4c37ff62476")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
 		(instances
 			(project "esp32-to-fans"
 				(path "/ad360956-46e8-5caf-890e-86c820c8d0b0"
@@ -5991,7 +6107,7 @@
 	)
 	(sheet
 		(at 182.88 193.04)
-		(size 30.48 33.02)
+		(size 30.48 38.1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -6004,32 +6120,37 @@
 			(effects (font (size 1.27 1.27)) (justify left bottom))
 		)
 		(property "Sheetfile" "fan_channel.kicad_sch"
-			(at 182.88 226.76 0)
+			(at 182.88 231.84 0)
 			(effects (font (size 1.27 1.27)) (justify left top))
 		)
-		(pin "BUCK" input
-			(at 182.88 198.12 180)
-			(uuid "31957762-70f0-5e1e-a3bf-ee9387d41510")
-			(effects (font (size 1.27 1.27)) (justify left))
-		)
 		(pin "PWM" input
-			(at 182.88 203.2 180)
+			(at 182.88 198.12 180)
 			(uuid "7c3dd459-af9f-5109-a2a2-084937680c43")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(pin "VSENSE" output
+		(pin "TACH" output
+			(at 182.88 203.2 180)
+			(uuid "1ef53484-758f-59a8-872f-a9f2fb7488a8")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "BUCK" input
 			(at 182.88 210.82 180)
+			(uuid "31957762-70f0-5e1e-a3bf-ee9387d41510")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "PRESENT" output
+			(at 182.88 215.9 180)
+			(uuid "5a08c284-3bb3-57a1-8420-9b330cc5339e")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "VSENSE" output
+			(at 182.88 220.98 180)
 			(uuid "4ea0ef90-6cdd-5234-a8a3-07aa89048bfc")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(pin "ISENSE" output
-			(at 182.88 215.9 180)
+			(at 182.88 226.06 180)
 			(uuid "6e5f7ba3-7bdf-5e77-9f41-56aa0430813a")
-			(effects (font (size 1.27 1.27)) (justify left))
-		)
-		(pin "TACH" output
-			(at 182.88 220.98 180)
-			(uuid "1ef53484-758f-59a8-872f-a9f2fb7488a8")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(instances
@@ -6042,7 +6163,7 @@
 	)
 	(sheet
 		(at 243.84 193.04)
-		(size 30.48 33.02)
+		(size 30.48 38.1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -6055,32 +6176,37 @@
 			(effects (font (size 1.27 1.27)) (justify left bottom))
 		)
 		(property "Sheetfile" "fan_channel.kicad_sch"
-			(at 243.84 226.76 0)
+			(at 243.84 231.84 0)
 			(effects (font (size 1.27 1.27)) (justify left top))
 		)
-		(pin "BUCK" input
-			(at 243.84 198.12 180)
-			(uuid "e3ee463b-b95a-559d-9da8-1329e3c90fa2")
-			(effects (font (size 1.27 1.27)) (justify left))
-		)
 		(pin "PWM" input
-			(at 243.84 203.2 180)
+			(at 243.84 198.12 180)
 			(uuid "5e20d3e3-8799-5146-8177-b99f87c846a7")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(pin "VSENSE" output
+		(pin "TACH" output
+			(at 243.84 203.2 180)
+			(uuid "decc17e0-0831-57cc-9d9e-aa9c3ac46422")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "BUCK" input
 			(at 243.84 210.82 180)
+			(uuid "e3ee463b-b95a-559d-9da8-1329e3c90fa2")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "PRESENT" output
+			(at 243.84 215.9 180)
+			(uuid "4065fbc0-2335-5702-9e1f-c383ae78be37")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "VSENSE" output
+			(at 243.84 220.98 180)
 			(uuid "9378f021-348e-58d9-bb09-1f53ad4c9769")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(pin "ISENSE" output
-			(at 243.84 215.9 180)
+			(at 243.84 226.06 180)
 			(uuid "89ffcc01-8a44-573e-9568-e090f17b5a29")
-			(effects (font (size 1.27 1.27)) (justify left))
-		)
-		(pin "TACH" output
-			(at 243.84 220.98 180)
-			(uuid "decc17e0-0831-57cc-9d9e-aa9c3ac46422")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(instances
@@ -6093,7 +6219,7 @@
 	)
 	(sheet
 		(at 304.8 193.04)
-		(size 30.48 33.02)
+		(size 30.48 38.1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -6106,32 +6232,37 @@
 			(effects (font (size 1.27 1.27)) (justify left bottom))
 		)
 		(property "Sheetfile" "fan_channel.kicad_sch"
-			(at 304.8 226.76 0)
+			(at 304.8 231.84 0)
 			(effects (font (size 1.27 1.27)) (justify left top))
 		)
-		(pin "BUCK" input
-			(at 304.8 198.12 180)
-			(uuid "5d8b0874-9a63-59a4-be3c-ad2e493d2626")
-			(effects (font (size 1.27 1.27)) (justify left))
-		)
 		(pin "PWM" input
-			(at 304.8 203.2 180)
+			(at 304.8 198.12 180)
 			(uuid "7da4d563-473a-5bc3-af8d-1af9012a47f0")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(pin "VSENSE" output
+		(pin "TACH" output
+			(at 304.8 203.2 180)
+			(uuid "40f48235-fb51-5d35-a90f-94517f471166")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "BUCK" input
 			(at 304.8 210.82 180)
+			(uuid "5d8b0874-9a63-59a4-be3c-ad2e493d2626")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "PRESENT" output
+			(at 304.8 215.9 180)
+			(uuid "6f794ceb-b3d8-514e-9d7c-24512f8c6d52")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "VSENSE" output
+			(at 304.8 220.98 180)
 			(uuid "e23f2af5-7401-5cf5-be4a-fca47a6724e1")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(pin "ISENSE" output
-			(at 304.8 215.9 180)
+			(at 304.8 226.06 180)
 			(uuid "86e8faf5-ac26-5480-8284-05f26f678f83")
-			(effects (font (size 1.27 1.27)) (justify left))
-		)
-		(pin "TACH" output
-			(at 304.8 220.98 180)
-			(uuid "40f48235-fb51-5d35-a90f-94517f471166")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(instances
@@ -6144,7 +6275,7 @@
 	)
 	(sheet
 		(at 365.76 193.04)
-		(size 30.48 33.02)
+		(size 30.48 38.1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -6157,32 +6288,37 @@
 			(effects (font (size 1.27 1.27)) (justify left bottom))
 		)
 		(property "Sheetfile" "fan_channel.kicad_sch"
-			(at 365.76 226.76 0)
+			(at 365.76 231.84 0)
 			(effects (font (size 1.27 1.27)) (justify left top))
 		)
-		(pin "BUCK" input
-			(at 365.76 198.12 180)
-			(uuid "87c63dd6-2331-5e93-a45b-9e47b7b2dd08")
-			(effects (font (size 1.27 1.27)) (justify left))
-		)
 		(pin "PWM" input
-			(at 365.76 203.2 180)
+			(at 365.76 198.12 180)
 			(uuid "1876baa8-ede0-5b5a-afe8-0c07457cbca8")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(pin "VSENSE" output
+		(pin "TACH" output
+			(at 365.76 203.2 180)
+			(uuid "13753d17-45de-553a-a4eb-31718c8e0def")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "BUCK" input
 			(at 365.76 210.82 180)
+			(uuid "87c63dd6-2331-5e93-a45b-9e47b7b2dd08")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "PRESENT" output
+			(at 365.76 215.9 180)
+			(uuid "5ee299c6-d2b3-532b-a08e-f8183ecaaf42")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "VSENSE" output
+			(at 365.76 220.98 180)
 			(uuid "79a486e3-ea0f-5e47-982b-e05e07139676")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(pin "ISENSE" output
-			(at 365.76 215.9 180)
+			(at 365.76 226.06 180)
 			(uuid "8898176c-4ed9-5bdc-be16-49c294d72866")
-			(effects (font (size 1.27 1.27)) (justify left))
-		)
-		(pin "TACH" output
-			(at 365.76 220.98 180)
-			(uuid "13753d17-45de-553a-a4eb-31718c8e0def")
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(instances
