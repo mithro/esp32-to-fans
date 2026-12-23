@@ -51,6 +51,9 @@ uint8_t fanctl_fast(fanctl_t *f, const fanctl_samples_t *s) {
     uint8_t off = 0;
     for (int n = 0; n < FANCTL_CHANNELS; n++) {
         fanctl_channel_t *c = &f->ch[n];
+        if (!(c->flags & FANCTL_FLAG_FITTED)) {
+            continue; // nothing here to switch off
+        }
         if (fanctl_adc_to_ma(s->i[n]) > FANCTL_TRIP_MA) {
             if (++c->trip_count >= FANCTL_TRIP_SAMPLES && !(c->flags & FANCTL_FAULT_SHORT)) {
                 c->flags |= FANCTL_FAULT_SHORT;
@@ -77,6 +80,29 @@ uint8_t fanctl_fast(fanctl_t *f, const fanctl_samples_t *s) {
         }
     }
     return off;
+}
+
+// Voltage but no current: nothing is plugged in.
+static void check_no_load(fanctl_channel_t *c, bool powered) {
+    if (powered && c->current_ma < FANCTL_NO_LOAD_MA) {
+        if (c->no_load_ms < FANCTL_NO_LOAD_MS) {
+            c->no_load_ms++;
+        } else {
+            c->flags |= FANCTL_FLAG_NO_LOAD;
+        }
+    } else {
+        c->no_load_ms = 0;
+        c->flags &= (uint8_t)~FANCTL_FLAG_NO_LOAD;
+    }
+}
+
+// More than the channel's continuous rating, for too long.
+static void check_overload(fanctl_channel_t *c) {
+    if (c->current_ma <= FANCTL_OVERLOAD_MA) {
+        c->overload_ms = 0;
+    } else if (c->overload_ms < FANCTL_OVERLOAD_MS && ++c->overload_ms == FANCTL_OVERLOAD_MS) {
+        c->flags |= FANCTL_FAULT_OVERLOAD;
+    }
 }
 
 static uint16_t limit_setpoint(uint16_t mv) {
@@ -114,6 +140,35 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         c->current_ma = fanctl_adc_to_ma(avg->i[n]);
         c->node_mv = node_mv;
         c->target_mv = timed_out ? FANCTL_MAX_SETPOINT_MV : limit_setpoint(c->request_mv);
+
+        if (!(avg->fitted & (1u << n))) {
+            // An empty slot, or one with a jumper cap that feeds the fan
+            // from 12 V: measure and report, control nothing.
+            if (c->flags & FANCTL_FLAG_FITTED) {
+                channel_off(c); // just pulled out; its faults go with it
+                c->flags = 0;
+                c->trip_count = 0;
+            }
+            c->fitted_ms = 0;
+            c->duty = 0;
+            duty[n] = 0;
+            check_no_load(c, node_mv >= FANCTL_POWERED_MV);
+            check_overload(c);
+            if (c->overload_ms == 0) {
+                c->flags &= (uint8_t)~FANCTL_FAULT_OVERLOAD;
+            }
+            any_fault = any_fault || (c->flags & FANCTL_FAULT_MASK);
+            continue;
+        }
+        if (!(c->flags & FANCTL_FLAG_FITTED)) {
+            // Wait for the contacts to settle.
+            duty[n] = 0;
+            if (++c->fitted_ms < FANCTL_FITTED_MS) {
+                continue;
+            }
+            channel_off(c);
+            c->flags = FANCTL_FLAG_FITTED;
+        }
 
         if (c->flags & FANCTL_FAULT_MASK) {
             any_fault = true;
@@ -190,14 +245,7 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
         }
         c->duty = (uint16_t)(c->integral / 256);
 
-        // More than the channel's continuous rating.
-        if (c->current_ma > FANCTL_OVERLOAD_MA) {
-            if (++c->overload_ms >= FANCTL_OVERLOAD_MS) {
-                c->flags |= FANCTL_FAULT_OVERLOAD;
-            }
-        } else {
-            c->overload_ms = 0;
-        }
+        check_overload(c);
         // The output will not come up.  Held at the ceiling with next to
         // nothing on the output is a dead short; held there for longer with
         // some voltage is a partial one, which would otherwise sit at about
@@ -212,17 +260,7 @@ void fanctl_tick(fanctl_t *f, const fanctl_samples_t *avg, uint16_t duty[FANCTL_
             c->pinned_ms = 0;
             c->undervolt_ms = 0;
         }
-        // Voltage but no current: nothing is plugged in.
-        if ((c->flags & FANCTL_FLAG_SETTLED) && c->current_ma < FANCTL_NO_LOAD_MA) {
-            if (c->no_load_ms < FANCTL_NO_LOAD_MS) {
-                c->no_load_ms++;
-            } else {
-                c->flags |= FANCTL_FLAG_NO_LOAD;
-            }
-        } else {
-            c->no_load_ms = 0;
-            c->flags &= (uint8_t)~FANCTL_FLAG_NO_LOAD;
-        }
+        check_no_load(c, (c->flags & FANCTL_FLAG_SETTLED) != 0);
 
         if (c->flags & FANCTL_FAULT_MASK) {
             any_fault = true;
