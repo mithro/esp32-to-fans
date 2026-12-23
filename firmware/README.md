@@ -29,15 +29,16 @@ address 0) and `tasmota32c3-fans.bin` (for an OTA upgrade).
 * **PWM.** 25 kHz on each fan's pin 4. `FanPwm<x> 0..100` sets the duty.
 * **Tach.** Counts each fan's pulses and reports rpm, two pulses to a turn.
 * **Voltage controller.** If the CH32V203 answers at I2C address `0x16`,
-  `FanVoltage<x> <mV>` sets a fan's supply (0 for off, or 3000 to 12000), and
-  the fan's measured voltage, current and state are reported. The driver
+  each fan's measured voltage, current and state are reported. If the fan's
+  slot has a voltage board, `FanVoltage<x> <mV>` sets its supply (0 for off, or
+  3000 to 12000); without one the command returns an error. The driver
   rewrites every setpoint each second, which is also what tells the
   controller that the ESP32 is alive. `FanClear<x>` clears a latched fault.
-* **Without the controller** (the base build of the board), PWM and tach work
-  and the voltage commands return an error.
-* **State** of each fan: `ok`, `off`, `nofan`, `stalled` (drawing current but
-  no tach pulses, from a fan that has produced pulses before), `short`,
-  `overload`; without the controller `ok`, `stopped` or `notach`.
+* **If the controller does not answer** (it is not programmed, say), PWM and
+  tach still work and the voltage commands return an error.
+* **State** of each fan: `ok`, `off`, `nopower` (no voltage board and no
+  supply: the slot is empty), `nofan`, `stalled` (drawing current but no tach
+  pulses, from a fan that has produced pulses before), `short`, `overload`; without the controller `ok`, `stopped` or `notach`.
 * **Telemetry.** A `Fans` object in the sensor JSON, and rows on the web page.
 
 Nothing is stored. After a restart every fan is at 100 % and 12 V, which is
@@ -70,8 +71,8 @@ to 25 kHz: any other PWM on this module runs at 25 kHz too.
   not written. It means porting a debug-port (RVSWD) flasher into Tasmota,
   which should not be done without a board to try it on. Until then the
   CH32V203 is programmed with a WCH-LinkE on the 4-pin debug header, J4.
-* **Clearing faults by itself.** A latched short or overload stays until
-  `FanClear<x>` is sent.
+* **Clearing faults by itself.** On a voltage board, a latched short or
+  overload stays until `FanClear<x>` is sent.
 * **Home Assistant discovery** beyond what Tasmota's own integration makes of
   the sensor JSON.
 

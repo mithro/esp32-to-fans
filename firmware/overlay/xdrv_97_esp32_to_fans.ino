@@ -46,6 +46,8 @@
 #define FANS_FLAG_NO_LOAD 0x04
 #define FANS_FAULT_SHORT 0x10
 #define FANS_FAULT_OVERLOAD 0x20
+#define FANS_FLAG_FITTED 0x40       // a voltage board is in the slot
+#define FANS_POWERED_MV 2000        // with no voltage board: a supply above this is on
 #define FANS_STATUS_VIN_LOW 0x01
 #define FANS_STATUS_WATCHDOG_RESET 0x08
 
@@ -189,7 +191,11 @@ static const char *FansState(uint32_t n) {
   if (Fans.controller) {
     if (c->flags & FANS_FAULT_SHORT) { return "short"; }
     if (c->flags & FANS_FAULT_OVERLOAD) { return "overload"; }
-    if (!(c->flags & FANS_FLAG_ON)) { return "off"; }
+    if (c->flags & FANS_FLAG_FITTED) {
+      if (!(c->flags & FANS_FLAG_ON)) { return "off"; }
+    } else if (c->mv < FANS_POWERED_MV) {
+      return "nopower";  // neither a voltage board nor a jumper cap
+    }
     if (c->flags & FANS_FLAG_NO_LOAD) { return "nofan"; }
     if (c->has_tach && (c->ma > FANS_STALL_MA) && (c->quiet_seconds >= FANS_STALL_SECONDS)) { return "stalled"; }
     return "ok";
@@ -209,8 +215,8 @@ static void FansShow(bool json) {
       const FansChannel *c = &Fans.ch[n];
       ResponseAppend_P(PSTR(",\"Fan%d\":{\"Rpm\":%d,\"Pwm\":%d,\"State\":\"%s\""), n + 1, c->rpm, c->pwm, FansState(n));
       if (Fans.controller) {
-        ResponseAppend_P(PSTR(",\"SetVoltage\":%d.%03d,\"Voltage\":%d.%03d,\"Current\":%d.%03d"),
-          c->set_mv / 1000, c->set_mv % 1000, c->mv / 1000, c->mv % 1000, c->ma / 1000, c->ma % 1000);
+        ResponseAppend_P(PSTR(",\"VoltageBoard\":%d,\"SetVoltage\":%d.%03d,\"Voltage\":%d.%03d,\"Current\":%d.%03d"),
+          (c->flags & FANS_FLAG_FITTED) ? 1 : 0, c->set_mv / 1000, c->set_mv % 1000, c->mv / 1000, c->mv % 1000, c->ma / 1000, c->ma % 1000);
       }
       ResponseAppend_P(PSTR("}"));
     }
@@ -268,7 +274,8 @@ void CmndFanVoltage(void) {
   uint32_t n = XdrvMailbox.index - 1;
   if (XdrvMailbox.data_len > 0) {
     int32_t mv = XdrvMailbox.payload;
-    if (!Fans.controller || (mv < 0) || (mv > 12000) || ((mv > 0) && (mv < 3000))) { ResponseCmndError(); return; }
+    // Without a voltage board in the slot there is nothing to set.
+    if (!Fans.controller || !(Fans.ch[n].flags & FANS_FLAG_FITTED) || (mv < 0) || (mv > 12000) || ((mv > 0) && (mv < 3000))) { ResponseCmndError(); return; }
     Fans.ch[n].set_mv = mv;
     if (!FansWrite16(FANS_REG_CHANNEL0 + FANS_REG_CHANNEL_SIZE * n, Fans.ch[n].set_mv)) { ResponseCmndFailed(); return; }
   }
