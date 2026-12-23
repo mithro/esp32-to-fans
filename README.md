@@ -115,7 +115,7 @@ not been run on hardware.**
 * Part numbers are `XYZZ`: `X` is the kind of part, `Y` the fan, `ZZ` the part
   within the fan. R106, R206, R306 and R406 are the same part of fans 1 to 4.
 * 28 labels are left off the silkscreen for lack of room, among them Q x03,
-  R x02, R x05, R x07 and R x08 of every fan. Find those in the KiCad board
+  R x02, R x05, R x07 and R x08 of every fan. Find those in the [KiCad board](hardware/esp32-to-fans/esp32-to-fans.kicad_pcb)
   file.
 * The revision is printed under the board's name, as `git describe` gave it
   when the board was made, for example `v0.0-63-g4dd07af`. The pictures here
@@ -135,18 +135,18 @@ was found in both houses' stores; NextPCB's by part number only.
 
 ### Files
 
-Every run of the [CI workflow](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml)
-attaches them as `esp32-to-fans-manufacturing`; take them from a run on
-`main`. The base build's files have
-`base` in place of `full`.
+Every run of the [CI workflow](.github/workflows/ci.yml) builds these files and
+attaches them as `esp32-to-fans-manufacturing`. The links go to the list of
+successful runs on `main`: open the newest and download it from there. The
+base build's files have `base` in place of `full`.
 
 | File | For |
 |---|---|
-| `esp32-to-fans-gerbers.zip` | the bare board, either house |
-| `esp32-to-fans-full-bom-jlcpcb.csv` | JLCPCB: parts |
-| `esp32-to-fans-full-cpl-jlcpcb.csv` | JLCPCB: placement |
-| `esp32-to-fans-full-bom.csv` | NextPCB: parts, with manufacturer part numbers |
-| `esp32-to-fans-full-pos.csv` | NextPCB: placement |
+| [`esp32-to-fans-gerbers.zip`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | the bare board, either house |
+| [`esp32-to-fans-full-bom-jlcpcb.csv`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | JLCPCB: parts |
+| [`esp32-to-fans-full-cpl-jlcpcb.csv`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | JLCPCB: placement |
+| [`esp32-to-fans-full-bom.csv`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | NextPCB: parts, with manufacturer part numbers |
+| [`esp32-to-fans-full-pos.csv`](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) | NextPCB: placement |
 
 ### Parts to fit by hand
 
@@ -161,9 +161,9 @@ attaches them as `esp32-to-fans-manufacturing`; take them from a run on
 These have not been checked:
 
 * **JLCPCB's placement preview.** Check every part's rotation in it; the
-  corrections in the placement file come from a community table.
+  corrections in the [placement file](https://github.com/mithro/esp32-to-fans/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess) come from a community table.
 * **NextPCB's quote.** Its parts were found in its store by part number only.
-* **The barrel jack's fit.** The footprint's slots are looser than the
+* **The barrel jack's fit.** The [footprint](hardware/esp32-to-fans/fans.pretty/BarrelJack_DC-005C-20A.kicad_mod)'s slots are looser than the
   drawing recommends; try a real jack on a printed footprint.
 * **The SuperMini's antenna position**, which comes from a third-party
   drawing.
@@ -173,8 +173,8 @@ These have not been checked:
 | Step | State |
 |---|---|
 | Design | written, [awaiting review](docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md) |
-| Schematic | passes KiCad's rules check, reviewed |
-| Board | placed and autorouted, passes KiCad's design rule check; footprints compared with the parts' datasheets |
+| [Schematic](hardware/esp32-to-fans/esp32-to-fans.kicad_sch) | passes KiCad's rules check, reviewed |
+| [Board](hardware/esp32-to-fans/esp32-to-fans.kicad_pcb) | placed and autorouted, passes KiCad's design rule check; footprints compared with the parts' datasheets |
 | Manufacturing files | built; not yet checked with either house |
 | CH32V203 firmware | [written](firmware-mcu/README.md): its control logic passes its host tests and the image builds; **not run on hardware** |
 | Tasmota driver | [written](firmware/README.md): builds against Tasmota v16.1.0; **not run on hardware** |
@@ -182,14 +182,16 @@ These have not been checked:
 
 ## Schematic
 
-The KiCad 10 project is in `hardware/esp32-to-fans`. Each part carries its
+The KiCad 10 project,
+[`esp32-to-fans.kicad_pro`](hardware/esp32-to-fans/esp32-to-fans.kicad_pro), is in
+[`hardware/esp32-to-fans`](hardware/esp32-to-fans). Each part carries its
 JLCPCB part number.
 
 | Sheet | Contents |
 |---|---|
-| Root | power input, 5 V regulator, SuperMini, sensor headers |
-| Voltage controller | the CH32V203 and its support parts |
-| Fan channel | buck converter, sensing, tach input, PWM driver and header; used four times |
+| [Root](hardware/esp32-to-fans/esp32-to-fans.kicad_sch) | power input, 5 V regulator, SuperMini, sensor headers |
+| [Voltage controller](hardware/esp32-to-fans/voltage_controller.kicad_sch) | the CH32V203 and its support parts |
+| [Fan channel](hardware/esp32-to-fans/fan_channel.kicad_sch) | buck converter, sensing, tach input, PWM driver and header; used four times |
 
 <details>
 <summary>Root sheet</summary>
