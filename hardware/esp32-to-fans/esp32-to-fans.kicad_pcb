@@ -28040,8 +28040,8 @@
 		(uuid "5549efcf-6698-485e-a64b-79cae80c331f")
 	)
 	(gr_line
-		(start 109.1 65.4)
-		(end 110.1 65.4)
+		(start 108.55 65.75)
+		(end 109.55 65.75)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -28050,8 +28050,8 @@
 		(uuid "bbd28d12-df49-4d82-b804-fe778b5a3c05")
 	)
 	(gr_circle
-		(center 109.6 65.4)
-		(end 110.55 65.4)
+		(center 109.05 65.75)
+		(end 110 65.75)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -28061,8 +28061,8 @@
 		(uuid "cce9c437-cde6-4571-8478-1ad53251a325")
 	)
 	(gr_line
-		(start 112.4 65.4)
-		(end 110.55 65.4)
+		(start 111.85 65.75)
+		(end 110 65.75)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -28071,8 +28071,8 @@
 		(uuid "181bd92a-2e0a-4e83-98b7-793f73b3d96e")
 	)
 	(gr_circle
-		(center 113.8 65.4)
-		(end 114.25 65.4)
+		(center 113.25 65.75)
+		(end 113.7 65.75)
 		(stroke
 			(width 0)
 			(type default)
@@ -28082,8 +28082,8 @@
 		(uuid "9c176021-f7f1-40c3-b5e5-883697fa1ab7")
 	)
 	(gr_line
-		(start 113.8 65.4)
-		(end 117.05 65.4)
+		(start 113.25 65.75)
+		(end 116.5 65.75)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -28092,9 +28092,9 @@
 		(uuid "8d2f36d9-2bd8-473e-9d98-879fafafa090")
 	)
 	(gr_arc
-		(start 114.872462 66.299902)
-		(mid 112.4 65.4)
-		(end 114.872462 64.500097)
+		(start 114.322462 66.649902)
+		(mid 111.85 65.75)
+		(end 114.322462 64.850097)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -28143,8 +28143,8 @@
 		(uuid "ca9adb39-7342-498b-b259-894f64a6e69b")
 	)
 	(gr_line
-		(start 117.5 65.4)
-		(end 118.5 65.4)
+		(start 116.95 65.75)
+		(end 117.95 65.75)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -28153,8 +28153,8 @@
 		(uuid "afae4d3b-0822-4bea-baec-b589081b1b5f")
 	)
 	(gr_line
-		(start 118 64.9)
-		(end 118 65.9)
+		(start 117.45 65.25)
+		(end 117.45 66.25)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -28163,8 +28163,8 @@
 		(uuid "04f0b512-685d-4f67-bbe0-e03a43017357")
 	)
 	(gr_circle
-		(center 118 65.4)
-		(end 118.95 65.4)
+		(center 117.45 65.75)
+		(end 118.4 65.75)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -28230,7 +28230,7 @@
 		(uuid "00a01771-bb9c-4b6d-b124-33f7de4b39f8")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28241,7 +28241,7 @@
 		(uuid "d2c1a0e5-d8da-4e32-a558-70081f379d8e")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28252,7 +28252,7 @@
 		(uuid "1bf42d2e-9cc5-4dbb-bd94-bbb6022a7f33")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28263,7 +28263,7 @@
 		(uuid "4e592c8f-f7f1-4152-8ab6-82d502a686a7")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28274,7 +28274,7 @@
 		(uuid "6a64c231-825a-4adc-803c-2533939dae8e")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28285,7 +28285,7 @@
 		(uuid "edee2c03-a626-40f5-aed4-62025e3cfb9a")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28296,7 +28296,7 @@
 		(uuid "e62d9353-b03b-4473-904b-19336aabf0fa")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28307,7 +28307,7 @@
 		(uuid "8e162950-8245-4c9b-ae29-5bd4caa760f9")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28318,7 +28318,7 @@
 		(uuid "aabcc78e-8f26-4fed-a102-738eeedc5843")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28329,7 +28329,7 @@
 		(uuid "4cf08041-5544-4150-a1d9-ca678ba58102")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28340,7 +28340,7 @@
 		(uuid "2d0cb2d9-7034-4940-91ac-4b8e83147362")
 		(effects
 			(font
-				(size 0.8 0.8)
+				(size 1 0.8)
 				(thickness 0.15)
 			)
 		)
@@ -28379,7 +28379,7 @@
 		)
 	)
 	(gr_text "${GIT_DESCRIBE}"
-		(at 105.4 105.5 90)
+		(at 105.4 104.25 90)
 		(layer "F.SilkS")
 		(uuid "b448c62d-7734-432b-833f-f814a7d5799e")
 		(effects
@@ -28390,7 +28390,7 @@
 		)
 	)
 	(gr_text "${GIT_DESCRIBE}"
-		(at 185.4 105.5 90)
+		(at 185.4 104.25 90)
 		(layer "F.SilkS")
 		(uuid "a74a2066-33e4-4541-876c-3ee3131c39a2")
 		(effects
@@ -28456,7 +28456,7 @@
 		)
 	)
 	(gr_text "esp32-to-fans"
-		(at 103.25 105.5 90)
+		(at 103.25 104.25 90)
 		(layer "F.SilkS")
 		(uuid "da90f102-3a4b-4d56-8333-6786e02c8602")
 		(effects
@@ -28467,7 +28467,7 @@
 		)
 	)
 	(gr_text "esp32-to-fans"
-		(at 183.25 105.5 90)
+		(at 183.25 104.25 90)
 		(layer "F.SilkS")
 		(uuid "0c4b2fc4-9ff1-474d-bc78-b1fa946e3ee6")
 		(effects

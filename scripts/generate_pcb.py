@@ -111,9 +111,9 @@ FAN_BOX_LINE = 0.15
 # variable, which export_manufacturing.py defines from `git describe` when it
 # plots the Gerbers.  Both read upwards in the margins left and right of the
 # fan boxes; the name sits between two columns of ground vias (STITCH_PITCH).
-# (text, centre x, centre y, text height, angle, characters to keep room for)
+# (text, centre x, centre y, text height and width, angle, characters to keep room for)
 BOARD_TEXT = [
-    (text, x + dx, 45.5, size, 90, room)
+    (text, x + dx, 44.25, (size, size), 90, room)
     for x in (3.25, 83.25)
     for text, dx, size, room in (("esp32-to-fans", 0, 1.7, 13), ("${GIT_DESCRIBE}", 2.15, 1.0, 26))
 ]
@@ -125,16 +125,18 @@ HEADER_TEXT = {
     "J4": ("CH32 DEBUG", 20.6, 25.6, ("3V3", "GND", "DIO", "CLK")),
 }
 HEADER_PITCH = 2.54
+PIN_NAME_SIZE = (1.0, 0.8)  # JLCPCB asks for a height of 1 mm; narrow, to fit the pitch
+PIN_NETS = {"3V3": "+3V3", "DQ": "ONEWIRE", "DIO": "SWDIO", "CLK": "SWCLK"}  # where a pin's name is not its net's
 for ref, (title, title_y, pins_y, pins) in HEADER_TEXT.items():
     x = PLACE[ref][0]
-    BOARD_TEXT.append((title, x + HEADER_PITCH * (len(pins) - 1) / 2, title_y, 1.0, 0, len(title)))
-    BOARD_TEXT += [(pin, x + HEADER_PITCH * i, pins_y, 0.8, 0, len(pin)) for i, pin in enumerate(pins)]
+    BOARD_TEXT.append((title, x + HEADER_PITCH * (len(pins) - 1) / 2, title_y, (1.0, 1.0), 0, len(title)))
+    BOARD_TEXT += [(pin, x + HEADER_PITCH * i, pins_y, PIN_NAME_SIZE, 0, len(pin)) for i, pin in enumerate(pins)]
 # The supply's marking above the jack: "12V" with the direct current symbol,
 # and under it the centre-positive polarity symbol.
-BOARD_TEXT.append(("12V", 12.7, 2.0, 1.3, 0, 3))
+BOARD_TEXT.append(("12V", 12.7, 2.0, (1.3, 1.3), 0, 3))
 DC_SYMBOL = (15.0, 2.0)  # left end, centre y
-POLARITY_SYMBOL = (13.8, 5.4)  # the middle of the centre contact's dot
-SYMBOL_BOXES = [(14.8, 1.3, 17.6, 2.7), (8.4, 3.7, 19.2, 7.1)]  # room kept for the two
+POLARITY_SYMBOL = (13.25, 5.75)  # the middle of the centre contact's dot
+SYMBOL_BOXES = [(14.8, 1.3, 17.6, 2.7), (7.8, 4.1, 18.7, 7.4)]  # room kept for the two
 SYMBOL_LINE = 0.2
 FAN_TITLE = (10.2, 14.7, 7.6, 2.0)  # where "FAN n" goes, in the open ground beside the inductor: left, top, width, height from the box's corner
 FAN_TITLE_TEXT = (1.4, 0.2)  # its height and line width
@@ -432,8 +434,8 @@ def place_references(board: pcbnew.BOARD) -> tuple[int, int]:
         yards[fp.GetReference()] = (mm(box.GetLeft()) - ox, mm(box.GetTop()) - oy, mm(box.GetRight()) - ox, mm(box.GetBottom()) - oy)
     taken: list[tuple[float, float, float, float]] = [fan_title_box(n) for n in range(1, len(CHANNEL_X0) + 1)]
     taken += SYMBOL_BOXES
-    for _, x, y, size, angle, n in BOARD_TEXT:
-        w, h = (n * size * 0.45, size * 0.7) if angle == 0 else (size * 0.7, n * size * 0.45)
+    for _, x, y, (tall, wide), angle, n in BOARD_TEXT:
+        w, h = (n * wide * 0.45, tall * 0.7) if angle == 0 else (tall * 0.7, n * wide * 0.45)
         taken.append((x - w, y - h, x + w, y + h))
     shown = hidden = 0
     top, bottom = FAN_BOX_Y
@@ -583,14 +585,14 @@ def add_keepouts(board: pcbnew.BOARD) -> None:
 
 def add_board_text(board: pcbnew.BOARD) -> None:
     """The board's name and revision, the headers' labels and the supply's marking."""
-    for s, x, y, size, angle, _ in BOARD_TEXT:
+    for s, x, y, (tall, wide), angle, _ in BOARD_TEXT:
         label = pcbnew.PCB_TEXT(board)
         label.SetText(s)
         label.SetLayer(pcbnew.F_SilkS)
         label.SetPosition(at(x, y))
         label.SetTextAngleDegrees(angle)
-        label.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
-        label.SetTextThickness(MM(0.25 if size > 1.5 else 0.15))
+        label.SetTextSize(pcbnew.VECTOR2I(MM(wide), MM(tall)))
+        label.SetTextThickness(MM(0.25 if tall > 1.5 else 0.15))
         board.Add(label)
 
     def shape(kind, width=SYMBOL_LINE) -> pcbnew.PCB_SHAPE:
@@ -632,6 +634,15 @@ def add_board_text(board: pcbnew.BOARD) -> None:
         circle(cx, y, sign)
         line(cx - 0.5, y, cx + 0.5, y)
     line(x + reach, y - 0.5, x + reach, y + 0.5)
+
+
+def check_pin_names(board: pcbnew.BOARD) -> None:
+    """Stop if a pin name in HEADER_TEXT is not beside the pad of its net."""
+    for ref, (_, _, _, names) in HEADER_TEXT.items():
+        pads = {round(pcbnew.ToMM(pad.GetPosition().x) - ORIGIN[0], 2): pad.GetNetname().split("/")[-1] for pad in board.FindFootprintByReference(ref).Pads()}
+        want = {round(PLACE[ref][0] + HEADER_PITCH * i, 2): PIN_NETS.get(name, name) for i, name in enumerate(names)}
+        if pads != want:
+            raise SystemExit(f"{ref}: the silkscreen names its pins {list(want.values())}, but its pads, left to right, are {[pads[x] for x in sorted(pads)]}, or are not where the names are")
 
 
 def check_keepouts(board: pcbnew.BOARD) -> None:
@@ -937,6 +948,7 @@ def main() -> None:
     add_keepouts(board)
     add_board_text(board)
     check_keepouts(board)
+    check_pin_names(board)
     # Give every net its class now.  Without this the classes are only
     # resolved as a side effect of exporting the autorouter's input, and the
     # steps below would see different classes with and without --dsn.
