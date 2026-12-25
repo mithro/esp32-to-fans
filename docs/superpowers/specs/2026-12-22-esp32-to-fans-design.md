@@ -94,7 +94,7 @@ Calls made while writing this up, for the owner to check:
 | Call | Choice | Why |
 |---|---|---|
 | Pin-4 PWM drive | One AO3400A per channel, open drain | ESP32-C3 pins are not 5 V-tolerant and the fan pulls pin 4 up to as much as 5.25 V |
-| Slot | A 2-pin power header (12 V, fan supply) and, 24 mm away and at right angles, a 4-pin control socket (drive, board detect, two grounds); the voltage board has a socket and pins to match | The cap goes on the power header. Turned round, a voltage board brings socket to socket and pins to pins, so it cannot be pushed on. Two pin headers at right angles, chosen first, did not prevent that (2026-12-24) |
+| Slot | A 2-pin power header (12 V, fan supply) and, 24 mm away and at right angles, a 4-pin control socket (drive, board detect, two grounds); the voltage board has a socket and pins to match | The cap goes on the power header. Turned round, a voltage board brings socket to socket and pins to pins, so it cannot go on at both ends; the power end alone still accepts it. Two pin headers at right angles, chosen first, did not prevent that (2026-12-24) |
 | Board detect | The voltage board grounds a pin that the CH32V203 pulls up | The firmware must not look for faults in a converter that is not there |
 | Current sensing | One 0.47 ohm resistor per fan, in the ground return | Voltage alone cannot show a missing fan; 0.1 ohm gave too small a signal for the 0.06 A fan |
 | Switching frequency | 50 kHz to start, set in firmware | Keeps the simple two-part gate drive cool enough; see "Gate drive" |
@@ -331,14 +331,17 @@ control end is a socket, for keying: with pins at both ends, a voltage board
 turned half round and slid 0.5 mm went on at both ends and put 12 V on the
 CH32V203's drive pin, and one place further along on its detect pin. With one
 of each, 12 V can only reach the voltage board's power end, however it is held.
-A board pushed on one place along the control socket can short the drive to
-ground, which Rd limits to 15 mA. An arrow in the same place on both boards
+If the next slot is empty, a board turned by about 6 degrees can go on one place
+along the control socket. One way, that shorts the drive to ground, which Rd
+limits to 15 mA. The other way, the converter's gate line is on the detect pin,
+whose pull-up might turn the converter partly on. An arrow in the same place on both boards
 points at the fan header. The base's parts under a voltage board are all small
 (0603 and SOT-23) and sit below the sockets' height.
 
 `scripts/generate_pcb.py` checks that a voltage board meets every slot with the
-right signal on each pin, that it cannot go on at both ends turned round, and
-that 12 V cannot reach its control end. `scripts/export_manufacturing.py` writes separate
+right signal on each pin, that it cannot go on at both ends turned round, that
+12 V cannot reach its control end, and that a board out of place makes only
+contacts that take no 12 V to the CH32V203 and short no supply. `scripts/export_manufacturing.py` writes separate
 manufacturing files for each board.
 
 ### ESP32-C3 SuperMini

@@ -81,8 +81,8 @@ It defines the title block's `GIT_DESCRIBE` variable; a bare
 
 `verify_pcb.py` checks that each board, its project file and the autorouter's
 input regenerate identically, that the voltage board meets every slot on
-the base with the right signals and cannot be plugged in back to front, and that KiCad's design rule check, run at every
-severity with schematic parity, reports no violations, no unconnected pads and
+the base with the right signals and cannot go on at both ends turned round, and
+that KiCad's design rule check, run at every severity with schematic parity, reports no violations, no unconnected pads and
 no differences from the schematic. It also checks that the base's +12 V copper fills
 as a single piece, and that no power net has a track narrower than its class
 allows (one exception, the microcontroller's analogue supply, is listed in
@@ -104,8 +104,10 @@ net is allowed through the base's +12 V copper.
 
 The voltage board's position over a slot is `PLUG_IN` in `generate_pcb.py`. The
 script stops if the two boards do not line up, if the voltage board could also
-be pushed on turned round, or if 12 V could reach its control end
-(`check_fit()`).
+go on at both ends turned round, if 12 V could reach its control end, or if a
+board out of place could make a contact that is not on a short list of
+accepted ones (`check_fit()`, `ASKEW_CONTACTS`). It does not check a turned board on the
+power end alone, which does go on.
 
 The tracks come from the [Freerouting](https://github.com/freerouting/freerouting)
 autorouter, whose result is committed in `hardware/*/routing/`,

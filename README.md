@@ -78,9 +78,14 @@ connector over the board edge. It and the fuse (F1) are not drawn.
 
 * The board lies flat over its slot. Plug it in with the **arrow pointing at
   the fan's header**, like the arrow in the slot.
-* It cannot be pushed on back to front: the slot has pins at the 12 V end and a
-  socket at the other, and the board has the opposite. Make sure that both ends
-  are in and no pin is left beside a hole.
+* Turned round, it cannot go on at both ends: the slot has pins at the 12 V end
+  and a socket at the other, and the board has the opposite. **The 12 V end
+  alone still accepts a turned board**, which then hangs out over the 12 V input
+  and gives the fan nearly the full 12 V, unregulated.
+* **It must lie square, with no pin left beside a hole.** If the slot beside it
+  is empty, a board at a slight angle (about 6°) can go in one hole along at the
+  control end. The fan then stays off with a fault, or its voltage is not
+  controlled.
 * The base detects each board, so any mix of voltage boards and jumper caps
   works.
 * **Switch the 12 V off** before changing what is in a slot.
@@ -204,8 +209,8 @@ These have not been checked:
 * **The barrel jack's fit.** The [footprint](hardware/esp32-to-fans/fans.pretty/BarrelJack_DC-005C-20A.kicad_mod)'s slots are looser than the
   drawing recommends; try a real jack on a printed footprint.
 * **The voltage board's fit in its slot.** A script checks that it meets the slot
-  the right way round and no way back to front, but no pair has been plugged
-  together.
+  the right way round and cannot go on at both ends turned round, but no pair
+  has been plugged together.
 * **The SuperMini's antenna position**, which comes from a third-party
   drawing.
 

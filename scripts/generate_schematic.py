@@ -186,7 +186,7 @@ def fan_channel_sheet() -> Sheet:
     s.wire(s.P(j2, "2"), (inner, Y_FAN))
     s.label("VFAN", (43, Y_FAN))
     # A socket here and pins at the power end; the voltage board has the
-    # opposite.  Turned round, it brings socket to socket and pins to pins.
+    # opposite.  Turned round, both ends cannot go on.
     j3 = s.add(ref("J", 3), CONN4, "Control", (34, Y_FAN + 5), {"1": drv, "2": det, "3": "GND", "4": "GND"}, FP_SOCKET.format(n=4),
                description="Slot, control end: a socket.  A voltage board joins pin 2 to ground, which is how the CH32V203 sees it", ref_at=(3.0, -1.2, "left"), val_at=(3.0, 1.2, "left"))
     r11 = flat(s, ref("R", 11), R, "220", (24, s.P(j3, "1")[1] - 2), buck, drv, FP_R0603, R_220, "Limits the current from the CH32V203 pin if the drive is shorted")

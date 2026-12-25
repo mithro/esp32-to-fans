@@ -77,7 +77,8 @@ PLACE: dict[str, tuple[float, float, float]] = {
 CHANNEL: dict[str, tuple[float, float, float]] = {
     # The slot: power end on the +12 V bar, control end 24 mm below.  The
     # power end has pins and the control end a socket, and the voltage board
-    # the opposite, so a board turned round cannot be pushed on: check_fit().
+    # the opposite, so a board turned round cannot go on at both ends:
+    # check_fit().
     "J{n}02": (12.6, 1.7, 0), "J{n}03": (5.44, 26.0, 90),
     # The fan header, with the current sense resistor in its ground return.
     "J{n}01": (4.2, 33.5, 0), "R{n}06": (1.6, 27.5, 90),
@@ -441,9 +442,23 @@ VOLTAGE_BOARD = BoardSpec(
 BOARDS = [BASE, VOLTAGE_BOARD]
 
 
+# What may meet, base net and voltage board net, when a voltage board goes on
+# at both ends but out of place.  None of these takes 12 V to the CH32V203 or
+# shorts a supply.
+ASKEW_CONTACTS = {
+    ("+12V", "+12V"), ("VFAN", "VFAN"), ("GND", "GND"),
+    ("DRV", "GND"),  # R{n}11 limits the current; the firmware sees a short and stops
+    ("DET", "GND"),  # the board is detected, as it should be
+    ("DET", "BUCK"),  # not detected, so not driven, but the pin's pull-up might turn the converter partly on
+    ("GND", "BUCK"),  # holds the converter off
+    ("VFAN", "+12V"),  # the converter's input is on the fan, so it has no supply
+}
+
+
 def check_fit() -> list[str]:
-    """Whether a voltage board fits every slot the right way round, each pin
-    in a hole with the same signal, and no other way.  Returns what is wrong."""
+    """Whether a voltage board fits every slot, each pin in a hole with the
+    same signal; does not go on at both ends turned round; and makes only the
+    contacts in ASKEW_CONTACTS if it goes on out of place.  Returns what is wrong."""
     def pins(board, ref):
         """Pad number -> x, y, net; and whether the part has pins, not holes."""
         part = board.FindFootprintByReference(ref)
@@ -482,24 +497,38 @@ def check_fit() -> list[str]:
 
     # Turned round, it must not go on at both ends, over any slots and at any
     # angle past square.  Two contacts can be had together only if they are as
-    # far apart on the base as on the voltage board.  (Less than square leaves
-    # it lying visibly askew across two slots, where the rule above holds.)
+    # far apart on the base as on the voltage board.
+    #
+    # Less than square, it can go on out of place: in its own slot, turned by
+    # only 6 degrees, with the control end one hole along (if the slot beside it
+    # is empty), or across two slots.  The pins cannot prevent that, so every
+    # contact made that way has to be in ASKEW_CONTACTS.  Other pins may be the
+    # ones that fit best, so here both contacts may be out by PLAY.
+    #
+    # The power end alone still takes a board turned round, which then hangs
+    # out over the input parts.  That is not checked here.
     PLAY = 0.5  # mm of misfit that pins and sockets might be forced to take
     seated = [(slot, number, x, y, male) for slot, (pads, male) in slots.items() for number, (x, y, _) in pads.items()]
-    turned = set()
+    wrong = set()
     for a, (ax, ay, _) in board["J1"][0].items():
         for b, (bx, by, _) in board["J2"][0].items():
             for slot_a, pin_a, px, py, male_a in seated:
                 for slot_b, pin_b, qx, qy, male_b in seated:
                     if male_a == board["J1"][1] or male_b == board["J2"][1] or (slot_a, pin_a) == (slot_b, pin_b):
                         continue  # pin on pin or hole on hole
-                    if abs(math.hypot(qx - px, qy - py) - math.hypot(bx - ax, by - ay)) > PLAY:
-                        continue
+                    misfit = abs(math.hypot(qx - px, qy - py) - math.hypot(bx - ax, by - ay))
                     angle = math.degrees(math.atan2(qy - py, qx - px) - math.atan2(by - ay, bx - ax))
                     angle = abs((angle + 180) % 360 - 180)
+                    if misfit > (PLAY if angle > 90 else 2 * PLAY):
+                        continue
                     if angle > 90:
-                        turned.add(f"the voltage board also goes on turned by {angle:.0f} degrees: J1 pin {a} on {slot_a} pin {pin_a} with J2 pin {b} on {slot_b} pin {pin_b}")
-    return problems + sorted(turned)
+                        wrong.add(f"the voltage board also goes on turned by {angle:.0f} degrees: J1 pin {a} on {slot_a} pin {pin_a} with J2 pin {b} on {slot_b} pin {pin_b}")
+                        continue
+                    for slot, pin, socket, b_pin in ((slot_a, pin_a, "J1", a), (slot_b, pin_b, "J2", b)):
+                        meet = (slots[slot][0][pin][2], board[socket][0][b_pin][2])
+                        if meet not in ASKEW_CONTACTS | {("DRV", "BUCK")}:
+                            wrong.add(f"turned by {angle:.0f} degrees, the voltage board goes on with {meet[1]}, {socket} pin {b_pin}, on {meet[0]}, {slot} pin {pin}")
+    return problems + sorted(wrong)
 
 
 def main() -> None:

@@ -6,10 +6,10 @@ Run it inside the pinned KiCad release:
     uv run scripts/in_kicad.py python3 scripts/verify_pcb.py
 
 1. Regenerate each board, its project file and the autorouter's input, and
-   compare them with the committed files.  This also checks that the voltage
-   board's sockets meet the pins of every slot on the base.  A changed autorouter input means
-   the committed routing was made for a different placement or netlist and
-   scripts/route_pcb.py has to be run again.
+   compare them with the committed files.  This also checks how the voltage
+   board fits the slots on the base (check_fit() in generate_pcb.py).  A
+   changed autorouter input means the committed routing was made for a
+   different placement or netlist and scripts/route_pcb.py has to be run again.
 For each board:
 
 2. Run KiCad's design rule check at every severity, with schematic parity.
