@@ -135,16 +135,10 @@ static void FansPollController(void) {
 }
 
 static void FansInit(void) {
-#ifdef USE_USB_CDC_CONSOLE
-  // With no USB host attached, Tasmota moves its console to the UART, whose
-  // pins on an ESP32-C3 are GPIO20 and GPIO21: fan 4's tach and PWM.  Nothing
-  // can be listening there on this board, so give the pins back.  (Until
-  // here, about a second into boot, the UART holds GPIO21 high and fan 4's
-  // PWM input at 0 %.)
-  if (tasconsole_serial) {
-    Serial.end();
-  }
-#endif  // USE_USB_CDC_CONSOLE
+  // GPIO20 and GPIO21, the UART's pins, are fan 4's tach and PWM.  The console
+  // never moves to them: usb-always-on.patch keeps it on USB with no host
+  // attached.  Until here, about a second into boot, GPIO21 is still the output
+  // the boot ROM prints on.  It idles high, which holds fan 4's PWM input at 0 %.
   // All four outputs share LEDC timer 0, which is Tasmota's global PWM
   // timer: set it to 25 kHz, and the pins attached below use it.  Giving
   // each pin its own frequency would take a timer each, and there are four.
