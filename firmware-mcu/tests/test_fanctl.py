@@ -415,6 +415,26 @@ def test_brief_loss_of_the_detect_contact_keeps_a_latched_fault():
         assert sim.ch[0].v_fan > 11.0
 
 
+def test_breaks_in_the_detect_contact_do_not_add_up():
+    """Each break is far shorter than FANCTL_FITTED_MS, but together they are
+    longer: the time away starts again whenever the board is seen."""
+    gap, breaks = 5, 10
+    assert gap < K["FANCTL_FITTED_MS"] < gap * breaks
+    sim = Sim()
+    keep_alive(sim, 1000)
+    sim.ch[0].load = 0.05
+    sim.run(50)
+    assert sim.flags(0) & K["FANCTL_FAULT_SHORT"]
+    for n in range(breaks):
+        sim.fitted[0] = False
+        sim.run(gap)
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"], n
+        sim.fitted[0] = True
+        sim.run(gap)
+        assert sim.flags(0) & K["FANCTL_FAULT_SHORT"], n
+        assert sim.duty[0] == 0
+
+
 def test_bouncing_detect_contact_never_drives():
     """15 ms of contact, over and over, whether the board is going in or
     already running: no drive until it has stayed put."""
