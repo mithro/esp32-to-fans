@@ -1,0 +1,47 @@
+An unread USB console does not stall the board, and replies come out whole.
+
+* Give up on a USB write after 1 ms a try. At the default 100 ms, every write
+  took 2 s while the board was plugged in and nobody read the port.
+* Do not flush() after a console command. With the short timeout that threw
+  away the end of the reply.
+
+For Tasmota v16.1.0, whose arduino-esp32 is 3.3.12. Do not use it with v15.5.0:
+the USB driver in its 3.3.8 gives up by itself after 100 ms, and with a 1 ms
+timeout it would drop output whenever the host pauses that long.
+
+The same changes are in mithro/Tasmota pull request 4, where esp32-to-gps
+tested them on boards.
+
+SPDX-License-Identifier: GPL-3.0-or-later (as Tasmota is)
+---
+diff --git a/tasmota/tasmota.ino b/tasmota/tasmota.ino
+--- a/tasmota/tasmota.ino
++++ b/tasmota/tasmota.ino
+@@ -532,5 +532,11 @@ void setup(void) {
+   if (is_connected_to_USB) {
+     // TasConsole is already running
++#if ARDUINO_USB_MODE && SOC_USB_SERIAL_JTAG_SUPPORTED
++    // Do not stall while nobody reads the port. HWCDC::write() retries a full
++    // buffer 20 times at this timeout: 2 s per write at the default 100 ms,
++    // about 20 ms at 1 ms. Not 0, which drops output even while a host reads.
++    HWCDCSerial.setTxTimeoutMs(1);
++#endif  // ARDUINO_USB_MODE && SOC_USB_SERIAL_JTAG_SUPPORTED
+ #if !ARDUINO_USB_MODE
+     USB.begin();                 // This needs a serial console with DTR/DSR support
+ #endif  // No ARDUINO_USB_MODE
+diff --git a/tasmota/tasmota_support/support_tasmota.ino b/tasmota/tasmota_support/support_tasmota.ino
+--- a/tasmota/tasmota_support/support_tasmota.ino
++++ b/tasmota/tasmota_support/support_tasmota.ino
+@@ -2055,7 +2055,12 @@ void TasConsoleInput(void) {
+       }
+       console_buffer = "";
+       console_buffer_overrun = false;
++#if ARDUINO_USB_MODE && SOC_USB_SERIAL_JTAG_SUPPORTED
++      // No flush() here: HWCDC::flush() throws away what the host has not taken
++      // within the TX timeout, the end of the reply. The buffer sends itself.
++#else
+       TasConsole.flush();
++#endif  // ARDUINO_USB_MODE && SOC_USB_SERIAL_JTAG_SUPPORTED
+       return;
+     }
+   }
