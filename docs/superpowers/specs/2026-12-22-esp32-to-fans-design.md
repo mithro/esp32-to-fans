@@ -523,11 +523,13 @@ differ from the sections above:
 * **Supply dips.** A sagging input is not a fault, but when it steps back
   the output filter rings; the model shows 14 to 16 V at the fan briefly.
 * **GPIO20 and GPIO21**, fan 4's tach and PWM, are the ESP32-C3's UART pins.
-  Tasmota uses them as its console when no USB host is attached; the driver
-  shuts the UART down when it starts. A different pin for fan 4 would avoid
-  this, but the SuperMini has none left.
-* **Tasmota** is upstream v16.1.0 with the driver carried in this
-  repository's overlay, not a branch of the `mithro/Tasmota` fork.
+  Tasmota as released uses them as its console when no USB host is attached;
+  the build patches that out, so the console stays on USB. A different pin for
+  fan 4 would avoid the question, but the SuperMini has none left.
+* **USB must connect at any time**, however long the board has been running.
+  The same patch does that; see `firmware/README.md`.
+* **Tasmota** is upstream v16.1.0 with the driver and the USB patches carried in
+  this repository's overlay, not a branch of the `mithro/Tasmota` fork.
 * **Not written:** programming the CH32V203 from the ESP32 over RVSWD. Use a
   WCH-LinkE on J4 until it is. Also not written: stored setpoints, the
   optional temperature rule (Tasmota's own rules can do both), and Home
