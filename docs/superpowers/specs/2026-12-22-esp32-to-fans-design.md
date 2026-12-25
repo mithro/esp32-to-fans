@@ -331,10 +331,12 @@ control end is a socket, for keying: with pins at both ends, a voltage board
 turned half round and slid 0.5 mm went on at both ends and put 12 V on the
 CH32V203's drive pin, and one place further along on its detect pin. With one
 of each, 12 V can only reach the voltage board's power end, however it is held.
-If the next slot is empty, a board turned by about 6 degrees can go on one place
-along the control socket. One way, that shorts the drive to ground, which Rd
-limits to 15 mA. The other way, the converter's gate line is on the detect pin,
-whose pull-up might turn the converter partly on. An arrow in the same place on both boards
+A board turned by about 6 degrees can go on one place along the control socket
+if no voltage board is beside it on that side, which is always so at the outer
+edges of slots 1 and 4. One way, that shorts the drive to ground, which Rd
+limits to 15 mA. The other way, the converter's gate line is on the detect pin:
+the board is usually still detected, but the drive reaches nothing, and the
+pin's pull-up might turn the converter partly on. An arrow in the same place on both boards
 points at the fan header. The base's parts under a voltage board are all small
 (0603 and SOT-23) and sit below the sockets' height.
 

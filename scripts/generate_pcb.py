@@ -449,7 +449,7 @@ ASKEW_CONTACTS = {
     ("+12V", "+12V"), ("VFAN", "VFAN"), ("GND", "GND"),
     ("DRV", "GND"),  # R{n}11 limits the current; the firmware sees a short and stops
     ("DET", "GND"),  # the board is detected, as it should be
-    ("DET", "BUCK"),  # not detected, so not driven, but the pin's pull-up might turn the converter partly on
+    ("DET", "BUCK"),  # usually read as detected, but the drive reaches nothing; the pin's pull-up might turn the converter partly on
     ("GND", "BUCK"),  # holds the converter off
     ("VFAN", "+12V"),  # the converter's input is on the fan, so it has no supply
 }
@@ -500,8 +500,9 @@ def check_fit() -> list[str]:
     # far apart on the base as on the voltage board.
     #
     # Less than square, it can go on out of place: in its own slot, turned by
-    # only 6 degrees, with the control end one hole along (if the slot beside it
-    # is empty), or across two slots.  The pins cannot prevent that, so every
+    # only 6 degrees, with the control end one hole along (if no voltage board is
+    # beside it on that side, which is always so at the outer edges of the
+    # first and last slots), or across two slots.  The pins cannot prevent that, so every
     # contact made that way has to be in ASKEW_CONTACTS.  Other pins may be the
     # ones that fit best, so here both contacts may be out by PLAY.
     #
