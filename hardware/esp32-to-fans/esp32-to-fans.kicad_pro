@@ -405,10 +405,6 @@
         "pattern": "/Fan 1/FAN_GND"
       },
       {
-        "netclass": "Power",
-        "pattern": "/Fan 1/SW"
-      },
-      {
         "netclass": "Tach",
         "pattern": "/Fan 1/TACH_IN"
       },
@@ -419,10 +415,6 @@
       {
         "netclass": "Power",
         "pattern": "/Fan 2/FAN_GND"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Fan 2/SW"
       },
       {
         "netclass": "Tach",
@@ -437,10 +429,6 @@
         "pattern": "/Fan 3/FAN_GND"
       },
       {
-        "netclass": "Power",
-        "pattern": "/Fan 3/SW"
-      },
-      {
         "netclass": "Tach",
         "pattern": "/Fan 3/TACH_IN"
       },
@@ -451,10 +439,6 @@
       {
         "netclass": "Power",
         "pattern": "/Fan 4/FAN_GND"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Fan 4/SW"
       },
       {
         "netclass": "Tach",

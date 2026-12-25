@@ -1,14 +1,17 @@
-"""Draw the README's pictures of the schematic and the board.
+"""Draw the README's pictures of the schematics and the boards.
 
     uv run scripts/in_kicad.py python3 scripts/render_images.py
 
 Writes to docs/images/:
 
-  * schematic-root.svg                the root sheet
+  * schematic-root.svg                the base's root sheet
   * schematic-voltage-controller.svg  the CH32V203 sheet
   * schematic-fan-channel.svg         the fan channel sheet, as Fan 1
-  * esp32-to-fans-3d-top.png          the board from above
-  * esp32-to-fans-3d-iso.png          the board from the front left corner
+  * schematic-voltage-board.svg       the voltage board
+  * esp32-to-fans-3d-top.png          the base from above
+  * esp32-to-fans-3d-iso.png          the base from the front left corner
+  * voltage-board-3d-top.png          the voltage board from above
+  * voltage-board-3d-bottom.png       and from below, with its connectors
 
 The fan channel sheet is used four times; the four differ only in their
 reference numbers and net names, so one is drawn.
@@ -34,8 +37,8 @@ import urllib.request
 from kicadsch import KICAD_VERSION, require_kicad
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-NAME = "esp32-to-fans"
-HW = ROOT / "hardware" / NAME
+NAME, PLUG_IN = "esp32-to-fans", "voltage-board"
+HW = ROOT / "hardware"
 IMAGES = ROOT / "docs" / "images"
 REVISION = "rev0"  # the title block's GIT_DESCRIBE, fixed so the pictures do not change with every commit
 
@@ -43,10 +46,13 @@ SHEETS = {  # kicad-cli's file name -> the picture's
     f"{NAME}.svg": "schematic-root.svg",
     f"{NAME}-Voltage controller.svg": "schematic-voltage-controller.svg",
     f"{NAME}-Fan 1.svg": "schematic-fan-channel.svg",
+    f"{PLUG_IN}.svg": "schematic-voltage-board.svg",
 }
-RENDERS = {  # picture -> (width, height, extra kicad-cli arguments)
-    f"{NAME}-3d-top.png": (1600, 1240, ["--side", "top", "--zoom", "0.95"]),
-    f"{NAME}-3d-iso.png": (1600, 1000, ["--rotate", "-50,0,-30", "--zoom", "1.0", "--pan", "0,1,0", "--perspective"]),
+RENDERS = {  # picture -> (board, width, height, extra kicad-cli arguments)
+    f"{NAME}-3d-top.png": (NAME, 1600, 1240, ["--side", "top", "--zoom", "0.95"]),
+    f"{NAME}-3d-iso.png": (NAME, 1600, 1000, ["--rotate", "-50,0,-30", "--zoom", "1.0", "--pan", "0,1,0", "--perspective"]),
+    f"{PLUG_IN}-3d-top.png": (PLUG_IN, 700, 1080, ["--side", "top", "--zoom", "0.95"]),
+    f"{PLUG_IN}-3d-bottom.png": (PLUG_IN, 700, 1080, ["--side", "bottom", "--zoom", "0.95"]),
 }
 
 
@@ -57,7 +63,7 @@ MODEL_VAR = f"KICAD{KICAD_VERSION.split('.')[0]}_3DMODEL_DIR"
 
 def fetch_models() -> None:
     """Download the stock 3D models the board names, unless already there."""
-    for rel in sorted(set(re.findall(r'\(model "\$\{%s\}/([^"]+)"' % MODEL_VAR, (HW / f"{NAME}.kicad_pcb").read_text()))):
+    for rel in sorted(set(re.findall(r'\(model "\$\{%s\}/([^"]+)"' % MODEL_VAR, "".join((HW / name / f"{name}.kicad_pcb").read_text() for name in (NAME, PLUG_IN))))):
         dst = MODELS / rel
         if dst.exists():
             continue
@@ -89,15 +95,16 @@ def main() -> None:
     IMAGES.mkdir(parents=True, exist_ok=True)
     (ROOT / "tmp").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / "tmp") as tmp:
-        run("sch", "export", "svg", "--define-var", f"GIT_DESCRIBE={REVISION}", "--output", tmp, str(HW / f"{NAME}.kicad_sch"))
+        for name in (NAME, PLUG_IN):
+            run("sch", "export", "svg", "--define-var", f"GIT_DESCRIBE={REVISION}", "--output", tmp, str(HW / name / f"{name}.kicad_sch"))
         for src, dst in SHEETS.items():
             # kicad-cli writes the time of the plot into the title.
             svg = re.sub(r"<title>.*?</title>", f"<title>{NAME}: {dst[:-4]}</title>", (pathlib.Path(tmp) / src).read_text(), count=1, flags=re.S)
             (IMAGES / dst).write_text(svg)
             print(f"wrote {(IMAGES / dst).relative_to(ROOT)}")
     fetch_models()
-    for png, (width, height, view) in RENDERS.items():
-        run("pcb", "render", "--output", str(IMAGES / png), "--width", str(width), "--height", str(height), "--quality", "high", "--background", "transparent", "--define-var", f"GIT_DESCRIBE={REVISION}", *view, str(HW / f"{NAME}.kicad_pcb"))
+    for png, (name, width, height, view) in RENDERS.items():
+        run("pcb", "render", "--output", str(IMAGES / png), "--width", str(width), "--height", str(height), "--quality", "high", "--background", "transparent", "--define-var", f"GIT_DESCRIBE={REVISION}", *view, str(HW / name / f"{name}.kicad_pcb"))
         print(f"wrote {(IMAGES / png).relative_to(ROOT)}")
 
 

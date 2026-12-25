@@ -13,12 +13,14 @@ uv run scripts/in_kicad.py python3 scripts/verify_pcb.py
 uv run scripts/in_kicad.py python3 scripts/render_images.py
 ```
 
-`render_images.py` draws the README's pictures of the schematic and the board.
-It fetches the 3D models the board uses from KiCad's library into `tmp/`.
+There are two boards, the base (`hardware/esp32-to-fans/`) and the voltage
+board (`hardware/voltage-board/`), and each script does both.
+
+`render_images.py` draws the README's pictures of the schematics and the
+boards. It fetches the 3D models they use from KiCad's library into `tmp/`.
 
 To build the manufacturing package (Gerbers, drill files, and a BOM and
-placement file for each of JLCPCB and NextPCB, for the full build and for the
-base build without the voltage controller) in `dist/`:
+placement file for each of JLCPCB and NextPCB) for each board in `dist/`:
 
 ```
 uv run scripts/in_kicad.py python3 scripts/export_manufacturing.py
@@ -36,7 +38,7 @@ release, push a tag such as `v0.1` on the newest commit of `main`. The next
 push to `main` then creates its release; to create it at once, re-run all jobs
 of the latest CI run on `main`.
 
-The SuperMini, the pin headers and the jumpers are left out of the BOM: they
+The SuperMini, the pin headers and the sockets are left out of the BOMs: they
 are fitted by hand. Check JLCPCB's placement preview part by part before
 ordering; the rotation corrections in the script have not been checked
 against it.
@@ -50,6 +52,10 @@ uv run scripts/route_pcb.py
 uv run scripts/in_kicad.py python3 scripts/generate_pcb.py
 ```
 
+To route only one board, name it: `uv run scripts/route_pcb.py voltage-board`.
+The base does not always route completely: if `verify_pcb.py` then reports
+unconnected pads, move a part a few tenths of a millimetre and try again.
+
 `route_pcb.py` downloads a pinned release of Freerouting into `tmp/` and
 checks it against the published SHA-256. The autorouter can give a different
 result on each run, which is why its result is committed.
@@ -60,7 +66,7 @@ the latest stable release when this was written. `in_kicad.py` runs a command
 inside the official `kicad/kicad:10.0.9` Docker image with the repository
 mounted; the scripts refuse to run under any other version.
 
-`verify_schematic.py` makes four checks:
+`verify_schematic.py` makes four checks on each board:
 
 * what the generator produces now matches the committed files;
 * KiCad's electrical rules check reports nothing at any severity (unconnected
@@ -73,32 +79,41 @@ mounted; the scripts refuse to run under any other version.
 It defines the title block's `GIT_DESCRIBE` variable; a bare
 `kicad-cli sch erc` reports that variable as unresolved.
 
-`verify_pcb.py` checks that the board, its project file and the autorouter's
-input regenerate identically, and that KiCad's design rule check, run at every
-severity with schematic parity, reports no violations, no unconnected pads and
-no differences from the schematic. It also checks that the +12 V copper fills
+`verify_pcb.py` checks that each board, its project file and the autorouter's
+input regenerate identically, that the voltage board meets every slot on
+the base with the right signals and cannot go on at both ends turned round, and
+that KiCad's design rule check, run at every severity with schematic parity, reports no violations, no unconnected pads and
+no differences from the schematic. It also checks that the base's +12 V copper fills
 as a single piece, and that no power net has a track narrower than its class
 allows (one exception, the microcontroller's analogue supply, is listed in
 the script with its reason), and that no more than 150 mm of signal track is
 narrower than 0.25 mm. Two checks are switched off, with the
-reason, in `generate_pcb.py`: both are about footprint library tables that do
+reason, in `kicadpcb.py`: both are about footprint library tables that do
 not exist in the build image.
 
 ## How the board is built
 
-`scripts/generate_pcb.py` builds the board from the schematic: it takes the
-parts and nets from KiCad's netlist, places each part at a position listed in
-the script, and adds the outline, the +12 V copper, a ground pour on both
-layers joined by a grid of vias, and the design rules. It puts each reference
-label beside its part where there is room and hides the few that have none.
-No track or via of another net is allowed through the +12 V copper, except
-along the bottom 1.2 mm of the bar, where the gate pads of the four switches
-are.
+`scripts/generate_pcb.py` holds what is particular to each board: positions,
+net classes, lettering and the +12 V copper. `scripts/kicadpcb.py` holds what
+they share. Together they build each board from its schematic: they take the
+parts and nets from KiCad's netlist, place each part at a position listed in
+the script, and add the outline, a ground pour on both layers joined by a grid
+of vias, and the design rules. They put each reference label beside its part
+where there is room and hide the few that have none. No track or via of another
+net is allowed through the base's +12 V copper.
+
+The voltage board's position over a slot is `PLUG_IN` in `generate_pcb.py`. The
+script stops if the two boards do not line up, if the voltage board could also
+go on at both ends turned round, if 12 V could reach its control end, or if a
+board out of place could make a contact that is not on a short list of
+accepted ones (`check_fit()`, `ASKEW_CONTACTS`). It does not check a turned board on the
+power end alone, which does go on.
 
 The tracks come from the [Freerouting](https://github.com/freerouting/freerouting)
-autorouter, whose result is committed in `hardware/esp32-to-fans/routing/`,
-so regenerating the board does not run the autorouter. The +12 V net is not
-given to the autorouter: the script lays its copper, and the autorouter is
-kept out of that area and from under each channel's switch node and inductor.
+autorouter, whose result is committed in `hardware/*/routing/`,
+so regenerating the board does not run the autorouter. On the base, the +12 V net is not
+given to the autorouter: the script lays its copper and keeps the autorouter
+out of that area. The script also lays the shortest links from the CH32V203 to
+the parts beside it (`WIRES`), which the autorouter must keep.
 Where the autorouter left a track narrower than its class asks for, the
 script widens it wherever other copper leaves room.

@@ -81,7 +81,7 @@ static void pwm_init(void) {
     TIM1->CTLR1 = TIM_ARPE | TIM_CEN;
 
     // Only now give the pins to the timer.  Until here they float, and the
-    // 10k pull-downs on the board hold every converter off.
+    // 10k pull-down on each voltage board (R3) holds its converter off.
     funPinMode(PA8, GPIO_CFGLR_OUT_10Mhz_AF_PP);
     funPinMode(PA9, GPIO_CFGLR_OUT_10Mhz_AF_PP);
     funPinMode(PA10, GPIO_CFGLR_OUT_10Mhz_AF_PP);
@@ -99,6 +99,7 @@ void DMA1_Channel1_IRQHandler(void) {
         s.i[n] = adc_scan[FANCTL_CHANNELS + n];
     }
     s.vin = adc_scan[2 * FANCTL_CHANNELS];
+    s.fitted = 0; // not used here
 
     uint8_t off = fanctl_fast(&fan, &s);
     for (int n = 0; n < FANCTL_CHANNELS; n++) {
@@ -252,10 +253,16 @@ int main(void) {
     funGpioInitAll();
     // Pins nothing is connected to: inputs with a pull-down, so that they do
     // not float.  PA13 and PA14 stay the debug port, which the ESP32 uses.
-    static const uint8_t unused[] = {PA12, PA15, PB1, PB2, PB3, PB4, PB5, PB8, PB9, PB10, PB11, PB12, PB13, PB14, PB15, PC13, PC14, PC15};
+    static const uint8_t unused[] = {PA12, PA15, PB1, PB2, PB3, PB4, PB5, PB8, PB9, PB10, PB11, PC13, PC14, PC15};
     for (unsigned k = 0; k < sizeof(unused); k++) {
         funPinMode(unused[k], GPIO_CFGLR_IN_PUPD);
         funDigitalWrite(unused[k], FUN_LOW);
+    }
+    // PB12 to PB15: a voltage board in slot 1 to 4 grounds its pin, through
+    // 4.7k on the base; the pull-ups here hold it high otherwise.
+    for (int pin = PB12; pin <= PB15; pin++) {
+        funPinMode(pin, GPIO_CFGLR_IN_PUPD);
+        funDigitalWrite(pin, FUN_HIGH);
     }
 
     pwm_init();
@@ -281,6 +288,7 @@ int main(void) {
                 avg.i[n] = (uint16_t)(acc[FANCTL_CHANNELS + n] / scans);
             }
             avg.vin = (uint16_t)(acc[2 * FANCTL_CHANNELS] / scans);
+            avg.fitted = (uint8_t)(~(GPIOB->INDR >> 12) & 0x0F);
             for (int k = 0; k < SCAN_LENGTH; k++) {
                 acc[k] = 0;
             }

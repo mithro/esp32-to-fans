@@ -1,67 +1,56 @@
 #!/usr/bin/env python3
-"""Generate the PCB of the fan controller, hardware/esp32-to-fans/esp32-to-fans.kicad_pcb.
+"""Generate the two PCBs of the fan controller: the base,
+hardware/esp32-to-fans/, and the voltage board that plugs into it,
+hardware/voltage-board/.
 
 Run it inside the pinned KiCad release (it needs KiCad's pcbnew module):
 
     uv run scripts/in_kicad.py python3 scripts/generate_pcb.py            # place, then apply the committed routing
     uv run scripts/in_kicad.py python3 scripts/generate_pcb.py --dsn      # also write the autorouter's input
 
-The parts, their footprints and the nets come from the schematic, through
-KiCad's own netlist, so the board always matches it.  This script decides
-only where each part sits (PLACE below), the board outline, the copper zones
-and the design rules.  The tracks come from
-hardware/esp32-to-fans/routing/esp32-to-fans.ses, the result of running the
-Freerouting autorouter on the --dsn output (scripts/route_pcb.py); that file
-is committed, so regenerating the board does not depend on the autorouter.
+The parts, their footprints and the nets come from the schematics, through
+KiCad's own netlist, so the boards always match them.  This script decides
+only where each part sits, the board outlines, the copper zones and the
+silkscreen; kicadpcb.py does the work and holds the design rules.  The tracks
+come from each board's routing/*.ses, the result of running the Freerouting
+autorouter on the --dsn output (scripts/route_pcb.py); those files are
+committed, so regenerating a board does not depend on the autorouter.
 
 Positions are in mm from the board's top-left corner.
 """
 
 from __future__ import annotations
 
-import json
 import math
 import pathlib
 import re
-import subprocess
 import sys
-import tempfile
-import xml.etree.ElementTree as ET
 
 import pcbnew
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import generate_schematic as gen  # noqa: E402
+from kicadpcb import MM, ORIGIN, STOCK, BoardSpec, at, generate  # noqa: E402
 
-OUT = gen.OUT
-NAME = gen.project.name
-PCB = OUT / f"{NAME}.kicad_pcb"
-PRO = OUT / f"{NAME}.kicad_pro"
-ROUTING = OUT / "routing"
-SES = ROUTING / f"{NAME}.ses"
-DSN = ROUTING / f"{NAME}.dsn"
-LIB = OUT / "fans.pretty"
-STOCK = pathlib.Path("/usr/share/kicad/footprints")
-
-ORIGIN = (100.0, 60.0)  # where the board's top-left corner sits on the page
-W, H = 88.0, 66.0
-MM = pcbnew.FromMM
+W, H = 88.0, 66.0  # the base
 
 # --------------------------------------------------------------------------
-# Placement: reference -> (x, y, rotation in degrees, counter-clockwise).
+# The base.  Placement: reference -> (x, y, rotation in degrees,
+# counter-clockwise).
 #
 # Power runs one way.  Along the top left: jack, fuse, reverse-polarity FET,
 # TVS and bulk capacitor, in a line.  From there a solid +12 V copper bar
 # (BUS) runs across the top of the four fan channels.  Each channel is a
-# column under the bar: input capacitor and switch on the bar, then diode,
-# inductor, output capacitors, and the fan header on the bottom edge; its
-# gate drive, sense, tach and PWM parts are in a second column beside it.
-# The CH32V203 sits above the channels, the SuperMini on the right with its
-# USB-C over the right-hand edge, and the sensor headers on the top edge.
+# column under the bar: the slot for its voltage board, whose power end sits
+# on the bar, and the fan header on the bottom edge, clear of the voltage
+# board.  The channel's sense, tach and PWM parts are low enough to go
+# underneath the voltage board.  The CH32V203 sits above the channels, the
+# SuperMini on the right with its USB-C over the right-hand edge, and the
+# sensor headers on the top edge.
 # --------------------------------------------------------------------------
 CHANNEL_X0 = [6.5, 25.0, 43.5, 62.0]  # left edge of each fan channel
-CHANNEL_Y0 = 27.0  # top of the channels, which is the top of the +12 V bar
-BAR = 3.2  # height of the +12 V bar
+CHANNEL_Y0 = 27.0  # top of the channels, just above the +12 V bar
+BAR = 3.2  # bottom of the +12 V bar
 
 PLACE: dict[str, tuple[float, float, float]] = {
     # Mounting holes.
@@ -77,8 +66,8 @@ PLACE: dict[str, tuple[float, float, float]] = {
     # serves: C13 at VBAT (pin 1), C16 and C15 at VDDA (pin 9), C11 at
     # VDD_VIO (pin 24), C12 at VDD (pin 36), C10 at VDD (pin 48).
     "U2": (54.0, 20.8, 0),
-    "C13": (47.0, 18.3, 0), "R8": (47.0, 20.0, 0), "C16": (47.0, 21.7, 0), "C15": (47.0, 23.4, 0), "FB1": (47.0, 25.1, 0),
-    "C17": (43.6, 20.0, 0), "R9": (43.1, 21.8, 0), "R10": (43.6, 23.6, 0), "C18": (43.6, 25.3, 0),
+    "C13": (47.0, 18.3, 180), "R8": (47.0, 20.0, 0), "C16": (47.0, 21.7, 180), "C15": (47.0, 23.4, 180), "FB1": (47.0, 25.1, 180),
+    "C17": (43.6, 20.0, 180), "R9": (43.1, 21.8, 0), "R10": (43.6, 23.6, 0), "C18": (43.6, 25.3, 0),
     "C10": (52.4, 14.4, 0), "R7": (55.6, 14.4, 0), "C12": (61.2, 18.0, 0), "C14": (61.4, 20.2, 0), "C11": (61.2, 24.4, 0),
     # ESP32-C3 SuperMini, USB-C over the right-hand edge, and its pull-ups.
     "U3": (77.57, 16.8, 270),
@@ -86,22 +75,28 @@ PLACE: dict[str, tuple[float, float, float]] = {
 }
 # One fan channel, relative to its left edge and to CHANNEL_Y0.
 CHANNEL: dict[str, tuple[float, float, float]] = {
-    # Power column: the switched loop C x05 - Q x01 - D x01 is about 4 mm across.
-    "C{n}05": (2.2, 3.6, 270), "Q{n}01": (6.2, 3.9, 270), "D{n}01": (5.5, 8.0, 180), "L{n}01": (5.5, 13.4, 180),
-    "C{n}01": (5.5, 20.6, 0), "C{n}02": (5.5, 26.0, 0), "R{n}06": (1.6, 27.5, 90), "J{n}01": (4.2, 33.5, 0),
-    # Gate drive and bypass jumper, beside the switch.
-    "R{n}01": (9.6, 3.2, 270), "R{n}02": (12.2, 5.4, 270), "JP{n}01": (16.4, 1.7, 0), "Q{n}02": (15.2, 8.2, 180), "R{n}03": (15.2, 11.2, 0),
-    # Voltage and current sense, beside the output.
-    "R{n}04": (13.6, 18.6, 0), "R{n}05": (13.6, 20.4, 0), "C{n}03": (13.6, 22.2, 0), "R{n}07": (13.6, 24.4, 0), "C{n}04": (13.6, 26.2, 0),
-    # Tach input and PWM driver, beside the header.
-    "R{n}08": (10.4, 28.6, 0), "R{n}09": (14.0, 28.6, 0), "Q{n}03": (16.0, 32.0, 0), "R{n}10": (16.0, 35.2, 0),
+    # The slot: power end on the +12 V bar, control end 24 mm below.  The
+    # power end has pins and the control end a socket, and the voltage board
+    # the opposite, so a board turned round cannot go on at both ends:
+    # check_fit().
+    "J{n}02": (12.6, 1.7, 0), "J{n}03": (5.44, 26.0, 90),
+    # The fan header, with the current sense resistor in its ground return.
+    "J{n}01": (4.2, 33.5, 0), "R{n}06": (1.6, 27.5, 90),
+    # Under the voltage board: tach input and PWM driver on the right ...
+    "R{n}11": (9.3, 16.4, 180), "R{n}12": (9.3, 12.4, 180),  # in the drive and detect lines
+    "R{n}08": (14.6, 8.5, 0), "R{n}09": (14.6, 10.5, 0), "Q{n}03": (14.6, 14.2, 0), "R{n}10": (14.6, 17.6, 0),
+    # ... and voltage and current sense on the left.
+    "R{n}04": (4.0, 8.5, 0), "R{n}05": (4.0, 10.5, 0), "C{n}03": (4.0, 12.5, 0), "R{n}07": (4.0, 15.5, 0), "C{n}04": (4.0, 17.5, 0),
 }
 for n, x0 in enumerate(CHANNEL_X0, start=1):
     for ref, (dx, dy, rot) in CHANNEL.items():
         PLACE[ref.format(n=n)] = (x0 + dx, CHANNEL_Y0 + dy, rot)
+# The voltage board's outline over a channel: left, top, width, height.
+# 0.7 mm is left between neighbours.
+PLUG_IN = (0.35, -0.5, 17.8, 28.7)
 
 # A box on the silkscreen around each fan channel, numbered, so that it is
-# plain which parts belong to which fan when only some channels are fitted.
+# plain which parts belong to which fan.
 # Neighbouring channels are 0.7 mm apart, so the boxes share their walls.
 CHANNEL_PITCH = CHANNEL_X0[1] - CHANNEL_X0[0]
 FAN_BOX_Y = (CHANNEL_Y0 - 0.5, 64.75)  # top and bottom of the boxes
@@ -138,8 +133,20 @@ DC_SYMBOL = (15.0, 2.0)  # left end, centre y
 POLARITY_SYMBOL = (13.25, 5.75)  # the middle of the centre contact's dot
 SYMBOL_BOXES = [(14.8, 1.3, 17.6, 2.7), (7.8, 4.1, 18.7, 7.4)]  # room kept for the two
 SYMBOL_LINE = 0.2
-FAN_TITLE = (10.2, 14.7, 7.6, 2.0)  # where "FAN n" goes, in the open ground beside the inductor: left, top, width, height from the box's corner
-FAN_TITLE_TEXT = (1.4, 0.2)  # its height and line width
+# In each fan's box: its number, beside the header where a voltage board does
+# not cover it, and what the slot takes.
+# The arrow, in the same place on both boards, points at the fan's header.
+ARROW = (16.6, 22.5)  # the middle of its base line, relative to the channel
+ARROW_SIZE = (1.8, 1.6)  # width and length
+SLOT_END = CHANNEL_Y0 + PLUG_IN[1] + PLUG_IN[3]  # where the voltage board stops
+for n, x0 in enumerate(CHANNEL_X0, start=1):
+    y0 = CHANNEL_Y0
+    BOARD_TEXT += [
+        ("FAN", x0 + 16.0, y0 + 31.0, (1.4, 1.2), 0, 3), (str(n), x0 + 16.0, y0 + 34.4, (3.0, 3.0), 0, 1),
+        ("VOLTAGE BOARD", x0 + 9.25, y0 + 20.2, (1.0, 1.0), 0, 13), ("OR JUMPER 12V-FAN", x0 + 9.25, y0 + 21.8, (1.0, 0.9), 0, 17),
+        ("12V", x0 + 9.4, y0 + 1.7, PIN_NAME_SIZE, 0, 3), ("FAN", x0 + 9.4, y0 + 4.24, PIN_NAME_SIZE, 0, 3),
+        *((name, x0 + 5.44 + HEADER_PITCH * i, y0 + 23.6, PIN_NAME_SIZE, 0, 3) for i, name in enumerate(("DRV", "DET", "GND", "GND"))),
+    ]
 
 # The +12 V copper on the top layer: around the input parts and the
 # regulator's input, down a neck, and along the bar over the channels.  The
@@ -148,7 +155,7 @@ FAN_TITLE_TEXT = (1.4, 0.2)  # its height and line width
 # copper alone joins its pads.  The outline therefore has to contain every
 # +12 V pad, and every pad of another net has to sit outside it; the notches
 # are there for the FET's gate, the TVS's and the capacitors' ground pads.
-Y0, Y1 = CHANNEL_Y0, CHANNEL_Y0 + BAR
+Y0, Y1 = CHANNEL_Y0 + 0.6, CHANNEL_Y0 + BAR  # clear of the CH32V203, whose tracks need the room
 BUS = [
     (32.4, 7.2), (33.6, 7.2), (33.6, 12.0), (36.9, 12.0), (36.9, 7.2),          # notch: TVS anode, C2 ground pad
     (44.5, 7.2), (44.5, 2.8), (48.6, 2.8), (48.6, 4.5), (50.2, 4.5), (50.2, 2.8),  # notch: C3 ground pad
@@ -160,19 +167,15 @@ BUS = [
 # The same area as rectangles, which is how the keep-out is given to the
 # autorouter.  Two things were learnt the hard way: it ignores a notched
 # outline, and it silently drops any keep-out that a pad of a net it has to
-# route reaches into.  So the last rectangle stops short of the bottom of the
-# bar, where the gate pads of the switches are; check_keepouts() makes sure
-# no such pad touches any of them.
+# route reaches into.  check_keepouts() in kicadpcb.py makes sure no such pad touches any
+# of these.
 BUS_BOXES = [
     (30.3, 11.7, 32.4, 19.3), (32.4, 7.2, 33.6, 19.3), (33.6, 12.0, 36.9, 19.3), (36.9, 7.2, 44.2, 19.3),
     (44.2, 7.2, 48.8, 10.9), (44.2, 14.7, 48.8, 17.4),
     (44.5, 2.8, 48.6, 7.2), (48.6, 4.5, 50.2, 7.5), (50.2, 2.8, 53, 7.5),
-    (33, 19.3, 42.3, Y0), (6, Y0, 82, Y0 + 2.0),
+    (33, 19.3, 42.3, Y0), (6, Y0, 82, Y1),
 ]
 BAR_BOX = (6, Y0, 82, Y1)  # the whole bar, for keeping ground vias out of it
-# No tracks on the bottom layer under each channel's switch node and
-# inductor (relative to the channel), so no sense or signal line runs there.
-SWITCH_NODE = (5.2, 4.2, 9.0, 15.8)
 
 # Net classes: name -> (track width, clearance, regular expression, number of
 # nets expected).  The expressions are matched against the net names used in
@@ -182,16 +185,12 @@ CLASSES = {
     # 0.2 mm, the default: the autorouter does not see the +12 V net (its copper
     # is laid by this script), so it gives +12 V pads the default clearance.
     "Input": (1.2, 0.2, r"^(\+12V|VIN_JACK|VIN_FUSED)$", 3),
-    "Power": (0.8, 0.25, r"^(SW|VFAN|FANGND)\d$", 12),
+    "Power": (0.8, 0.25, r"^(VFAN|FANGND)\d$", 8),
     "Supply": (0.4, 0.2, r"^(\+5V|\+5V_REG|\+3V3|\+3V3A)$", 4),
     # The tach lines are open-collector with a 10k pull-up; the wide clearance
     # keeps the autorouter from running them hard up against a PWM line.
     "Tach": (0.25, 0.4, r"^(TACH|TACHIN)\d$", 8),
 }
-DEFAULT_CLASS = (0.25, 0.2)  # track, clearance
-POWER_VIA = (1.0, 0.5)  # diameter, drill, for the Input and Power classes
-MIN_TRACK = 0.13  # just above the 0.127 mm (5 mil) that fabs quote; see widen_tracks() for where tracks stay narrow
-VIA = (0.7, 0.3)  # diameter, drill: a 0.2 mm annular ring, for every class
 # No copper under the SuperMini's ceramic antenna, between its pin rows, nor
 # for 3 mm beyond the end of the module.  The antenna's place (about x 65.9 to
 # 68.1) is from a third-party drawing; measure a module before ordering.
@@ -199,32 +198,10 @@ ANTENNA = (63.0, 11.3, 69.6, 22.3)
 # Extra ground vias, on this finer grid, in the pour around the regulator's
 # tab: (x0, y0, x1, y1, pitch).  It turns 0.8 W or more into heat.
 THERMAL = (53.6, 1.4, 63.4, 10.6, 1.25)
-EDGE_KEEPOUT = 0.6  # no tracks or vias this close to the board edge
-STITCH_PITCH = 2.5  # ground vias joining the two pours, on this grid wherever there is room
-
-# Checks KiCad would otherwise report, and why each is switched off.
-DRC_IGNORE = {
-    "lib_footprint_issues": "the stock footprint libraries are not in a library table here",
-    "lib_footprint_mismatch": "as above",
-}
-SILK_TEXT = (0.8, 0.15)  # height and line width of the reference labels
-RULES = """(version 1)
-
-# Surface-mount pads join the pours directly; fine-pitch pads are too narrow
-# for thermal spokes.  (The zones themselves also join every pad solidly.)
-(rule "smd_pads_solid_in_zones"
-	(condition "A.Pad_Type == 'SMD'")
-	(constraint zone_connection solid)
-)
-"""
-
-
-def at(x: float, y: float) -> pcbnew.VECTOR2I:
-    return pcbnew.VECTOR2I(MM(ORIGIN[0] + x), MM(ORIGIN[1] + y))
 
 
 # --------------------------------------------------------------------------
-# The SuperMini footprint (not in KiCad's libraries)
+# Footprints that are not in KiCad's libraries
 # --------------------------------------------------------------------------
 def supermini_footprint() -> str:
     """Two 1x8 rows of 1.0 mm holes, 15.24 mm apart.  Pads 1-8 run down the
@@ -289,226 +266,15 @@ def fan_header_footprint() -> str:
     return text
 
 
-def load_footprint(fpid: str) -> pcbnew.FOOTPRINT:
-    lib, name = fpid.split(":")
-    path = LIB if lib == "fans" else STOCK / f"{lib}.pretty"
-    fp = pcbnew.FootprintLoad(str(path), name)
-    if fp is None:
-        raise SystemExit(f"footprint {fpid} not found")
-    fp.SetFPID(pcbnew.LIB_ID(lib, name))
-    return fp
-
-
-def kicad_netlist() -> ET.ElementTree:
-    """KiCad's netlist of the committed schematic."""
-    with tempfile.TemporaryDirectory(prefix="kicad-pcb-", dir=OUT.parent) as tmp:
-        net = pathlib.Path(tmp) / "netlist.xml"
-        r = subprocess.run(["kicad-cli", "sch", "export", "netlist", "--format", "kicadxml", "--output", str(net), str(OUT / f"{NAME}.kicad_sch")], capture_output=True, text=True)
-        if not net.exists():
-            raise SystemExit(f"kicad-cli produced no netlist:\n{r.stdout}{r.stderr}")
-        return ET.parse(net)
-
-
 # --------------------------------------------------------------------------
-# Building the board
+# The base's silkscreen and checks
 # --------------------------------------------------------------------------
-def build() -> pcbnew.BOARD:
-    LIB.mkdir(parents=True, exist_ok=True)
-    (LIB / "ESP32-C3-SuperMini.kicad_mod").write_text(supermini_footprint())
-    (LIB / "BarrelJack_DC-005C-20A.kicad_mod").write_text(jack_footprint())
-    (LIB / "FanPinHeader_Molex_47053-1000.kicad_mod").write_text(fan_header_footprint())
-    (OUT / "fp-lib-table").write_text('(fp_lib_table\n  (version 7)\n  (lib (name "fans")(type "KiCad")(uri "${KIPRJMOD}/fans.pretty")(options "")(descr "Footprints of this project"))\n)\n')
-    (OUT / f"{NAME}.kicad_dru").write_text(RULES)
-    if PCB.exists():
-        PCB.unlink()
-    PRO.write_text(json.dumps(gen.project.project_settings(), indent=2, sort_keys=True) + "\n")
-
-    board = pcbnew.NewBoard(str(PCB))
-    board.SetCopperLayerCount(2)
-    tree = kicad_netlist()
-
-    # Design rules and net classes.
-    bds = board.GetDesignSettings()
-    bds.m_MinClearance = MM(0.2)
-    bds.m_CopperEdgeClearance = MM(0.25)
-    bds.m_TrackMinWidth = MM(MIN_TRACK)
-    bds.m_HoleClearance = MM(0.25)
-    bds.m_MinThroughDrill = MM(0.3)
-    track, clearance = DEFAULT_CLASS
-    settings = bds.m_NetSettings
-    default = settings.GetDefaultNetclass()
-    default.SetTrackWidth(MM(track))
-    default.SetClearance(MM(clearance))
-    default.SetViaDiameter(MM(VIA[0]))
-    default.SetViaDrill(MM(VIA[1]))
-    for cname, (width, clear, _, _) in CLASSES.items():
-        nc = pcbnew.NETCLASS(cname)
-        nc.SetTrackWidth(MM(width))
-        nc.SetClearance(MM(clear))
-        via = POWER_VIA if cname in ("Input", "Power") else VIA
-        nc.SetViaDiameter(MM(via[0]))
-        nc.SetViaDrill(MM(via[1]))
-        settings.SetNetclass(cname, nc)
-    intended = {pin: name for name, pins in gen.project.netlist().items() for pin in pins}
-
-    # Nets, with KiCad's names for them.
-    nets: dict[str, pcbnew.NETINFO_ITEM] = {}
-    pad_net: dict[tuple[str, str], str] = {}
-    classed: dict[str, list[str]] = {c: [] for c in CLASSES}
-    for e in sorted(tree.iter("net"), key=lambda e: e.get("name")):
-        name = e.get("name")
-        nodes = [(n.get("ref"), n.get("pin")) for n in e.iter("node") if not n.get("ref").startswith("#")]
-        if not nodes:
-            continue
-        nets[name] = pcbnew.NETINFO_ITEM(board, name)
-        board.Add(nets[name])
-        for node in nodes:
-            pad_net[node] = name
-        ours = {intended[node] for node in nodes if node in intended}  # empty for a pin left open
-        if len(ours) > 1:
-            raise SystemExit(f"KiCad's net {name} mixes the intended nets {sorted(ours)}")
-        our_name = next(iter(ours), "")
-        for cname, (_, _, pattern, _) in CLASSES.items():
-            if re.match(pattern, our_name):
-                settings.SetNetclassPatternAssignment(name, cname)
-                classed[cname].append(name)
-                break
-    for cname, names in classed.items():
-        if len(names) != CLASSES[cname][3]:
-            raise SystemExit(f"net class {cname}: expected {CLASSES[cname][3]} nets, found {sorted(names)}")
-        print(f"net class {cname}: {len(names)} nets")
-
-    # Footprints.
-    parts = {part.ref.format(n=n): part for sheet, paths in gen.project.sheets() for _, n in paths for part in sheet.parts if not part.power}
-    comps = {c.get("ref"): c for c in tree.iter("comp") if not c.get("ref").startswith("#")}
-    if set(comps) != set(PLACE):
-        raise SystemExit(f"placement and schematic differ: only placed {sorted(set(PLACE) - set(comps))}, only in schematic {sorted(set(comps) - set(PLACE))}")
-    for ref in sorted(comps, key=lambda r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r)))):
-        comp, part = comps[ref], parts[ref]
-        fp = load_footprint(comp.findtext("footprint"))
-        fp.SetReference(ref)
-        fp.SetValue(comp.findtext("value"))
-        x, y, rot = PLACE[ref]
-        fp.SetPosition(at(x, y))
-        fp.SetOrientationDegrees(rot)
-        fp.SetPath(pcbnew.KIID_PATH(comp.find("sheetpath").get("tstamps") + comp.findtext("tstamps")))
-        fp.SetField("Description", part.description)
-        fp.SetField("Datasheet", "~")
-        if part.lcsc:
-            fp.SetField("LCSC", part.lcsc)
-            fp.GetField("LCSC").SetVisible(False)
-        fp.SetExcludedFromBOM(not part.in_bom)
-        if ref.startswith("H"):
-            fp.Reference().SetVisible(False)
-        for pad in fp.Pads():
-            net = pad_net.get((ref, pad.GetNumber()))
-            if net:
-                pad.SetNet(nets[net])
-        board.Add(fp)
-
-    # Outline.
-    edge = pcbnew.PCB_SHAPE(board)
-    edge.SetShape(pcbnew.SHAPE_T_RECT)
-    edge.SetStart(at(0, 0))
-    edge.SetEnd(at(W, H))
-    edge.SetLayer(pcbnew.Edge_Cuts)
-    edge.SetWidth(MM(0.1))
-    board.Add(edge)
-
-    return board
-
-
-def place_references(board: pcbnew.BOARD) -> tuple[int, int]:
-    """Put each reference label beside its part where there is room: above,
-    below, right or left of the part's courtyard, upright or turned, clear of
-    every other part, label, hole and the board edge.  A label with nowhere
-    to go is hidden on the silkscreen; it stays on the fabrication layer.
-    Returns (shown, hidden)."""
-    mm = pcbnew.ToMM
-    ox, oy = ORIGIN
-    height, thickness = SILK_TEXT
-    gap = 0.2
-    yards = {}
-    for fp in board.GetFootprints():
-        box = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
-        yards[fp.GetReference()] = (mm(box.GetLeft()) - ox, mm(box.GetTop()) - oy, mm(box.GetRight()) - ox, mm(box.GetBottom()) - oy)
-    taken: list[tuple[float, float, float, float]] = [fan_title_box(n) for n in range(1, len(CHANNEL_X0) + 1)]
-    taken += SYMBOL_BOXES
-    for _, x, y, (tall, wide), angle, n in BOARD_TEXT:
-        w, h = (n * wide * 0.45, tall * 0.7) if angle == 0 else (tall * 0.7, n * wide * 0.45)
-        taken.append((x - w, y - h, x + w, y + h))
-    shown = hidden = 0
-    top, bottom = FAN_BOX_Y
-    room = FAN_BOX_LINE / 2 + 0.15  # between a label and a wall of a fan's box
-
-    def free(box, own):
-        x0, y0, x1, y1 = box
-        if x0 < 0.6 or y0 < 0.6 or x1 > W - 0.6 or y1 > H - 0.6:
-            return False
-        # A fan's labels stay inside its box, and every other label outside them.
-        fan = re.fullmatch(r"[A-Z]+([1-4])\d\d", own)
-        if fan:
-            n = int(fan.group(1))
-            if x0 < FAN_BOX_X[n - 1] + room or x1 > FAN_BOX_X[n] - room or y0 < top + room or y1 > bottom - room:
-                return False
-        elif x0 < FAN_BOX_X[-1] + room and FAN_BOX_X[0] - room < x1 and y0 < bottom + room and top - room < y1:
-            return False
-        for ref, (a, b, c, d) in yards.items():
-            if ref != own and x0 < c and a < x1 and y0 < d and b < y1:
-                return False
-        return not any(x0 < c and a < x1 and y0 < d and b < y1 for a, b, c, d in taken)
-
-    # Large parts first: their labels have the fewest places to go.
-    order = sorted(board.GetFootprints(), key=lambda fp: (-(yards[fp.GetReference()][2] - yards[fp.GetReference()][0]) * (yards[fp.GetReference()][3] - yards[fp.GetReference()][1]), fp.GetReference()))
-    for fp in order:
-        ref = fp.GetReference()
-        text = fp.Reference()
-        if ref.startswith("H"):
-            continue
-        a, b, c, d = yards[ref]
-        w, h = len(ref) * height * 0.95 + 0.2, height + 0.3
-        cx, cy = (a + c) / 2, (b + d) / 2
-        options = [
-            (cx, b - gap - h / 2, 0), (cx, d + gap + h / 2, 0), (c + gap + w / 2, cy, 0), (a - gap - w / 2, cy, 0),
-            (c + gap + h / 2, cy, 90), (a - gap - h / 2, cy, 90), (a + w / 2, b - gap - h / 2, 0), (c - w / 2, d + gap + h / 2, 0),
-        ]
-        # Then the same four sides with the label slid along the side: its
-        # end level with either end of the part, and half way out past it.
-        for y in (b - gap - h / 2, d + gap + h / 2):
-            options += [(x, y, 0) for x in (c - w / 2, a + w / 2, a, c)]
-        for x, turned in ((c + gap + w / 2, 0), (a - gap - w / 2, 0), (c + gap + h / 2, 90), (a - gap - h / 2, 90)):
-            half = (h if turned == 0 else w) / 2
-            options += [(x, y, turned) for y in (b + half, d - half, b, d)]
-        for x, y, angle in options:
-            bw, bh = (w, h) if angle == 0 else (h, w)
-            box = (x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2)
-            if free(box, ref):
-                text.SetPosition(at(x, y))
-                text.SetTextAngleDegrees(angle)
-                text.SetKeepUpright(True)
-                text.SetVisible(True)
-                taken.append(box)
-                shown += 1
-                break
-        else:
-            text.SetVisible(False)
-            hidden += 1
-        text.SetTextSize(pcbnew.VECTOR2I(MM(height), MM(height)))
-        text.SetTextThickness(MM(thickness))
-    return shown, hidden
-
-
-def fan_title_box(n: int) -> tuple[float, float, float, float]:
-    """The room kept for the "FAN n" title in box n."""
-    dx, dy, w, h = FAN_TITLE
-    x, y = FAN_BOX_X[n - 1] + dx, FAN_BOX_Y[0] + dy
-    return (x, y, x + w, y + h)
-
-
 def add_fan_boxes(board: pcbnew.BOARD) -> None:
-    """The silkscreen boxes around the fan channels and their titles."""
+    """The silkscreen boxes around the fan channels, and where each voltage
+    board ends."""
     top, bottom = FAN_BOX_Y
     lines = [((FAN_BOX_X[0], y), (FAN_BOX_X[-1], y)) for y in (top, bottom)] + [((x, top), (x, bottom)) for x in FAN_BOX_X]
+    lines += [((x0 + 3.3, SLOT_END), (x0 + PLUG_IN[0] + PLUG_IN[2], SLOT_END)) for x0 in CHANNEL_X0]
     for a, b in lines:
         line = pcbnew.PCB_SHAPE(board)
         line.SetShape(pcbnew.SHAPE_T_SEGMENT)
@@ -517,84 +283,10 @@ def add_fan_boxes(board: pcbnew.BOARD) -> None:
         line.SetLayer(pcbnew.F_SilkS)
         line.SetWidth(MM(FAN_BOX_LINE))
         board.Add(line)
-    for n in range(1, len(CHANNEL_X0) + 1):
-        x0, y0, x1, y1 = fan_title_box(n)
-        title = pcbnew.PCB_TEXT(board)
-        title.SetText(f"FAN {n}")
-        title.SetLayer(pcbnew.F_SilkS)
-        title.SetPosition(at((x0 + x1) / 2, (y0 + y1) / 2))
-        title.SetTextSize(pcbnew.VECTOR2I(MM(FAN_TITLE_TEXT[0]), MM(FAN_TITLE_TEXT[0])))
-        title.SetTextThickness(MM(FAN_TITLE_TEXT[1]))
-        board.Add(title)
 
 
-def add_ground_pour(board: pcbnew.BOARD) -> None:
-    """Ground pour on both layers.  It is added after the autorouter has run:
-    the router joins every ground pad with tracks, as for any other net, so
-    ground does not depend on the pour reaching every pad."""
-    gnd = board.FindNet("GND")
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
-        zone = pcbnew.ZONE(board)
-        zone.SetLayer(layer)
-        zone.SetNet(gnd)
-        zone.SetZoneName(f"GND {board.GetLayerName(layer)}")
-        outline = zone.Outline()
-        outline.NewOutline()
-        for x, y in ((0, 0), (W, 0), (W, H), (0, H)):
-            outline.Append(at(x, y))
-        zone.SetMinThickness(MM(0.25))
-        zone.SetLocalClearance(MM(0.3))
-        # Pads join the pour solidly: the jack's sleeve and the regulator's
-        # tab carry the whole return current.  Ground pins of the headers
-        # therefore take more heat to solder by hand.
-        zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
-        zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
-        board.Add(zone)
-
-
-def rule_area(board: pcbnew.BOARD, name: str, layers, points, vias: bool = True) -> None:
-    """An area where tracks (and, unless told otherwise, vias) may not go.
-    Pads, footprints and zone fills are still allowed."""
-    area = pcbnew.ZONE(board)
-    area.SetIsRuleArea(True)
-    area.SetZoneName(name)
-    if isinstance(layers, int):
-        area.SetLayer(layers)
-    else:
-        area.SetLayerSet(layers)
-    area.SetDoNotAllowTracks(True)
-    area.SetDoNotAllowVias(vias)
-    for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowPads", "SetDoNotAllowFootprints"):
-        getattr(area, setter)(False)
-    outline = area.Outline()
-    outline.NewOutline()
-    for x, y in points:
-        outline.Append(at(x, y))
-    board.Add(area)
-
-
-def add_keepouts(board: pcbnew.BOARD) -> None:
-    """The areas the autorouter has to stay out of."""
-    add_antenna_keepout(board)
-    for i, (a, b, c, d) in enumerate(BUS_BOXES, start=1):
-        rule_area(board, f"+12V copper: no tracks ({i})", pcbnew.F_Cu, ((a, b), (c, b), (c, d), (a, d)))
-    for n, x0 in enumerate(CHANNEL_X0, start=1):
-        a, b, c, d = (x0 + SWITCH_NODE[0], CHANNEL_Y0 + SWITCH_NODE[1], x0 + SWITCH_NODE[2], CHANNEL_Y0 + SWITCH_NODE[3])
-        rule_area(board, f"Fan {n} switch node: no tracks underneath", pcbnew.B_Cu, ((a, b), (c, b), (c, d), (a, d)), vias=False)
-
-
-def add_board_text(board: pcbnew.BOARD) -> None:
-    """The board's name and revision, the headers' labels and the supply's marking."""
-    for s, x, y, (tall, wide), angle, _ in BOARD_TEXT:
-        label = pcbnew.PCB_TEXT(board)
-        label.SetText(s)
-        label.SetLayer(pcbnew.F_SilkS)
-        label.SetPosition(at(x, y))
-        label.SetTextAngleDegrees(angle)
-        label.SetTextSize(pcbnew.VECTOR2I(MM(wide), MM(tall)))
-        label.SetTextThickness(MM(0.25 if tall > 1.5 else 0.15))
-        board.Add(label)
-
+def add_supply_symbols(board: pcbnew.BOARD) -> None:
+    """The supply's marking above the jack."""
     def shape(kind, width=SYMBOL_LINE) -> pcbnew.PCB_SHAPE:
         item = pcbnew.PCB_SHAPE(board)
         item.SetShape(kind)
@@ -636,6 +328,42 @@ def add_board_text(board: pcbnew.BOARD) -> None:
     line(x + reach, y - 0.5, x + reach, y + 0.5)
 
 
+def add_arrow(board: pcbnew.BOARD, x: float, y: float) -> None:
+    """A solid arrowhead pointing down from the middle of its base line."""
+    w, h = ARROW_SIZE
+    arrow = pcbnew.PCB_SHAPE(board)
+    arrow.SetShape(pcbnew.SHAPE_T_POLY)
+    arrow.SetPolyPoints([at(x - w / 2, y), at(x + w / 2, y), at(x, y + h)])
+    arrow.SetFilled(True)
+    arrow.SetLayer(pcbnew.F_SilkS)
+    arrow.SetWidth(0)
+    board.Add(arrow)
+
+
+def arrow_box(x: float, y: float) -> tuple[float, float, float, float]:
+    return (x - ARROW_SIZE[0] / 2 - 0.2, y - 0.2, x + ARROW_SIZE[0] / 2 + 0.2, y + ARROW_SIZE[1] + 0.2)
+
+
+def draw_base(board: pcbnew.BOARD) -> None:
+    for x0 in CHANNEL_X0:
+        add_arrow(board, x0 + ARROW[0], CHANNEL_Y0 + ARROW[1])
+    add_fan_boxes(board)
+    add_supply_symbols(board)
+
+
+def may_label_base(ref: str, box: tuple[float, float, float, float]) -> bool:
+    """A fan's labels stay inside its box, and every other label outside them."""
+    x0, y0, x1, y1 = box
+    top, bottom = FAN_BOX_Y
+    room = FAN_BOX_LINE / 2 + 0.15  # between a label and a wall of a fan's box
+    fan = re.fullmatch(r"[A-Z]+([1-4])\d\d", ref)
+    if fan:
+        n = int(fan.group(1))
+        inside = x0 >= FAN_BOX_X[n - 1] + room and x1 <= FAN_BOX_X[n] - room and y0 >= top + room and y1 <= bottom - room
+        return inside and not (y0 < SLOT_END + room and SLOT_END - room < y1)
+    return not (x0 < FAN_BOX_X[-1] + room and FAN_BOX_X[0] - room < x1 and y0 < bottom + room and top - room < y1)
+
+
 def check_pin_names(board: pcbnew.BOARD) -> None:
     """Stop if a pin name in HEADER_TEXT is not beside the pad of its net."""
     for ref, (_, _, _, names) in HEADER_TEXT.items():
@@ -645,348 +373,172 @@ def check_pin_names(board: pcbnew.BOARD) -> None:
             raise SystemExit(f"{ref}: the silkscreen names its pins {list(want.values())}, but its pads, left to right, are {[pads[x] for x in sorted(pads)]}, or are not where the names are")
 
 
-def check_keepouts(board: pcbnew.BOARD) -> None:
-    """Stop if a pad of a net the autorouter has to route reaches into one of
-    the +12 V keep-outs (it would drop that keep-out), or if a +12 V pad is
-    not on the +12 V copper."""
-    mm = pcbnew.ToMM
-    ox, oy = ORIGIN
+# --------------------------------------------------------------------------
+# The voltage board.  12 V comes in at the top; the switch, diode, inductor
+# and output capacitor run down the left, and the output comes back up the
+# right to the other pin of the power socket.  The connectors are underneath.
+# --------------------------------------------------------------------------
+def plug_in(ref: str) -> tuple[float, float, float]:
+    """Where a voltage board's connector has to be to meet the slot's."""
+    x, y, rot = CHANNEL[ref]
+    return (round(x - PLUG_IN[0], 3), round(y - PLUG_IN[1], 3), rot)
+
+
+VB_PLACE = {
+    "J1": plug_in("J{n}02"), "J2": plug_in("J{n}03"),
+    # The switched loop, C3 - Q1 - D1, is about 4 mm across.
+    "C3": (1.9, 4.3, 270), "Q1": (5.9, 4.4, 270), "D1": (5.4, 8.7, 180), "L1": (5.4, 14.1, 180), "C1": (5.4, 21.3, 0), "C2": (12.2, 14.4, 90),
+    "R1": (9.2, 3.9, 270), "R2": (15.5, 4.6, 270), "Q2": (15.2, 9.0, 180), "R3": (15.4, 12.4, 0),
+}
+VB_CLASSES = {
+    "Input": (1.0, 0.2, r"^\+12V$", 1),
+    "Power": (0.8, 0.2, r"^(SW|VFAN)$", 2),
+}
+VB_TEXT = [
+    ("VOLTAGE", 14.0, 18.4, (1.0, 1.0), 0, 7), ("BOARD", 14.0, 20.0, (1.0, 1.0), 0, 5),
+    ("TO FAN", 14.7, 22.2, (1.0, 0.8), 0, 6),
+    ("12V", 15.0, 1.5, PIN_NAME_SIZE, 0, 3), ("FAN", 12.25, 6.6, PIN_NAME_SIZE, 0, 3),
+]
+
+
+VB_ARROW = (ARROW[0] - PLUG_IN[0], ARROW[1] - PLUG_IN[1])
+
+
+def draw_voltage_board(board: pcbnew.BOARD) -> None:
+    """The arrow, and the project's name and the revision, on the bottom, where
+    there is room."""
+    add_arrow(board, *VB_ARROW)
+    for s, x, size in (("esp32-to-fans", 2.6, 1.2), ("${GIT_DESCRIBE}", 6.0, 1.0)):
+        label = pcbnew.PCB_TEXT(board)
+        label.SetText(s)
+        label.SetLayer(pcbnew.B_SilkS)
+        label.SetMirrored(True)
+        label.SetPosition(at(x, 13.5))
+        label.SetTextAngleDegrees(90)
+        label.SetTextSize(pcbnew.VECTOR2I(MM(size * 0.8), MM(size)))
+        label.SetTextThickness(MM(0.15))
+        board.Add(label)
+
+
+# The short links from the CH32V203's pins to the parts that must be beside
+# them.  Left to the autorouter, these came last and did not always fit.
+WIRES = [
+    ("+3V3", 0.25, [(47.775, 18.3), (48.4, 18.3), (48.65, 18.05), (49.8375, 18.05)]),  # C13 to VBAT
+    ("/Voltage controller/NRST", 0.25, [(47.825, 20.0), (48.875, 21.05), (49.8375, 21.05)]),  # R8 to NRST
+    ("/Voltage controller/+3V3A", 0.25, [(47.775, 21.7), (48.3, 21.7), (48.65, 22.05), (49.8375, 22.05)]),  # C16 to VDDA
+    ("/Voltage controller/+3V3A", 0.4, [(47.775, 21.7), (47.775, 23.4), (47.775, 25.1)]),  # C16, C15 and the ferrite bead
+]
+BASE = BoardSpec(
+    project=gen.project, out=gen.OUT, width=W, height=H, seed=20261222, place=PLACE, classes=CLASSES, text=BOARD_TEXT,
+    footprints={"ESP32-C3-SuperMini": supermini_footprint(), "BarrelJack_DC-005C-20A": jack_footprint(), "FanPinHeader_Molex_47053-1000": fan_header_footprint()},
+    reserved=SYMBOL_BOXES + [arrow_box(x0 + ARROW[0], CHANNEL_Y0 + ARROW[1]) for x0 in CHANNEL_X0], may_label=may_label_base, draw=draw_base, check=check_pin_names,
+    bus=BUS, bus_boxes=BUS_BOXES, wires=WIRES, no_stitching=[BAR_BOX], antenna=ANTENNA, thermal=[THERMAL],
+)
+VOLTAGE_BOARD = BoardSpec(
+    project=gen.voltage_board, out=gen.BOARD_OUT, width=PLUG_IN[2], height=PLUG_IN[3], seed=20261223, place=VB_PLACE, classes=VB_CLASSES, text=VB_TEXT,
+    underside={"J1", "J2"}, draw=draw_voltage_board, reserved=[arrow_box(*VB_ARROW)],
+    no_stitching=[(11.9, 18.6, 16.6, 19.8), (13.5, 21.8, 16.0, 22.6), (9.6, 13.6, 10.4, 14.4), (14.2, 1.4, 15.8, 1.6)],  # the lettering, less the 1 mm that is added
+)
+BOARDS = [BASE, VOLTAGE_BOARD]
+
+
+# What may meet, base net and voltage board net, when a voltage board goes on
+# at both ends but out of place.  None of these takes 12 V to the CH32V203 or
+# shorts a supply.
+ASKEW_CONTACTS = {
+    ("+12V", "+12V"), ("VFAN", "VFAN"), ("GND", "GND"),
+    ("DRV", "GND"),  # R{n}11 limits the current; the firmware sees a short and stops
+    ("DET", "GND"),  # the board is detected, as it should be
+    ("DET", "BUCK"),  # usually read as detected, but the drive reaches nothing; the pin's pull-up might turn the converter partly on
+    ("GND", "BUCK"),  # holds the converter off
+    ("VFAN", "+12V"),  # the converter's input is on the fan, so it has no supply
+}
+
+
+def check_fit() -> list[str]:
+    """Whether a voltage board fits every slot, each pin in a hole with the
+    same signal; does not go on at both ends turned round; and makes only the
+    contacts in ASKEW_CONTACTS if it goes on out of place.  Returns what is wrong."""
+    def pins(board, ref):
+        """Pad number -> x, y, net; and whether the part has pins, not holes."""
+        part = board.FindFootprintByReference(ref)
+        kind = str(part.GetFPID().GetLibItemName())
+        if ("PinHeader" in kind) == ("PinSocket" in kind):
+            raise SystemExit(f"{ref}: cannot tell whether {kind} has pins or holes")
+        return {pad.GetNumber(): (round(pcbnew.ToMM(pad.GetPosition().x) - ORIGIN[0], 3), round(pcbnew.ToMM(pad.GetPosition().y) - ORIGIN[1], 3), pad.GetNetname().split("/")[-1])
+                for pad in part.Pads()}, "PinHeader" in kind
+
+    base, plug = (pcbnew.LoadBoard(str(spec.pcb)) for spec in BOARDS)
     problems = []
-    outline = pcbnew.SHAPE_LINE_CHAIN()
-    for x, y in BUS:
-        outline.Append(at(x, y))
-    outline.SetClosed(True)
-    for fp in board.GetFootprints():
-        for pad in fp.Pads():
-            if not pad.IsOnLayer(pcbnew.F_Cu):
-                continue
-            box = pad.GetBoundingBox()
-            x0, y0, x1, y1 = mm(box.GetLeft()) - ox, mm(box.GetTop()) - oy, mm(box.GetRight()) - ox, mm(box.GetBottom()) - oy
-            name = f"{fp.GetReference()} pad {pad.GetNumber()} [{pad.GetNetname()}]"
-            if pad.GetNetname() == "+12V":
-                if not outline.PointInside(pad.GetPosition()):
-                    problems.append(f"{name} is not on the +12 V copper")
-            elif any(min(x1, c) - max(x0, a) > 0 and min(y1, d) - max(y0, b) > 0 for a, b, c, d in BUS_BOXES):
-                problems.append(f"{name} reaches into a +12 V keep-out")
-    if problems:
-        raise SystemExit("\n".join(problems))
+    board = {socket: pins(plug, socket) for socket in ("J1", "J2")}
+    slots = {}
+    nets = {"DRV": "BUCK", "DET": "GND"}  # past the series resistors; on the voltage board the detect pin is simply ground
+    for n, x0 in enumerate(CHANNEL_X0, start=1):
+        for slot, socket in ((f"J{n}02", "J1"), (f"J{n}03", "J2")):
+            slots[slot], (theirs, male) = pins(base, slot), board[socket]
+            if slots[slot][1] == male:
+                problems.append(f"{slot} and the voltage board's {socket} are both {'pins' if male else 'sockets'}")
+            for number, (x, y, net) in slots[slot][0].items():
+                px, py, pnet = theirs[number]
+                dx, dy = x0 + PLUG_IN[0] + px - x, CHANNEL_Y0 + PLUG_IN[1] + py - y
+                if math.hypot(dx, dy) > 0.02:
+                    problems.append(f"{slot} pin {number}: the voltage board's is off by {dx:.2f}, {dy:.2f} mm")
+                if nets.get(net, net) != pnet:
+                    problems.append(f"{slot} pin {number}: {net} on the base meets {pnet} on the voltage board")
 
+    # However it is held, one pin in one hole: 12 V may reach only the power
+    # end of the voltage board.
+    for slot, (pads, male) in slots.items():
+        for number, (_, _, net) in pads.items():
+            for socket, (theirs, their_male) in board.items():
+                for b, (_, _, pnet) in theirs.items():
+                    if net == "+12V" and male != their_male and pnet not in ("+12V", "VFAN"):
+                        problems.append(f"{slot} pin {number}, 12 V, goes into the voltage board's {socket} pin {b}, {pnet}")
 
-def add_bus(board: pcbnew.BOARD) -> None:
-    """The +12 V copper on the top layer."""
-    zone = pcbnew.ZONE(board)
-    zone.SetLayer(pcbnew.F_Cu)
-    zone.SetNet(board.FindNet("+12V"))
-    zone.SetZoneName("+12V bar")
-    zone.SetAssignedPriority(1)
-    outline = zone.Outline()
-    outline.NewOutline()
-    for x, y in BUS:
-        outline.Append(at(x, y))
-    zone.SetMinThickness(MM(0.25))
-    zone.SetLocalClearance(MM(0.3))
-    zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
-    zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
-    board.Add(zone)
-
-
-def strip_net(dsn: pathlib.Path, net: str) -> None:
-    """Take a net out of the autorouter's input: its pads stay as obstacles,
-    but the router is not asked to connect them."""
-    text = dsn.read_text()
-    block = re.compile(r"\n    \(net " + re.escape(net) + r"\n(?:      .*\n)*?    \)")
-    text, n = block.subn("", text)
-    if n != 1:
-        raise SystemExit(f"{dsn}: expected one (net {net} ...) block, found {n}")
-    text, n = re.subn(r"(\(class [^\n]*?) " + re.escape(net) + r"(?=[ \n])", r"\1", text)
-    if n != 1:
-        raise SystemExit(f"{dsn}: {net} is in {n} classes")
-    # KiCad writes the file's absolute path into its first line.
-    text, n = re.subn(r'\A\(pcb "[^"\n]*"', f'(pcb "{dsn.name}"', text)
-    if n != 1:
-        raise SystemExit(f"{dsn}: no (pcb \"...\") header")
-    dsn.write_text(text)
-
-
-def add_antenna_keepout(board: pcbnew.BOARD) -> None:
-    """Keep copper out from under the SuperMini's antenna."""
-    keep = pcbnew.ZONE(board)
-    keep.SetIsRuleArea(True)
-    keep.SetZoneName("SuperMini antenna")
-    keep.SetLayerSet(pcbnew.LSET.AllCuMask())
-    for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowTracks", "SetDoNotAllowVias"):
-        getattr(keep, setter)(True)
-    keep.SetDoNotAllowPads(False)
-    keep.SetDoNotAllowFootprints(False)
-    outline = keep.Outline()
-    outline.NewOutline()
-    x0, y0, x1, y1 = ANTENNA
-    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
-        outline.Append(at(x, y))
-    board.Add(keep)
-    # ... and tracks and vias away from the board edge.
-    k = EDGE_KEEPOUT
-    for i, (x0, y0, x1, y1) in enumerate(((0, 0, W, k), (0, H - k, W, H), (0, k, k, H - k), (W - k, k, W, H - k))):
-        strip = pcbnew.ZONE(board)
-        strip.SetIsRuleArea(True)
-        strip.SetZoneName(f"Board edge {i + 1}")
-        strip.SetLayerSet(pcbnew.LSET.AllCuMask())
-        strip.SetDoNotAllowTracks(True)
-        strip.SetDoNotAllowVias(True)
-        for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowPads", "SetDoNotAllowFootprints"):
-            getattr(strip, setter)(False)
-        outline = strip.Outline()
-        outline.NewOutline()
-        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
-            outline.Append(at(x, y))
-        board.Add(strip)
-
-
-def prune_stitching(board: pcbnew.BOARD, placed: set[tuple[int, int]]) -> int:
-    """Remove the stitching vias that join nothing: on each layer the ground
-    pour has to reach beyond the via's own pad.  (Inside the +12 V copper the
-    ground zone fills only a dot round the via.)  Returns how many were
-    removed."""
-    pours = [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == "GND"]
-    reach = MM(1.0)
-    removed = 0
-    for t in list(board.GetTracks()):
-        pos = t.GetPosition()
-        if t.GetClass() == "PCB_VIA" and (pos.x, pos.y) in placed:
-            around = [pcbnew.VECTOR2I(pos.x + dx, pos.y + dy) for dx, dy in ((reach, 0), (-reach, 0), (0, reach), (0, -reach))]
-            if not all(any(z.HitTestFilledArea(z.GetLayer(), p) for p in around) for z in pours):
-                board.Remove(t)
-                removed += 1
-    return removed
-
-
-def _seg_seg_dist(a, b, c, d) -> float:
-    """Shortest distance between segments a-b and c-d (points as (x, y))."""
-    def cross(o, p, q):
-        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
-
-    def point_seg(p, u, v):
-        dx, dy = v[0] - u[0], v[1] - u[1]
-        n = dx * dx + dy * dy
-        t = 0.0 if n == 0 else max(0.0, min(1.0, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / n))
-        return math.hypot(p[0] - u[0] - t * dx, p[1] - u[1] - t * dy)
-
-    if a != b and c != d and cross(a, b, c) * cross(a, b, d) < 0 and cross(c, d, a) * cross(c, d, b) < 0:
-        return 0.0
-    return min(point_seg(a, c, d), point_seg(b, c, d), point_seg(c, a, b), point_seg(d, a, b))
-
-
-def widen_tracks(board: pcbnew.BOARD) -> tuple[int, float]:
-    """The autorouter leaves a fine-pitch pad at a narrow width and may keep
-    that width for the rest of the track.  Widen every such segment to its
-    class width, or failing that to a width in between, wherever the copper
-    of other nets leaves room.  Pads are treated as their bounding boxes, so
-    this errs towards leaving a segment narrow.  Narrow segments are first
-    cut into pieces of about a millimetre, so that one tight spot does not
-    hold a long run narrow.  Returns the number of pieces widened and the
-    length, in mm, still below class width."""
-    mm = pcbnew.ToMM
-    widths = {name: w for name, (w, _, _, _) in CLASSES.items()}
-    clears = {name: c for name, (_, c, _, _) in CLASSES.items()}
-    for t in list(board.GetTracks()):
-        if t.GetClass() == "PCB_VIA" or mm(t.GetWidth()) >= widths.get(t.GetNetClassName(), DEFAULT_CLASS[0]) - 1e-6:
-            continue
-        n = int(mm(t.GetLength()) / 1.0)
-        if n < 2:
-            continue
-        a, b = t.GetStart(), t.GetEnd()
-        points = [pcbnew.VECTOR2I(a.x + (b.x - a.x) * i // n, a.y + (b.y - a.y) * i // n) for i in range(n + 1)]
-        t.SetEnd(points[1])
-        for i in range(1, n):
-            piece = pcbnew.PCB_TRACK(board)
-            piece.SetStart(points[i])
-            piece.SetEnd(points[i + 1])
-            piece.SetWidth(t.GetWidth())
-            piece.SetLayer(t.GetLayer())
-            piece.SetNet(t.GetNet())
-            board.Add(piece)
-    segs, others = [], []  # (track, a, b) ; (net, layers or None, a, b, half width)
-    for t in board.GetTracks():
-        if t.GetClass() == "PCB_VIA":
-            c = (mm(t.GetPosition().x), mm(t.GetPosition().y))
-            others.append([t.GetNetCode(), None, c, c, mm(t.GetWidth(pcbnew.F_Cu)) / 2, clears.get(t.GetNetClassName(), DEFAULT_CLASS[1])])
-        else:
-            a, b = (mm(t.GetStart().x), mm(t.GetStart().y)), (mm(t.GetEnd().x), mm(t.GetEnd().y))
-            entry = [t.GetNetCode(), {t.GetLayer()}, a, b, mm(t.GetWidth()) / 2, clears.get(t.GetNetClassName(), DEFAULT_CLASS[1])]
-            others.append(entry)
-            segs.append((t, entry))
-    boxes = []  # pads, as rectangles
-    for fp in board.GetFootprints():
-        for pad in fp.Pads():
-            box = pad.GetBoundingBox()
-            layers = {layer for layer in (pcbnew.F_Cu, pcbnew.B_Cu) if pad.IsOnLayer(layer)} or {pcbnew.F_Cu, pcbnew.B_Cu}
-            if pad.GetDrillSize().x:
-                layers = {pcbnew.F_Cu, pcbnew.B_Cu}
-            boxes.append((pad.GetNetCode(), layers, mm(box.GetLeft()), mm(box.GetTop()), mm(box.GetRight()), mm(box.GetBottom()),
-                          clears.get(pad.GetNetClassName(), DEFAULT_CLASS[1])))
-
-    def fits(entry, half: float) -> bool:
-        net, layers, a, b, _, clear = entry
-        for o in others:
-            if o is entry or o[0] == net or (o[1] is not None and not (o[1] & layers)):
-                continue
-            if _seg_seg_dist(a, b, o[2], o[3]) < half + o[4] + max(clear, o[5]) + 0.005:
-                return False
-        for onet, olayers, x0, y0, x1, y1, oclear in boxes:
-            if onet == net or not (olayers & layers):
-                continue
-            corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-            inside = x0 <= a[0] <= x1 and y0 <= a[1] <= y1
-            if inside or min(_seg_seg_dist(a, b, corners[i], corners[(i + 1) % 4]) for i in range(4)) < half + max(clear, oclear) + 0.005:
-                return False
-        return True
-
-    widened, short = 0, 0.0
-    for t, entry in segs:
-        target = widths.get(t.GetNetClassName(), DEFAULT_CLASS[0])
-        now = mm(t.GetWidth())
-        if now >= target - 1e-6:
-            continue
-        for w in (target, (target + now) / 2 + 0.025, 0.2):
-            if now + 1e-6 < w <= target + 1e-6 and fits(entry, w / 2):
-                t.SetWidth(MM(w))
-                entry[4] = w / 2
-                widened += 1
-                break
-        if mm(t.GetWidth()) < target - 1e-6:
-            short += mm(t.GetLength())
-    return widened, short
-
-
-def add_stitching(board: pcbnew.BOARD) -> set[tuple[int, int]]:
-    """Ground vias on a grid, wherever a via clears every pad, track and via
-    already there, so that the two ground pours act as one."""
-    gnd = board.FindNet("GND")
-    radius, gap = VIA[0] / 2, 0.3
-    clears = {name: c for name, (_, c, _, _) in CLASSES.items()}
-
-    def room(item) -> float:
-        """The gap to leave to this track or pad: more for a class with a wide clearance."""
-        return max(gap, clears.get(item.GetNetClassName(), 0) + 0.05)
-
-    mm = pcbnew.ToMM
-    segs, pads, vias = [], [], []
-    for t in board.GetTracks():
-        if t.GetClass() == "PCB_VIA":
-            p = t.GetPosition()
-            vias.append((mm(p.x), mm(p.y), mm(t.GetWidth(pcbnew.F_Cu)) / 2))
-        else:
-            a, b = t.GetStart(), t.GetEnd()
-            segs.append((mm(a.x), mm(a.y), mm(b.x), mm(b.y), mm(t.GetWidth()) / 2 + room(t) - gap))
-    for fp in board.GetFootprints():
-        for pad in fp.Pads():
-            box = pad.GetBoundingBox()
-            extra = room(pad) - gap
-            pads.append((mm(box.GetLeft()) - extra, mm(box.GetTop()) - extra, mm(box.GetRight()) + extra, mm(box.GetBottom()) + extra))
-    ox, oy = ORIGIN
-    # Not under the antenna, and not through the +12 V copper.
-    keep = [(x0 - 1, y0 - 1, x1 + 1, y1 + 1) for x0, y0, x1, y1 in (ANTENNA, BAR_BOX, *BUS_BOXES)]
-    placed: set[tuple[int, int]] = set()
-    nx, ny = int((W - 4) / STITCH_PITCH), int((H - 4) / STITCH_PITCH)
-    points = [(2 + i * STITCH_PITCH, 2 + j * STITCH_PITCH) for j in range(ny + 1) for i in range(nx + 1)]
-    tx0, ty0, tx1, ty1, pitch = THERMAL
-    points += [(tx0 + i * pitch, ty0 + j * pitch) for j in range(int((ty1 - ty0) / pitch) + 1) for i in range(int((tx1 - tx0) / pitch) + 1)]
-    for x, y in points:
-        px, py = ox + x, oy + y
-        if any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in keep):
-            continue
-        if any(x0 - radius - gap <= px <= x1 + radius + gap and y0 - radius - gap <= py <= y1 + radius + gap for x0, y0, x1, y1 in pads):
-            continue
-        if any((px - vx) ** 2 + (py - vy) ** 2 < (radius + vr + gap) ** 2 for vx, vy, vr in vias):
-            continue
-        if any(_seg_dist(px, py, *s[:4]) < radius + s[4] + gap for s in segs):
-            continue
-        via = pcbnew.PCB_VIA(board)
-        via.SetPosition(pcbnew.VECTOR2I(MM(px), MM(py)))
-        via.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
-        via.SetWidth(pcbnew.F_Cu, MM(VIA[0]))
-        via.SetDrill(MM(VIA[1]))
-        via.SetNet(gnd)
-        board.Add(via)
-        vias.append((px, py, radius))
-        placed.add((MM(px), MM(py)))
-    return placed
-
-
-def _seg_dist(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
-    dx, dy = bx - ax, by - ay
-    length2 = dx * dx + dy * dy
-    t = 0.0 if length2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length2))
-    return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
-
-
-def finish_project() -> None:
-    """pcbnew writes the board's settings into the project file.  Add the
-    schematic's settings and the checks this project switches off, and write
-    it in a fixed order."""
-    pro = json.loads(PRO.read_text())
-    for key, value in gen.project.project_settings().items():
-        if isinstance(value, dict) and isinstance(pro.get(key), dict):
-            pro[key].update(value)
-        else:
-            pro[key] = value
-    severities = pro["board"]["design_settings"].setdefault("rule_severities", {})
-    for check in DRC_IGNORE:
-        severities[check] = "ignore"
-    PRO.write_text(json.dumps(pro, indent=2, sort_keys=True) + "\n")
+    # Turned round, it must not go on at both ends, over any slots and at any
+    # angle past square.  Two contacts can be had together only if they are as
+    # far apart on the base as on the voltage board.
+    #
+    # Less than square, it can go on out of place: in its own slot, turned by
+    # only 6 degrees, with the control end one hole along (if no voltage board is
+    # beside it on that side, which is always so at the outer edges of the
+    # first and last slots), or across two slots.  The pins cannot prevent that, so every
+    # contact made that way has to be in ASKEW_CONTACTS.  Other pins may be the
+    # ones that fit best, so here both contacts may be out by PLAY.
+    #
+    # The power end alone still takes a board turned round, which then hangs
+    # out over the input parts.  That is not checked here.
+    PLAY = 0.5  # mm of misfit that pins and sockets might be forced to take
+    seated = [(slot, number, x, y, male) for slot, (pads, male) in slots.items() for number, (x, y, _) in pads.items()]
+    wrong = set()
+    for a, (ax, ay, _) in board["J1"][0].items():
+        for b, (bx, by, _) in board["J2"][0].items():
+            for slot_a, pin_a, px, py, male_a in seated:
+                for slot_b, pin_b, qx, qy, male_b in seated:
+                    if male_a == board["J1"][1] or male_b == board["J2"][1] or (slot_a, pin_a) == (slot_b, pin_b):
+                        continue  # pin on pin or hole on hole
+                    misfit = abs(math.hypot(qx - px, qy - py) - math.hypot(bx - ax, by - ay))
+                    angle = math.degrees(math.atan2(qy - py, qx - px) - math.atan2(by - ay, bx - ax))
+                    angle = abs((angle + 180) % 360 - 180)
+                    if misfit > (PLAY if angle > 90 else 2 * PLAY):
+                        continue
+                    if angle > 90:
+                        wrong.add(f"the voltage board also goes on turned by {angle:.0f} degrees: J1 pin {a} on {slot_a} pin {pin_a} with J2 pin {b} on {slot_b} pin {pin_b}")
+                        continue
+                    for slot, pin, socket, b_pin in ((slot_a, pin_a, "J1", a), (slot_b, pin_b, "J2", b)):
+                        meet = (slots[slot][0][pin][2], board[socket][0][b_pin][2])
+                        if meet not in ASKEW_CONTACTS | {("DRV", "BUCK")}:
+                            wrong.add(f"turned by {angle:.0f} degrees, the voltage board goes on with {meet[1]}, {socket} pin {b_pin}, on {meet[0]}, {slot} pin {pin}")
+    return problems + sorted(wrong)
 
 
 def main() -> None:
-    # pcbnew gives every new item a random UUID and writes items in UUID
-    # order.  Seeding its generator makes both the same on every run.
-    pcbnew.KIID.SeedGenerator(20261222)
-    stitched: set[tuple[int, int]] = set()
-    board = build()
-    shown, hidden = place_references(board)
-    print(f"reference labels: {shown} on the silkscreen, {hidden} hidden for lack of room")
-    add_fan_boxes(board)
-    add_keepouts(board)
-    add_board_text(board)
-    check_keepouts(board)
-    check_pin_names(board)
-    # Give every net its class now.  Without this the classes are only
-    # resolved as a side effect of exporting the autorouter's input, and the
-    # steps below would see different classes with and without --dsn.
-    board.SynchronizeNetsAndNetClasses(True)
-    ROUTING.mkdir(parents=True, exist_ok=True)
-    if "--dsn" in sys.argv:
-        pcbnew.ExportSpecctraDSN(board, str(DSN))
-        strip_net(DSN, "+12V")
-        print(f"wrote {DSN}")
-    if SES.exists():
-        pcbnew.ImportSpecctraSES(board, str(SES))
-    else:
-        print(f"no routing yet: {SES} does not exist")
-    if SES.exists():
-        # The autorouter necks a track down to reach the 0.5 mm pitch pads;
-        # hold those necks at the board's minimum width.
-        for t in board.GetTracks():
-            if t.GetClass() != "PCB_VIA" and t.GetWidth() < MM(MIN_TRACK):
-                t.SetWidth(MM(MIN_TRACK))
-        stitched = add_stitching(board)
-    add_bus(board)
-    add_ground_pour(board)
-    pcbnew.SaveBoard(str(PCB), board)
-    finish_project()
-    # Fill the zones on the board as KiCad loads it, with the project's rules.
-    board = pcbnew.LoadBoard(str(PCB))
-    if SES.exists():
-        widened, short = widen_tracks(board)
-        print(f"widened {widened} track segments to their class width; {short:.1f} mm of track is still narrower")
-    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-    while stitched and (removed := prune_stitching(board, stitched)):
-        print(f"removed {removed} stitching vias that the pour does not reach")
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-    if stitched:
-        print(f"ground stitching vias: {sum(1 for t in board.GetTracks() if t.GetClass() == 'PCB_VIA' and (t.GetPosition().x, t.GetPosition().y) in stitched)}")
-    pcbnew.SaveBoard(str(PCB), board)
-    finish_project()
-    print(f"{PCB}: {len(board.GetFootprints())} footprints, {len(board.GetTracks())} track segments and vias")
+    for spec in BOARDS:
+        print(f"--- {spec.project.name}")
+        generate(spec, "--dsn" in sys.argv)
+    if problems := check_fit():
+        raise SystemExit("\n".join(problems))
+    print("the voltage board fits every slot")
 
 
 if __name__ == "__main__":

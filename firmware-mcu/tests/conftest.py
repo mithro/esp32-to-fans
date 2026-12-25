@@ -51,6 +51,7 @@ class Channel:
 
     def __init__(self, load_ohm: float | None):
         self.load = load_ohm  # None: nothing plugged in
+        self.jumper = False  # no voltage board, and a jumper cap in its slot
         self.short_to_ground = False  # fan + shorted to board ground, past the shunt
         self.short_ohm = 0.05  # that short's resistance
         self.peak_i_l = 0.0
@@ -61,6 +62,10 @@ class Channel:
         self.peak_v = 0.0
 
     def step(self, duty: float, vin: float) -> None:
+        if self.jumper:
+            self.i_l, self.v_c, self.v_node = 0.0, vin, vin
+            self.i_fan = 0.0 if self.load is None else vin / (self.load + SHUNT)
+            return
         # What hangs on the output, in ohms; the shunt sees the current only
         # if it returns through the fan's ground pin.
         if self.short_to_ground:
@@ -100,6 +105,7 @@ class Sim:
         LIB.fanctl_init(self.f, watchdog_reset)
         self.ch = [Channel(r) for r in loads]
         self.vin = vin
+        self.fitted = [True] * 4  # a voltage board in each slot
         self.duty = [0] * 4
         self.ms = 0
         self.off_at_us = None  # when fanctl_fast() last switched a channel off
@@ -109,7 +115,7 @@ class Sim:
             acc_v, acc_i, scans = [0] * 4, [0] * 4, 0
             for k in range(round(1e-3 / STEP)):
                 for n, c in enumerate(self.ch):
-                    c.step(self.duty[n] / K["FANCTL_DUTY_MAX"], self.vin)
+                    c.step(self.duty[n] / K["FANCTL_DUTY_MAX"] if self.fitted[n] else 0.0, self.vin)
                 if k % SCAN == SCAN - 1:
                     s = FFI.new("fanctl_samples_t *")
                     for n, c in enumerate(self.ch):
@@ -127,6 +133,7 @@ class Sim:
             for n in range(4):
                 avg.v[n], avg.i[n] = acc_v[n] // scans, acc_i[n] // scans
             avg.vin = adc(self.vin / 4)
+            avg.fitted = sum(1 << n for n in range(4) if self.fitted[n])
             out = FFI.new("uint16_t[4]")
             LIB.fanctl_tick(self.f, avg, out)
             self.duty = list(out)

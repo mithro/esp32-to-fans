@@ -18,7 +18,7 @@
 
 #define FANCTL_CHANNELS 4
 #define FANCTL_VERSION_MAJOR 0
-#define FANCTL_VERSION_MINOR 1
+#define FANCTL_VERSION_MINOR 2
 #define FANCTL_ID 0xFA
 #define FANCTL_I2C_ADDRESS 0x16 // not used by any device Tasmota supports
 
@@ -45,12 +45,17 @@
 #define FANCTL_COLLAPSE_SAMPLES 1      // one scan: every 60 us of delay is another 10 A in the inductor
 #define FANCTL_NO_LOAD_MA 8
 #define FANCTL_NO_LOAD_MS 500
+#define FANCTL_POWERED_MV 2000         // with no voltage board: a fan supply above this is on
+#define FANCTL_FITTED_MS 20            // a voltage board has to be seen this long before it is driven, and missed this long before it is forgotten
 #define FANCTL_VIN_LOW_MV 10500
 #define FANCTL_VIN_OK_MV 11000
 #define FANCTL_HOST_TIMEOUT_DEFAULT_DS 100 // tenths of a second; 0 disables
 
 // ---- Flags --------------------------------------------------------------
 // Per channel.  The fault bits latch and hold the channel off until cleared.
+// A slot with no voltage board has nothing to control: its voltage and current
+// are still measured, NO_LOAD still works, and FAULT_OVERLOAD is only a
+// report that goes when the current does, not when it is cleared.
 #define FANCTL_FLAG_ON 0x01        // the channel is being driven
 #define FANCTL_FLAG_SETTLED 0x02   // the ramp has finished
 #define FANCTL_FLAG_NO_LOAD 0x04   // voltage present, no current: no fan
@@ -58,6 +63,7 @@
 #define FANCTL_FAULT_SHORT 0x10    // tripped on current, or the output would not come up
 #define FANCTL_FAULT_OVERLOAD 0x20 // more than the channel's continuous rating
 #define FANCTL_FAULT_MASK 0x30
+#define FANCTL_FLAG_FITTED 0x40    // a voltage board is in the slot
 // Global.
 #define FANCTL_STATUS_VIN_LOW 0x01
 #define FANCTL_STATUS_HOST_TIMEOUT 0x02 // the host went quiet: every channel sent to 12 V
@@ -98,6 +104,8 @@ typedef struct {
     uint16_t node_mv;     // fan + against board ground, at the last tick
     uint8_t collapse_count;
     uint16_t no_load_ms;
+    uint8_t fitted_ms;    // how long the board has been seen without a break
+    uint8_t absent_ms;    // how long a fitted board has not been seen
 } fanctl_channel_t;
 
 typedef struct {
@@ -116,6 +124,7 @@ typedef struct {
     uint16_t v[FANCTL_CHANNELS]; // fan + against board ground, after the divider
     uint16_t i[FANCTL_CHANNELS]; // across the shunt in the fan's ground return
     uint16_t vin;                // 12 V input, after the divider
+    uint8_t fitted;              // bit n: a voltage board is in slot n (read by the tick only)
 } fanctl_samples_t;
 
 void fanctl_init(fanctl_t *f, bool watchdog_reset);

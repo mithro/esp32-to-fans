@@ -1,10 +1,11 @@
 # CH32V203 firmware: the voltage controller
 
-Runs the four buck converters under closed-loop control and answers the ESP32
-over I2C. It does fan power and nothing else; PWM and tach stay on the ESP32.
+Measures each fan's voltage and current, runs the buck converters of the
+voltage boards that are plugged in under closed-loop control, and answers the
+ESP32 over I2C. It does fan power and nothing else; PWM and tach stay on the ESP32.
 
 **Not yet run on hardware.** The control core passes its host tests against a
-model of the converters, and the whole firmware compiles to a 3.8 kB image.
+model of the converters, and the whole firmware compiles to a 4.1 kB image.
 The hardware layer (`src/main.c`) has never met a chip: its register
 sequences follow WCH's reference manual and ch32fun, and need the bench checks
 in the [design document](../docs/superpowers/specs/2026-12-22-esp32-to-fans-design.md).
@@ -29,14 +30,25 @@ tests need only a host C compiler.
 
 ## What it does
 
-* **At reset** every converter is off: the pins float and the board's
-  pull-downs hold the switches open. Once running, every channel ramps to 12 V
+* **At reset** every converter is off: the pins float and a pull-down
+  on each voltage board holds its switch open. Once running, every channel ramps to 12 V
   at 20 V/s; that is the state until the host writes a setpoint.
+* **Voltage boards.** A board in slot 1 to 4 grounds PB12 to PB15; the chip's
+  pull-ups hold the pin high otherwise. A board is driven once it has been seen
+  for 20 ms, and starts with the ramp. Pulling it out stops the drive at the
+  next millisecond. Its faults are cleared once it has been gone for 20 ms, so
+  that a poor contact cannot clear a fault and restart the fan.
+* **A slot with no voltage board** (empty, or with a jumper cap feeding the fan
+  from 12 V) is still measured, and a missing fan is still flagged. There is no
+  switch, so nothing can be turned off: the short-circuit checks do not run, and
+  the overload flag is only a report, which goes when the current does and which
+  the clear register does not hide for longer than a millisecond. The
+  setpoint is kept for a board fitted later.
 * **Voltage loop.** Each millisecond, an integrating controller moves each
   channel's duty towards its setpoint, measured across the fan (the fan's +
   pin less the drop in its ground-return shunt). Every change of setpoint is
   ramped. Within 0.5 V of the input the switch is simply held on.
-* **Protection.** Faults latch until the host clears them; the other
+* **Protection**, for channels with a voltage board. Faults latch until the host clears them; the other
   channels keep running.
   * *Through the shunt* (fan + to fan -): more than 1.4 A for two ADC scans,
     about 0.13 ms, switches the channel off.
@@ -73,7 +85,7 @@ tests need only a host C compiler.
 * **No fan.** Voltage present and under 8 mA for half a second sets a flag.
   It is not a fault.
 * **Host watchdog.** If the host writes nothing for 10 s (settable, 0 to
-  disable), every channel goes to 12 V and a status bit says so.
+  disable), every channel with a voltage board goes to 12 V and a status bit says so.
 * **Hardware watchdog.** Always on, about 200 ms, fed only after a control
   step that had ADC data. A reset is reported in the status register.
 * **Staggering.** Channels 1 and 3 switch on at the start of the 50 kHz
@@ -104,7 +116,7 @@ values are little-endian; reading the low byte latches the high byte, and a
 | `0x10 + 8n` | RW, 16 bit | channel n setpoint, mV; below 3000 = off; at most 12000 |
 | `0x12 + 8n` | R, 16 bit | voltage across the fan, mV |
 | `0x14 + 8n` | R, 16 bit | fan current, mA |
-| `0x16 + 8n` | R | flags: bit 0 on, bit 1 ramp finished, bit 2 no fan, bit 3 switch held on, bit 4 fault: short, bit 5 fault: overload |
+| `0x16 + 8n` | R | flags: bit 0 on, bit 1 ramp finished, bit 2 no fan, bit 3 switch held on, bit 4 fault: short, bit 5 fault: overload, bit 6 a voltage board is in the slot. Bits 0, 1 and 3 are always 0 without a voltage board |
 | `0x17 + 8n` | R | duty, 0 to 255 |
 
 Any data write counts as the host being alive.
@@ -138,6 +150,8 @@ high byte written alone takes whatever low byte was written last.
   20 us later, because the compare registers are preloaded.
 * Whether calibrating the ADC with its DMA request enabled shifts the scan
   buffer by one channel.
+* That the chip's pull-ups (about 40 k) hold the board-detect pins high beside
+  the converters' switching noise.
 * Aliasing between the ADC scan and the 50 kHz ripple. The scan is not
   synchronised to the PWM; the inputs' RC filters and the averaging of about
   16 scans a millisecond are relied on.

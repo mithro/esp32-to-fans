@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Check the generated schematic with KiCad.
+"""Check the generated schematics of both boards with KiCad.
 
 Run it inside the pinned KiCad release:
 
@@ -35,13 +35,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import generate_schematic as gen  # noqa: E402
 
-SCH = gen.OUT / f"{gen.project.name}.kicad_sch"
 
-
-def main() -> None:
+def verify(project, out: pathlib.Path) -> bool:
+    sch = out / f"{project.name}.kicad_sch"
+    print(f"--- {project.name}")
     ok = True
-    files = gen.project.files()
-    on_disk = {p.name: p.read_text() for p in gen.OUT.iterdir() if p.suffix == ".kicad_sch" or p.name == "sym-lib-table"}
+    files = project.files()
+    on_disk = {p.name: p.read_text() for p in out.iterdir() if p.suffix == ".kicad_sch" or p.name == "sym-lib-table"}
     changed = sorted(n for n in set(files) | set(on_disk) if files.get(n) != on_disk.get(n))
     print(f"regenerate: {'identical' if not changed else 'DIFFERS: ' + ', '.join(changed)}")
     ok &= not changed
@@ -49,7 +49,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="kicad-verify-", dir=ROOT) as tmp:
         rpt, net = pathlib.Path(tmp) / "erc.rpt", pathlib.Path(tmp) / "netlist.xml"
         for cmd in (["sch", "erc", "--format", "report", "--severity-all", "--define-var", "GIT_DESCRIBE=verify", "--output", str(rpt)], ["sch", "export", "netlist", "--format", "kicadxml", "--output", str(net)]):
-            r = subprocess.run(["kicad-cli", *cmd, str(SCH)], capture_output=True, text=True)
+            r = subprocess.run(["kicad-cli", *cmd, str(sch)], capture_output=True, text=True)
             if not (rpt if cmd[1] == "erc" else net).exists():
                 raise SystemExit(f"kicad-cli {' '.join(cmd[:3])} produced no output:\n{r.stdout}{r.stderr}")
         report = rpt.read_text()
@@ -70,8 +70,8 @@ def main() -> None:
     kicad_parts = {r for r in kicad_parts if not hidden(r)}
     kicad_nets = {frozenset(p for p in s if not hidden(p[0])) for s in kicad_nets}
     kicad_nets = {s for s in kicad_nets if len(s) > 1}
-    want_parts = set(gen.project.references())
-    want_nets = {frozenset(pins) for pins in gen.project.netlist().values()}
+    want_parts = set(project.references())
+    want_nets = {frozenset(pins) for pins in project.netlist().values()}
     want_nets = {s for s in want_nets if len(s) > 1}
     match = kicad_parts == want_parts and kicad_nets == want_nets
     ok &= match
@@ -83,12 +83,17 @@ def main() -> None:
     for s in sorted(kicad_nets - want_nets, key=sorted)[:12]:
         print("    KiCad net not intended:", sorted(s))
 
-    problems = gen.project.overlaps()
+    problems = project.overlaps()
     print(f"drawing: {len(problems)} overlaps")
     for p in problems:
         print("    " + p)
     ok &= not problems
-    sys.exit(0 if ok else 1)
+    return ok
+
+
+def main() -> None:
+    results = [verify(project, out) for project, out in gen.PROJECTS.values()]
+    sys.exit(0 if all(results) else 1)
 
 
 if __name__ == "__main__":

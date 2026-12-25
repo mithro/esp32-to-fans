@@ -7,7 +7,7 @@ on:
 
 jobs:
   hardware:
-    name: Regenerate and verify the diagram, schematic and board
+    name: Regenerate and verify the diagram, schematics and boards
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.describe.outputs.tag }}
@@ -41,12 +41,12 @@ jobs:
         run: git diff --exit-code
 
       # in_kicad.py runs the pinned kicad/kicad Docker image.
-      - name: Schematic regenerates identically, ERC is clean, netlist matches
+      - name: Schematics regenerate identically, ERC is clean, netlists match
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           uv run scripts/in_kicad.py python3 scripts/verify_schematic.py
 
-      - name: Board regenerates identically, DRC is clean, copper checks pass
+      - name: Boards regenerate identically and fit together, DRC is clean, copper checks pass
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           uv run scripts/in_kicad.py python3 scripts/verify_pcb.py
@@ -102,7 +102,7 @@ jobs:
           fi
           (cd dist && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .)
           {
-            echo "Manufacturing files for JLCPCB and NextPCB, for the full and the base build. **Design only: no board has been built or tested yet.**"
+            echo "Manufacturing files for JLCPCB and NextPCB: the base board (\`esp32-to-fans-*\`) and the plug-in voltage board (\`voltage-board-*\`). **Design only: no board has been built or tested yet.**"
             echo
             echo "Read [Getting one made](https://github.com/$GITHUB_REPOSITORY#getting-one-made) before ordering."
             echo

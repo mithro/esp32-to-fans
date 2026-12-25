@@ -8,7 +8,7 @@ docs/images/block-diagram.svg.
 
 The shared parts are on the left.  The fan channel is drawn once, as a card
 marked "4 x".  Every block sits on the row of the line it connects to, so the
-only lines with corners are the bypass around the buck converter.
+only lines with corners are the jumper cap's path around the voltage board.
 
 The arrow at each fan header pin has the colour of that pin's wire in Intel's
 4-wire fan standard: black ground, yellow supply, green tach, blue PWM.
@@ -156,20 +156,21 @@ def fan_channel() -> None:
         swatch(HDR_X + 12, y, colour)
         text(HDR_X + 32, y, label, size=12.5, anchor="start")
 
-    # Supply: 12 V -> buck -> header pin 2, with the bypass jumper over it.
+    # Supply: 12 V -> buck -> header pin 2.  The buck converter is a plug-in board;
+    # a jumper cap goes in its place.
     n_in, n_tap, n_out = x0 + 32, x0 + 197, x0 + 223
     wire([(A_R, ROW_SUPPLY), (x0 + 60, ROW_SUPPLY)], POWER)
     wire([(n_in, ROW_SUPPLY), (n_in, ROW_BYPASS), (n_out, ROW_BYPASS), (n_out, ROW_SUPPLY)], POWER, end=False)
     rect(x0 + 70, ROW_BYPASS - 11, 116, 22, "#ffffff", stroke=POWER, width=1.4, rx=5)
-    text(x0 + 128, ROW_BYPASS, "bypass jumper", size=11.5, fill=POWER, weight="bold")
+    text(x0 + 128, ROW_BYPASS, "or a jumper cap", size=11.5, fill=POWER, weight="bold")
     dot(n_in, ROW_SUPPLY, POWER)
-    box(x0 + 60, ROW_SUPPLY - 20, 116, 85, FILL_OPT, "Buck converter", ["P-FET, 68 uH,", "Schottky, capacitor"], title_size=13, optional=True, line_size=10.5)
+    box(x0 + 60, ROW_SUPPLY - 20, 116, 85, FILL_OPT, "Voltage board", ["plugs into its slot:", "buck converter"], title_size=13, optional=True, line_size=10.5)
     wire([(x0 + 176, ROW_SUPPLY), (n_out, ROW_SUPPLY)], POWER, end=False)
     wire([(n_out, ROW_SUPPLY), (HDR_X, ROW_SUPPLY)], WIRE_SUPPLY, outline=True)
     dot(n_out, ROW_SUPPLY, POWER)
 
     # Ground returns through the sense block, which also taps the supply.
-    box(x0 + 100, ROW_GND - 22, 125, 44, FILL_OPT, "V and I sense", ["0.47 ohm to ground"], title_size=12.5, optional=True, line_size=10.5)
+    box(x0 + 100, ROW_GND - 22, 125, 44, FILL_BASE, "V and I sense", ["0.47 ohm to ground"], title_size=12.5, line_size=10.5)
     dot(n_tap, ROW_SUPPLY, POWER)
     wire([(n_tap, ROW_SUPPLY), (n_tap, ROW_GND - 22)], SIGNAL)
     wire([(HDR_X, ROW_GND), (x0 + 225, ROW_GND)], WIRE_GND)
@@ -213,7 +214,7 @@ def main() -> None:
     # --- Column B: CH32V203 ---------------------------------------------------
     # Only as tall as its two ports need, so the rows above it have room.
     CY, CB = ROW_BUCK - 23, ROW_GND + 23
-    rect(B_X, CY, B_W, CB - CY, FILL_OPT, stroke=OPT_EDGE, width=1.8, dash=OPT_DASH)
+    rect(B_X, CY, B_W, CB - CY, FILL_BASE)
     text(B_X + 15, (ROW_BUCK + ROW_GND) / 2 - 8, "CH32V203", size=16, anchor="start", weight="bold")
     text(B_X + 15, (ROW_BUCK + ROW_GND) / 2 + 11, "RISC-V: voltage loop, faults", size=11.5, anchor="start", fill=MUTED)
     text(B_R - 10, ROW_BUCK, "buck PWM", size=11.5, anchor="end", fill=SIGNAL, weight="bold")
@@ -245,16 +246,16 @@ def main() -> None:
     wire([(KX, KY + 54), (KX + 46, KY + 54)], SIGNAL)
     text(KX + 58, KY + 54, "signal", size=12, anchor="start")
     rect(KX + 150, KY + 17, 46, 22, FILL_OPT, stroke=OPT_EDGE, width=1.8, rx=5, dash=OPT_DASH)
-    text(KX + 208, KY + 28, "voltage section, optional", size=12, anchor="start")
+    text(KX + 208, KY + 28, "plug-in voltage board, optional", size=12, anchor="start")
     rect(KX + 150, KY + 43, 46, 22, FILL_BASE, rx=5)
-    text(KX + 208, KY + 54, "always fitted", size=12, anchor="start")
-    FX = 440
+    text(KX + 208, KY + 54, "on the base board", size=12, anchor="start")
+    FX = 460
     text(FX, KY, "Fan wire colours (Intel 4-wire standard)", size=13, anchor="start", weight="bold")
     for i, (colour, label) in enumerate(((WIRE_GND, "pin 1, ground: black"), (WIRE_SUPPLY, "pin 2, supply: yellow"), (WIRE_TACH, "pin 3, tach: green"), (WIRE_PWM, "pin 4, PWM: blue"))):
         cx, cy = FX + (i % 2) * 170, KY + 28 + (i // 2) * 26
         swatch(cx, cy, colour)
         text(cx + 20, cy, label, size=12, anchor="start")
-    text(KX, KY + 88, "With the voltage section left off, each bypass jumper is closed: 4-pin fans are still controlled by PWM, and 3-pin fans run at full speed.", size=12, anchor="start", fill=MUTED)
+    text(KX, KY + 88, "A slot with a jumper cap runs its fan from 12 V: a 4-pin fan is still controlled by PWM, and a 3-pin fan runs at full speed.", size=12, anchor="start", fill=MUTED)
 
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
