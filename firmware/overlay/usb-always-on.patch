@@ -1,0 +1,31 @@
+USB connects at any time.
+
+As released, Tasmota gives a USB host 250 ms to show up as it starts. If none
+does, it switches USB off until the next reset, so a board that is powered
+first and plugged into a computer later never appears there. Keep the USB
+console whether or not a host was seen.
+
+Applies to Tasmota v15.5.0 and v16.1.0. Keep it the same in every esp32-to-*
+repository that builds from upstream Tasmota. The same change is in
+mithro/Tasmota pull request 3, where esp32-to-gps tested it on boards.
+
+SPDX-License-Identifier: GPL-3.0-or-later (as Tasmota is)
+---
+diff --git a/tasmota/tasmota.ino b/tasmota/tasmota.ino
+--- a/tasmota/tasmota.ino
++++ b/tasmota/tasmota.ino
+@@ -524,3 +524,14 @@ void setup(void) {
+   is_connected_to_USB = true;      // S2
+ #endif  // SOC_USB_SERIAL_JTAG_SUPPORTED
++
++#if ARDUINO_USB_MODE && SOC_USB_SERIAL_JTAG_SUPPORTED
++  // USB must connect at any time, so keep this console with no host in sight.
++  // A host is rarely as quick as the 250 ms above, and without this the USB
++  // pins stay switched off until the next reset. Left running, the
++  // USB-Serial-JTAG enumerates in hardware whenever a host turns up.
++  if (!is_connected_to_USB) {
++    is_connected_to_USB = true;
++    AddLog(LOG_LEVEL_INFO, PSTR("CMD: No USB host yet, keeping USB CDC for when one appears"));
++  }
++#endif  // ARDUINO_USB_MODE && SOC_USB_SERIAL_JTAG_SUPPORTED
+ 

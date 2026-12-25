@@ -12,9 +12,10 @@ SPDX-License-Identifier: Apache-2.0
 
 Tasmota is upstream arendst/Tasmota at a pinned release commit, fetched as an
 archive into tmp/.  This repository adds three files to it (firmware/overlay):
-the fan driver, user_config_override.h and platformio_override.ini.  The
-result is firmware/dist/tasmota32c3-fans.factory.bin (to flash a blank
-module at 0x0) and tasmota32c3-fans.bin (for an OTA upgrade).
+the fan driver, user_config_override.h and platformio_override.ini.  It also
+changes how Tasmota handles USB, with the two patches there.  The result is
+firmware/dist/tasmota32c3-fans.factory.bin (to flash a blank module at 0x0)
+and tasmota32c3-fans.bin (for an OTA upgrade).
 
 PlatformIO is pioarduino, the fork upstream Tasmota builds with, run as
 `uv tool run --from pioarduino==6.2.0 pio`.
@@ -24,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -43,6 +45,7 @@ OVERLAY = {
     "user_config_override.h": "tasmota/user_config_override.h",
     "platformio_override.ini": "platformio_override.ini",
 }
+PATCHES = ("usb-always-on.patch", "usb-no-stall.patch")
 
 
 def run(*cmd: str, cwd: pathlib.Path | None = None) -> None:
@@ -61,6 +64,20 @@ def fetch() -> None:
     archive.unlink()
 
 
+def apply_patches() -> None:
+    # TREE is not a git checkout but sits inside this repository's: stop git
+    # from finding that one, or it would skip every file as outside its root.
+    env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(TREE.parent)}
+    for name in PATCHES:
+        cmd = ["git", "apply", str(HERE / "overlay" / name)]
+        if subprocess.run(cmd + ["--reverse", "--check"], cwd=TREE, env=env, capture_output=True).returncode == 0:
+            print(f"{name}: already applied")
+            continue
+        print("+", " ".join(cmd), flush=True)
+        if subprocess.run(cmd, cwd=TREE, env=env).returncode:
+            raise SystemExit(f"{name} does not apply. If it has changed since the last build, delete {TREE} and build again.")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--clean", action="store_true")
@@ -68,6 +85,7 @@ def main() -> None:
     args = ap.parse_args()
 
     fetch()
+    apply_patches()
     for name, rel in OVERLAY.items():
         shutil.copy2(HERE / "overlay" / name, TREE / rel)
     if args.clean:
@@ -79,7 +97,7 @@ def main() -> None:
 
     DIST.mkdir(exist_ok=True)
     built = TREE / ".pio" / "build" / ENV
-    info = {"tasmota": TASMOTA_URL, "tag": TASMOTA_TAG, "sha": TASMOTA_SHA, "env": ENV, "artefacts": {}}
+    info = {"tasmota": TASMOTA_URL, "tag": TASMOTA_TAG, "sha": TASMOTA_SHA, "patches": list(PATCHES), "env": ENV, "artefacts": {}}
     for name in ("firmware.bin", "firmware.factory.bin", "firmware.elf", "firmware.map"):
         if (built / name).exists():
             dst = DIST / name.replace("firmware", ENV)
